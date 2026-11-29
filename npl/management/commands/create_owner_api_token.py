@@ -8,7 +8,8 @@ from npl.api_tokens import TokenError, generate_token
 class Command(BaseCommand):
     help = (
         "Create an owner API token for MCP access. "
-        "Prints the token. The owner can also see it on /my/api-keys/."
+        "Prints the token. The owner can also see it on /my/api-keys/. "
+        "Optional arguments, in order: --email, --name, --label, --scope, --list-owners."
     )
 
     def add_arguments(self, parser):

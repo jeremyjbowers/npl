@@ -1,0 +1,26 @@
+<select name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>{% for group_name, group_choices, group_index in widget.optgroups %}{% if group_name %}
+  <optgroup label="{{ group_name }}">{% endif %}{% for option in group_choices %}
+  {% include option.template_name with widget=option %}{% endfor %}{% if group_name %}
+  </optgroup>{% endif %}{% endfor %}
+</select>
+<div class="help" id="{{ widget.attrs.id }}-help"{% if not command_help %} hidden{% endif %}>{{ command_help }}</div>
+<script>
+(function () {
+  var select = document.getElementById("{{ widget.attrs.id }}");
+  var box = document.getElementById("{{ widget.attrs.id }}-help");
+  if (!select || !box) return;
+  var helps = {};
+  try {
+    helps = JSON.parse(select.getAttribute("data-command-helps") || "{}");
+  } catch (e) {
+    helps = {};
+  }
+  select.addEventListener("change", function () {
+    var text = helps[select.value] || "";
+    if (typeof text !== "string") text = "";
+    text = text.replace(/^\s+|\s+$/g, "");
+    box.textContent = text;
+    box.hidden = !text;
+  });
+})();
+</script>

@@ -17,6 +17,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Load the current season's FanGraphs stat files onto player stat lines. Takes no arguments."
+
     season = utils.get_current_season()
 
     def set_mlb_hitter_season(self):

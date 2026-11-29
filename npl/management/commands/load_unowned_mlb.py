@@ -7,6 +7,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Print unowned players from the saved hitting, pitching, and fielding CSVs. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         """

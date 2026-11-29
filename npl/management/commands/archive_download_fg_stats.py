@@ -17,6 +17,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Download one season's FanGraphs hitting and pitching files. "
+        "Argument: season."
+    )
+
     def add_arguments(self, parser):
         parser.add_argument("season", type=str)
 

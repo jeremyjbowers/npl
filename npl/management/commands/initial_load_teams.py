@@ -10,6 +10,11 @@ from npl.transactions.clubs import franchise_number, tab_id_for
 
 
 class Command(BaseCommand):
+    help = (
+        "Create leagues, divisions, teams, and team seasons from the Key sheet. "
+        "Takes no arguments."
+    )
+
     season = None
 
     def is_important(self, *args, **options):

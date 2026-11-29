@@ -9,7 +9,8 @@ from npl.sim_season import purge_sim
 class Command(BaseCommand):
     help = (
         "Clear simulated box scores, the npl player seasons, and the sim standings. "
-        "MLB player seasons and franchise team seasons are left in place."
+        "MLB player seasons and franchise team seasons are left in place. "
+        "Arguments, in order: --season (required), --week."
     )
 
     def add_arguments(self, parser):

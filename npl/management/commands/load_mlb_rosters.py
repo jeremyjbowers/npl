@@ -142,6 +142,8 @@ def fetch_roster(team_id, roster_types):
 
 
 class Command(BaseCommand):
+    help = "Load players from this season's MLB and minor-league roster lists. Takes no arguments."
+
     mlb_lookup = {
         "108": "LAA",
         "109": "AZ",

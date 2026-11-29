@@ -27,7 +27,8 @@ from npl.mlbwatch import PEOPLE_CHUNK, _fetch_map
 class Command(BaseCommand):
     help = (
         "Update non-stat MLB fields for every stored player, and import "
-        "players on this season's MLB and minor-league lists who are missing."
+        "players on this season's MLB and minor-league lists who are missing. "
+        "Optional arguments, in order: --season, --dry-run, --existing-only, --mlb-ids, --limit."
     )
 
     def add_arguments(self, parser):

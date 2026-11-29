@@ -8,6 +8,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Reload MLB rosters, then teams, roster sheets, contracts, and archived transactions. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
         # Update the universe of players from MLB
         call_command('load_mlb_rosters')

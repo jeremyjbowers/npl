@@ -16,6 +16,7 @@ from npl.scheduler import (
     LOG_MAX_CHARS,
     LOG_RETENTION,
     available_commands,
+    command_help,
     following_run,
     run_due_jobs,
     split_args,
@@ -123,6 +124,114 @@ class LogTextUnitTests(SimpleTestCase):
         self.assertIn("shell", names)
         self.assertNotIn(DISPATCHER_COMMAND, names)
         self.assertEqual(names, sorted(set(names)))
+
+
+# Arguments a commissioner types, in order. An empty list means the command takes none.
+COMMAND_HELP_ARGUMENTS = {
+    "archive_download_fg_stats": ["season"],
+    "archive_update_stats_from_fg_stats": ["season"],
+    "backfill_trades": ["--dry-run"],
+    "backfill_transaction_players": ["--dry-run"],
+    "build_week_cards": ["--season", "--week", "--team"],
+    "create_owner_api_token": ["--email", "--name", "--label", "--scope", "--list-owners"],
+    "create_weekly_auctions": ["--dry-run", "--max-players", "--min-bid"],
+    "draft_buddy": [],
+    "draft_helper": [],
+    "find_open_ifa": [],
+    "find_unowned_value": [],
+    "fix_dupes": ["--trial"],
+    "generate_schedule": ["--season", "--seed", "--dry-run", "--opening-day"],
+    "grant_director_staff": [],
+    "import_ulmg": ["--dry-run", "--years"],
+    "initial_load_contracts": [],
+    "initial_load_fa": [],
+    "initial_load_npl_roster_sheet": [],
+    "initial_load_scoresheet": [],
+    "initial_load_teams": [],
+    "initial_load_transactions": ["--year"],
+    "initial_load_users": [],
+    "live_crosswalk_ids": [],
+    "live_download_fg_rosters": [],
+    "live_download_fg_stats": [],
+    "live_download_mlb_depthcharts": [],
+    "live_update": ["--cached"],
+    "live_update_stats_from_fg_stats": [],
+    "live_update_status_from_fg_rosters": [],
+    "live_update_status_from_mlb_depthcharts": [],
+    "load_durham_wishlist": [],
+    "load_dynasty": [],
+    "load_fgid_crosswalk": [],
+    "load_mlb_rosters": [],
+    "load_mlb_stats": [],
+    "load_new_players": [],
+    "load_unowned_mlb": [],
+    "mcp_serve": [],
+    "post_deploy": [],
+    "process_expired_auctions": ["--dry-run"],
+    "purge_sim": ["--season", "--week"],
+    "purge_spam_users": ["--delete", "--include-protected"],
+    "reload": [],
+    "reload_sheets": [],
+    "scrape_mlb_info": [],
+    "simulate_week": ["--season", "--week"],
+    "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],
+    "util_save_all_players": ["--dry-run"],
+    "watch_league": ["--appearances", "--stats", "--limit", "--loop", "--sleep", "--dry-run"],
+}
+
+
+class CommandHelpUnitTests(SimpleTestCase):
+    def test_command_help_returns_the_class_help(self):
+        from django.core.management import get_commands, load_command_class
+
+        name = "generate_schedule"
+        expected = str(load_command_class(get_commands()[name], name).help).strip()
+        self.assertTrue(expected)
+        self.assertEqual(command_help(name), expected)
+
+    def test_command_help_is_empty_when_the_command_defines_none(self):
+        # load_fg_stats is a script module in management/commands. It has no Command class.
+        self.assertEqual(command_help("load_fg_stats"), "")
+        self.assertEqual(command_help("not-a-real-command"), "")
+
+    def test_npl_commands_name_their_arguments_in_typed_order(self):
+        from django.core.management import get_commands
+
+        npl_commands = sorted(
+            name
+            for name, app in get_commands().items()
+            if app == "npl" and name not in {DISPATCHER_COMMAND, "load_fg_stats"}
+        )
+        self.assertEqual(npl_commands, sorted(COMMAND_HELP_ARGUMENTS))
+        for name, tokens in COMMAND_HELP_ARGUMENTS.items():
+            text = command_help(name)
+            self.assertTrue(text.strip(), name)
+            cursor = 0
+            for token in tokens:
+                found = text.find(token, cursor)
+                self.assertGreaterEqual(
+                    found,
+                    0,
+                    f"{name} help should mention {token!r} in order. Help: {text}",
+                )
+                cursor = found + len(token)
+
+    def test_the_scheduler_form_shows_help_for_the_selected_command(self):
+        from npl.admin import ScheduledJobForm
+
+        form = ScheduledJobForm(initial={"command": "generate_schedule"})
+        html = str(form["command"])
+        text = command_help("generate_schedule")
+        self.assertIn(f'id="id_command-help">{text}</div>', html)
+
+    def test_the_scheduler_form_shows_nothing_when_help_is_empty(self):
+        from npl.admin import ScheduledJobForm
+
+        form = ScheduledJobForm(initial={"command": "load_fg_stats"})
+        html = str(form["command"])
+        self.assertIn('id="id_command-help" hidden></div>', html)
+        self.assertNotIn("No help", html)
+        self.assertIn("&quot;load_fg_stats&quot;: &quot;&quot;", html)
 
 
 def due_job(**overrides):
@@ -416,6 +525,42 @@ class ScheduledJobE2ETests(TestCase):
         self.assertLessEqual(idle.next_run, timezone.now())
         self.assertTrue(running.is_running)
         self.assertEqual(running.next_run, before)
+
+    def _command_widget(self, response):
+        content = response.content.decode()
+        start = content.find('<select name="command"')
+        end = content.find("</script>", start)
+        self.assertGreaterEqual(start, 0, "command select missing")
+        self.assertGreater(end, start, "command help script missing")
+        return content[start:end]
+
+    def test_the_change_page_shows_help_for_the_selected_command(self):
+        job = models.ScheduledJob.objects.create(
+            name="Draw a season",
+            command="generate_schedule",
+            mode=models.ScheduledJob.ONCE,
+            run_at=timezone.now(),
+            enabled=False,
+        )
+        response = self.client.get(reverse("admin:npl_scheduledjob_change", args=[job.pk]))
+        self.assertEqual(response.status_code, 200)
+        widget = self._command_widget(response)
+        text = command_help("generate_schedule")
+        self.assertIn(f'id="id_command-help">{text}</div>', widget)
+
+    def test_the_change_page_shows_nothing_when_the_command_has_no_help(self):
+        job = models.ScheduledJob.objects.create(
+            name="Old stat script",
+            command="load_fg_stats",
+            mode=models.ScheduledJob.ONCE,
+            run_at=timezone.now(),
+            enabled=False,
+        )
+        response = self.client.get(reverse("admin:npl_scheduledjob_change", args=[job.pk]))
+        self.assertEqual(response.status_code, 200)
+        widget = self._command_widget(response)
+        self.assertIn('id="id_command-help" hidden></div>', widget)
+        self.assertNotIn("No help", widget)
 
     def test_a_job_log_shows_the_output_and_the_failure(self):
         job = due_job(name="Logged", args="-c \"raise RuntimeError('diagnose-me')\"")

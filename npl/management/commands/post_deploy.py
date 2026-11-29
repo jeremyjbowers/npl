@@ -9,6 +9,11 @@ from npl.directors import grant_director_staff
 
 
 class Command(BaseCommand):
+    help = (
+        "Migrate, grant director staff, collect static files, and resave every player. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
         call_command('migrate')
         updated, missing = grant_director_staff()

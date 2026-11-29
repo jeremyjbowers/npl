@@ -11,6 +11,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Download the Scoresheet workbook and write those ids and ratings onto players. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         os.system('curl -o /tmp/scoresheet.xls "http://www.scoresheet.com/BB_BLcurrent_tabs.xls"')

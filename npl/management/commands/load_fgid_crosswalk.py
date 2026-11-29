@@ -6,6 +6,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Set FanGraphs ids from data/fgid_crosswalk.json, creating a player when the MLB id is new. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
         not_in_db = []
         with open('data/fgid_crosswalk.json', 'r') as readfile:

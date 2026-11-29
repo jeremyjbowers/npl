@@ -12,7 +12,8 @@ from npl.sim_week import simulate_week
 class Command(BaseCommand):
     help = (
         "Play one week from the filed cards. Box scores land on the games, "
-        "player lines are stored as npl seasons, and standings land on the sim team seasons."
+        "player lines are stored as npl seasons, and standings land on the sim team seasons. "
+        "Arguments, in order: --season (required), --week."
     )
 
     def add_arguments(self, parser):

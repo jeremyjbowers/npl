@@ -7,6 +7,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Load free agents, waivers, and opt-outs from the league sheet. Takes no arguments."
+
     def handle(self, *args, **options):
 
         fa_players = utils.get_sheet(settings.LEAGUE_SHEET_ID, f"Free Agents, Waivers, Opt-Outs!A12:J1004", value_cutoff=None)

@@ -1,3 +1,5 @@
+import json
+
 from django.contrib import admin, messages
 from django import forms
 from django.contrib.postgres.fields import JSONField
@@ -7,7 +9,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from reversion.admin import VersionAdmin
 
-from npl.scheduler import available_commands, following_run
+from npl.scheduler import available_commands, command_help, following_run
 from npl.transactions.service import TransactionError, execute_proposal
 
 from npl.models import (
@@ -764,6 +766,26 @@ class SimTeamSeasonAdmin(admin.ModelAdmin):
     raw_id_fields = ["team"]
 
 
+class CommandHelpSelect(forms.Select):
+    """Dropdown of management commands, with the selected command's help under it."""
+
+    template_name = "widgets/command_help_select.html"
+
+    def __init__(self, attrs=None, choices=(), command_helps=None):
+        self.command_helps = command_helps or {}
+        super().__init__(attrs, choices)
+
+    def get_context(self, name, value, attrs):
+        attrs = {} if attrs is None else dict(attrs)
+        attrs["data-command-helps"] = json.dumps(self.command_helps)
+        context = super().get_context(name, value, attrs)
+        selected = value[0] if isinstance(value, (list, tuple)) else value
+        if not selected:
+            selected = next((choice for choice, _label in self.choices if choice), "")
+        context["command_help"] = self.command_helps.get(selected) or ""
+        return context
+
+
 class ScheduledJobForm(forms.ModelForm):
     command = forms.ChoiceField(choices=())
 
@@ -786,6 +808,8 @@ class ScheduledJobForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         names = available_commands()
+        helps = {name: command_help(name) for name in names}
+        self.fields["command"].widget = CommandHelpSelect(command_helps=helps)
         self.fields["command"].choices = [(name, name) for name in names]
         self.fields["command"].help_text = ScheduledJob._meta.get_field("command").help_text
 

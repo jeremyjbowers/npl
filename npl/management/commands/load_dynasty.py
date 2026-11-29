@@ -6,6 +6,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Write dynasty-rank CSVs from the dynasty sheet, split by NPL club. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
         teams = {t.nickname: [] for t in models.Team.objects.all()}
         unowned = []

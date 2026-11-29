@@ -8,7 +8,8 @@ from users.names import domain_in_name_q, name_contains_domain
 class Command(BaseCommand):
     help = (
         "Find users whose first or last name contains a domain (e.g. .com). "
-        "Dry-run by default; pass --delete to remove them."
+        "Dry-run by default; pass --delete to remove them. "
+        "--include-protected also considers staff, superusers, and league owners."
     )
 
     def add_arguments(self, parser):

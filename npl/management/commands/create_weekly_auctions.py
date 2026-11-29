@@ -6,7 +6,10 @@ import pytz
 
 
 class Command(BaseCommand):
-    help = 'Create weekly auctions that expire on Fridays at 3 PM EST'
+    help = (
+        "Create weekly auctions that expire on Fridays at 3 PM EST. "
+        "Optional arguments, in order: --dry-run, --max-players, --min-bid."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(

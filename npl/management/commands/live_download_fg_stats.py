@@ -17,6 +17,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Download the current season's FanGraphs hitting and pitching files. Takes no arguments."
+
     season = utils.get_current_season()
 
     def get_fg_major_hitter_season(self):

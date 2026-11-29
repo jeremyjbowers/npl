@@ -3,14 +3,18 @@
 Each run keeps a truncated log. Logs older than a week are deleted.
 """
 
+import ast
+import functools
+import importlib.util
 import logging
 import shlex
 import traceback
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import timedelta
 from io import StringIO
+from pathlib import Path
 
-from django.core.management import call_command, get_commands
+from django.core.management import call_command, get_commands, load_command_class
 from django.db import transaction
 from django.utils import timezone
 
@@ -29,6 +33,61 @@ STALE_MESSAGE = "Stopped: this run was still marked running when its time limit 
 def available_commands():
     """Management commands the admin can schedule. The dispatcher is left out."""
     return sorted(name for name in get_commands() if name != DISPATCHER_COMMAND)
+
+
+def _static_string(node):
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.BinOp) and isinstance(node.op, ast.Add):
+        left = _static_string(node.left)
+        right = _static_string(node.right)
+        if left is None or right is None:
+            return None
+        return left + right
+    return None
+
+
+def _help_from_source(app_name, name):
+    """Command.help from the module source.
+
+    Importing the module would run class-body work. A few commands call
+    Google Sheets or open files as soon as the class statement runs.
+    """
+    spec = importlib.util.find_spec(f"{app_name}.management.commands.{name}")
+    origin = getattr(spec, "origin", None) if spec is not None else None
+    if not origin or not origin.endswith(".py"):
+        return None
+    try:
+        tree = ast.parse(Path(origin).read_text())
+    except (OSError, SyntaxError):
+        return None
+    for node in tree.body:
+        if not isinstance(node, ast.ClassDef) or node.name != "Command":
+            continue
+        for stmt in node.body:
+            if not isinstance(stmt, ast.Assign):
+                continue
+            for target in stmt.targets:
+                if isinstance(target, ast.Name) and target.id == "help":
+                    return _static_string(stmt.value)
+        return ""
+    return ""
+
+
+@functools.lru_cache(maxsize=None)
+def command_help(name):
+    """Short help from the command class. Empty when Command.help is blank."""
+    app_name = get_commands().get(name)
+    if not app_name:
+        return ""
+    text = _help_from_source(app_name, name)
+    if text is None:
+        try:
+            command = load_command_class(app_name, name)
+        except Exception:
+            return ""
+        text = getattr(command, "help", "") or ""
+    return str(text).strip()
 
 
 def split_args(args):

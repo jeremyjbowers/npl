@@ -8,6 +8,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "List international players from international.json who are not on an NPL roster. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         free_ifa = []

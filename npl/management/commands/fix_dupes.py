@@ -9,6 +9,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Clear a FanGraphs id that is stored on more than one player. "
+        "Optional argument: --trial, which lists the duplicates and changes nothing."
+    )
+
     def add_arguments(self, parser):
         parser.add_argument("--trial", action="store_true", help="Explain the duplicates but don't delete anything")
 
