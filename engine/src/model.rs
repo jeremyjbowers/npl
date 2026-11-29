@@ -30,6 +30,23 @@ pub enum Position {
     Dh,
 }
 
+impl Position {
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::Pitcher => "P",
+            Self::Catcher => "C",
+            Self::First => "1B",
+            Self::Second => "2B",
+            Self::Third => "3B",
+            Self::Shortstop => "SS",
+            Self::Left => "LF",
+            Self::Center => "CF",
+            Self::Right => "RF",
+            Self::Dh => "DH",
+        }
+    }
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum PitcherRole {
@@ -154,7 +171,37 @@ pub struct DefenseRating {
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 pub struct Park {
     pub id: String,
+    /// Fallback multiplier for an event with no score of its own. 1.0 is average.
     pub run_factor: f64,
+    /// Singles, doubles, triples and home runs. 1.0 is average. Absent uses `run_factor`.
+    #[serde(default)]
+    pub single_factor: Option<f64>,
+    #[serde(default)]
+    pub double_factor: Option<f64>,
+    #[serde(default)]
+    pub triple_factor: Option<f64>,
+    #[serde(default)]
+    pub hr_factor: Option<f64>,
+}
+
+impl Default for Park {
+    fn default() -> Self {
+        Self {
+            id: "neutral".into(),
+            run_factor: 1.0,
+            single_factor: None,
+            double_factor: None,
+            triple_factor: None,
+            hr_factor: None,
+        }
+    }
+}
+
+impl Park {
+    /// The multiplier for one event. A missing score uses the park's run factor.
+    pub fn event_factor(&self, factor: Option<f64>) -> f64 {
+        factor.unwrap_or(self.run_factor)
+    }
 }
 
 /// Sample the fatigue line is drawn from. Not an outcome rating.
@@ -369,6 +416,8 @@ pub struct PaInput {
     pub pitcher_batted_balls: BattedBallRates,
     /// One higher-is-better number for the defense on the field.
     pub defense: f64,
+    /// The fielders who can be charged when a ball in play is an error.
+    pub fielders: Vec<Fielder>,
     pub situation: Situation,
     pub park: Park,
     pub weather: Option<String>,
@@ -424,6 +473,8 @@ pub enum PlateOutcome {
     BuntSingle,
     BuntOut,
     CaughtStealing,
+    /// The batter reaches and a fielder is charged. An at-bat, and not a hit.
+    ReachedOnError,
 }
 
 impl PlateOutcome {
@@ -447,6 +498,7 @@ impl PlateOutcome {
             Self::BuntSingle => "bunted for a hit",
             Self::BuntOut => "bunted into an out",
             Self::CaughtStealing => "was caught stealing",
+            Self::ReachedOnError => "reached on an error",
         }
     }
 
@@ -484,11 +536,49 @@ pub enum BaserunningEvent {
     CaughtStealing { runner: PlayerId, at: Base },
 }
 
+/// A fielder charged with a reached-on-error.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct ChargedError {
+    pub fielder_id: PlayerId,
+    pub fielder_name: String,
+    pub position: Position,
+}
+
+/// One defender the sim can charge with an error.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Fielder {
+    pub id: PlayerId,
+    pub name: String,
+    pub position: Position,
+    pub rating: f64,
+}
+
+/// What a called steal or hit-and-run did, when the baserunning events do not already say.
+/// A steal that was tried is a `StolenBase` or `CaughtStealing`. The log names that event.
+/// One of these is set when the steal was not tried, or when a hit-and-run was called.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum CallNote {
+    /// Steal was called and no runner had the next base open.
+    StealHeld,
+    /// Hit-and-run was called with nobody on first.
+    HitAndRunNoRunner,
+    /// Hit-and-run was on and the batter got a hit.
+    HitAndRunSucceeded,
+    /// Hit-and-run was on and the batter struck out.
+    HitAndRunFailed,
+    /// Hit-and-run was on. The at-bat was neither a hit nor a strikeout.
+    HitAndRun,
+}
+
 /// Fielding resolved inside the plate appearance. Not a separate catch and throw.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Fielding {
     pub rating: f64,
     pub in_play: bool,
+    /// Set when the batter reached on an error.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<ChargedError>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -503,6 +593,26 @@ pub struct PaResult {
     pub count: Count,
     pub baserunning: Vec<BaserunningEvent>,
     pub fielding: Fielding,
+    /// Set when a steal was called and not tried, or when a hit-and-run was called.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub call_note: Option<CallNote>,
+    /// The roll that drew the outcome and the table it was read against. Absent when no table was read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dice: Option<Dice>,
+}
+
+/// One read of the outcome table, reported for display. The draw is the same with or without it.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Dice {
+    /// The uniform roll in [0, 1), read against the table in the order strikeout, walk,
+    /// hit by pitch, single, double, triple, home run, ball-in-play out.
+    pub roll: f64,
+    /// The table the roll was read against: matchup, park, defense and any hit-and-run.
+    pub probabilities: crate::sim::OutcomeProbs,
+    /// The same table in a neutral park, so the page can show what the park moved.
+    pub neutral_park: crate::sim::OutcomeProbs,
+    /// The park whose factors made the difference.
+    pub park: Park,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

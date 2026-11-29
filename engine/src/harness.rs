@@ -23,11 +23,28 @@ pub fn scripted_fixture(postseason: bool) -> GameFixture {
         parks: vec![Park {
             id: "neutral".into(),
             run_factor: 1.0,
+            ..Park::default()
         }],
         weather: None,
         away: scripted_team("away", "Visitors"),
         home: scripted_team("home", "Home"),
     }
+}
+
+/// A scripted game whose starters also hit as the designated hitter.
+pub fn two_way_fixture(postseason: bool) -> GameFixture {
+    let mut fixture = scripted_fixture(postseason);
+    for team in [&mut fixture.away, &mut fixture.home] {
+        let pitcher = team.pitchers[0].clone();
+        let dh = team
+            .lineup
+            .iter_mut()
+            .find(|batter| batter.position == Position::Dh)
+            .expect("scripted lineup has a designated hitter");
+        dh.id = pitcher.id;
+        dh.name = pitcher.name;
+    }
+    fixture
 }
 
 fn scripted_team(id: &str, name: &str) -> TeamFixture {
@@ -119,7 +136,10 @@ pub fn holding_out(bases: &Bases) -> crate::model::PaResult {
         fielding: Fielding {
             rating: 0.0,
             in_play: true,
+            error: None,
         },
+        call_note: None,
+        dice: None,
     }
 }
 
@@ -150,7 +170,10 @@ pub fn solo_home_run() -> crate::model::PaResult {
         fielding: Fielding {
             rating: 0.0,
             in_play: true,
+            error: None,
         },
+        call_note: None,
+        dice: None,
     }
 }
 
@@ -183,6 +206,9 @@ pub fn pitches_only(count: usize) -> crate::model::PaResult {
         fielding: Fielding {
             rating: 0.0,
             in_play: false,
+            error: None,
         },
+        call_note: None,
+        dice: None,
     }
 }

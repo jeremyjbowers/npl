@@ -1,12 +1,25 @@
 //! Layer A. Exact state-machine cases. These do not need the simulator.
 
 use baseball_engine::{
-    load_json, play_game, Bases, BattedBallRates, ComputerManager, Game, GameError, GameFixture,
-    Governance, Half, PlateOutcome, Position, Side, Sim, Status,
+    load_json, play_game, Base, BaserunningEvent, Bases, BattedBallRates, CallNote,
+    ComputerManager, Game, GameError, GameFixture, Governance, Half, PaResult, PlateOutcome,
+    Position, Side, Sim, Status,
 };
 
 fn game(postseason: bool) -> Game {
     Game::start(baseball_engine::harness::scripted_fixture(postseason), 1).unwrap()
+}
+
+fn two_way_game() -> Game {
+    Game::start(baseball_engine::harness::two_way_fixture(false), 1).unwrap()
+}
+
+fn dh_index(game: &Game, side: Side) -> usize {
+    game.club(side)
+        .lineup
+        .iter()
+        .position(|batter| batter.position == Position::Dh)
+        .expect("each club has a designated hitter")
 }
 
 #[test]
@@ -242,6 +255,70 @@ fn putting_a_pitcher_in_the_order_is_rejected() {
 }
 
 #[test]
+fn a_two_way_starter_hits_as_the_designated_hitter_and_pitches() {
+    let mut game = two_way_game();
+    let home = game.home.pitcher_slot.clone().unwrap();
+    let away = game.away.pitcher_slot.clone().unwrap();
+    assert_eq!(game.home.lineup[dh_index(&game, Side::Home)].id, home);
+    assert_eq!(game.away.lineup[dh_index(&game, Side::Away)].id, away);
+    assert_eq!(
+        game.home.in_game.iter().filter(|id| *id == &home).count(),
+        1
+    );
+
+    game.apply_plate_appearance(baseball_engine::harness::holding_out(&game.bases))
+        .unwrap();
+    assert_eq!(game.home.fatigue[&home].pitches, 1);
+
+    game.apply_plate_appearance(baseball_engine::harness::holding_out(&game.bases))
+        .unwrap();
+    assert_eq!(game.away.batter_index, dh_index(&game, Side::Away));
+    assert_eq!(game.away.lineup[game.away.batter_index].id, away);
+    game.apply_plate_appearance(baseball_engine::harness::holding_out(&game.bases))
+        .unwrap();
+}
+
+#[test]
+fn a_pitcher_who_is_not_the_designated_hitter_still_cannot_bat() {
+    let mut fixture = baseball_engine::harness::scripted_fixture(false);
+    let pitcher = fixture.home.pitchers[0].id.clone();
+    fixture.home.lineup[0].id = pitcher.clone();
+    let err = Game::start(fixture, 1).unwrap_err();
+    assert!(
+        matches!(err, GameError::InvalidFixture(ref msg) if msg.contains(&pitcher)),
+        "{err}"
+    );
+}
+
+#[test]
+fn a_two_way_pitcher_stays_in_the_order_when_he_leaves_the_mound() {
+    let mut game = two_way_game();
+    let two_way = game.home.pitcher_slot.clone().unwrap();
+    {
+        let state = game.home.fatigue.get_mut(&two_way).unwrap();
+        state.effort = 0.0;
+        state.ceiling = 3.0;
+    }
+    game.apply_plate_appearance(baseball_engine::harness::pitches_only(4))
+        .unwrap();
+    assert!(game.home.pitcher_slot.is_none());
+    assert_eq!(game.home.lineup[dh_index(&game, Side::Home)].id, two_way);
+    assert!(game.home.in_game.contains(&two_way));
+    assert!(!game.home.unavailable.contains(&two_way));
+
+    let mut manager = ComputerManager::from_seed(2);
+    let err = manager.choose(&mut game, &two_way).unwrap_err();
+    assert_eq!(
+        err,
+        GameError::Reentry {
+            player: two_way.clone()
+        }
+    );
+    manager.assign_next(&mut game).unwrap();
+    assert_ne!(game.home.pitcher_slot.as_deref(), Some(two_way.as_str()));
+}
+
+#[test]
 fn regular_season_extras_put_the_previous_batter_on_second() {
     let mut game = game(false);
     for _ in 0..54 {
@@ -454,4 +531,118 @@ fn batted_ball_rates_that_do_not_sum_to_one_are_rejected() {
     let mut fixture = baseball_engine::harness::scripted_fixture(false);
     fixture.home.pitchers[0].batted_balls.gb = -0.1;
     assert!(Game::start(fixture, 1).is_err());
+}
+
+#[test]
+fn a_park_event_factor_of_zero_is_refused() {
+    let mut fixture = baseball_engine::harness::scripted_fixture(false);
+    fixture.parks[0].hr_factor = Some(0.0);
+    let err = Game::start(fixture, 1).unwrap_err();
+    assert!(matches!(err, GameError::InvalidFixture(msg) if msg.contains("home run")));
+}
+
+fn play_line(result: PaResult) -> String {
+    let mut game = game(false);
+    game.apply_plate_appearance(result).unwrap();
+    game.log.last().unwrap().text.clone()
+}
+
+#[test]
+fn a_plate_appearance_without_a_call_does_not_mention_one() {
+    let text = play_line(baseball_engine::harness::pitches_only(4));
+    assert!(text.contains("walked"), "{text}");
+    assert!(!text.contains("Hit-and-run"), "{text}");
+    assert!(!text.contains("stole"), "{text}");
+    assert!(!text.contains("Steal not attempted"), "{text}");
+}
+
+#[test]
+fn a_stolen_base_is_named_before_the_batter() {
+    let game = game(false);
+    let runner = game.away.lineup[8].clone();
+    let batter = game.away.lineup[game.away.batter_index].clone();
+    let mut result = baseball_engine::harness::pitches_only(1);
+    result.batter_id = batter.id.clone();
+    result.baserunning = vec![BaserunningEvent::StolenBase {
+        runner: runner.id.clone(),
+        to: Base::Second,
+    }];
+    let text = play_line(result);
+    let stole = text.find("stole second").expect(&text);
+    let walked = text.find("walked").expect(&text);
+    assert!(
+        text.contains(&format!("{} stole second.", runner.name)),
+        "{text}"
+    );
+    assert!(text.contains(&format!("{} walked.", batter.name)), "{text}");
+    assert!(stole < walked, "{text}");
+}
+
+#[test]
+fn a_caught_stealing_that_ends_the_plate_appearance_names_the_runner() {
+    let mut game = game(false);
+    game.outs = 2;
+    let runner = game.away.lineup[8].clone();
+    let batter = game.away.lineup[game.away.batter_index].clone();
+    let mut result = baseball_engine::harness::pitches_only(1);
+    result.batter_id = batter.id.clone();
+    result.outcome = PlateOutcome::CaughtStealing;
+    result.batter_completed = false;
+    result.change.outs_added = 1;
+    result.baserunning = vec![BaserunningEvent::CaughtStealing {
+        runner: runner.id.clone(),
+        at: Base::Second,
+    }];
+    game.apply_plate_appearance(result).unwrap();
+    let text = game.log.last().unwrap().text.clone();
+    assert!(
+        text.contains(&format!("{} was caught stealing.", runner.name)),
+        "{text}"
+    );
+    assert!(
+        !text.contains(&format!("{} was caught stealing", batter.name)),
+        "{text}"
+    );
+}
+
+#[test]
+fn a_steal_that_was_not_tried_says_the_runner_held() {
+    let mut result = baseball_engine::harness::pitches_only(3);
+    result.outcome = PlateOutcome::Strikeout;
+    result.call_note = Some(CallNote::StealHeld);
+    let text = play_line(result);
+    let held = text.find("Steal not attempted (held).").expect(&text);
+    let struck = text.find("struck out").expect(&text);
+    assert!(held < struck, "{text}");
+}
+
+#[test]
+fn a_hit_and_run_is_named_after_the_batter() {
+    let mut result = baseball_engine::harness::pitches_only(2);
+    result.outcome = PlateOutcome::Single;
+    result.call_note = Some(CallNote::HitAndRunSucceeded);
+    let text = play_line(result.clone());
+    let singled = text.find("singled").expect(&text);
+    let succeeded = text.find("Hit-and-run succeeded.").expect(&text);
+    assert!(singled < succeeded, "{text}");
+
+    result.outcome = PlateOutcome::Strikeout;
+    result.call_note = Some(CallNote::HitAndRunFailed);
+    let text = play_line(result.clone());
+    assert!(text.contains("struck out."), "{text}");
+    assert!(text.contains("Hit-and-run failed."), "{text}");
+
+    result.outcome = PlateOutcome::GroundOut;
+    result.call_note = Some(CallNote::HitAndRun);
+    let text = play_line(result.clone());
+    assert!(text.contains("grounded out. Hit-and-run."), "{text}");
+
+    result.outcome = PlateOutcome::Walk;
+    result.call_note = Some(CallNote::HitAndRunNoRunner);
+    let text = play_line(result);
+    let skipped = text
+        .find("Hit-and-run not attempted (no runner on first).")
+        .expect(&text);
+    let walked = text.find("walked").expect(&text);
+    assert!(skipped < walked, "{text}");
 }

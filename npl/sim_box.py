@@ -90,6 +90,7 @@ def box_from_results(results, names, line_score, score):
                 "k": 0,
                 "hr": 0,
                 "bf": 0,
+                "pitches": 0,
             }
         return _row(pitching[side], player_id, blank)
 
@@ -150,6 +151,7 @@ def box_from_results(results, names, line_score, score):
         if pitcher_id:
             row = pitcher_row(fielding_side, pitcher_id)
             row["outs"] += added
+            row["pitches"] += len(result.get("pitches") or [])
             row["r"] += runs
             row["er"] += runs
             if completed:

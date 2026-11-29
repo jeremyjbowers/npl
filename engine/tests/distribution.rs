@@ -13,8 +13,8 @@ use baseball_engine::{
     FatigueProfile, Game, GameFixture, Governance, Half, HitterRates, PaInput, PaResult, Park,
     PitcherCard, PitcherRates, PitcherRole, PlateOutcome, Position, PrePaCalls, Running, Sim,
     Situation, TeamFixture, COMPUTER_BUNT_RATE, DP_RATE, FLY_SECOND_TO_THIRD, GB_SCORE_FROM_THIRD,
-    GB_SECOND_TO_THIRD, INFIELD_IN_SINGLE_SHIFT, LEAGUE_BB, LEAGUE_FB, LEAGUE_GB, LEAGUE_H,
-    LEAGUE_HBP, LEAGUE_HR, LEAGUE_K, LEAGUE_LD, SF_RATE,
+    GB_SECOND_TO_THIRD, INFIELD_IN_SINGLE_SHIFT, LEAGUE_BB, LEAGUE_ERROR_RATE, LEAGUE_FB,
+    LEAGUE_GB, LEAGUE_H, LEAGUE_HBP, LEAGUE_HR, LEAGUE_K, LEAGUE_LD, SF_RATE,
 };
 
 const DISTRIBUTION_SEED: u64 = 20_261_004;
@@ -38,6 +38,7 @@ fn input_from(fixture: &DistributionFixture, wrc_plus: f64, weather: Option<Stri
         hitter_batted_balls: BattedBallRates::default(),
         pitcher_batted_balls: BattedBallRates::default(),
         defense: fixture.defense.rating,
+        fielders: Vec::new(),
         situation: Situation {
             inning: 1,
             half: Half::Top,
@@ -68,7 +69,7 @@ fn stub_hitter_rated_300_lands_near_300() {
     assert!((fixture.defense.rating - 0.0).abs() < 1e-12);
     assert!((fixture.park.run_factor - 1.0).abs() < 1e-12);
 
-    let analytic = outcome_probabilities(&fixture.rates, &fixture.pitcher, 0.0, 1.0);
+    let analytic = outcome_probabilities(&fixture.rates, &fixture.pitcher, 0.0, &fixture.park);
     let card = card_batting_average(&fixture.rates);
     assert!((card - 0.300).abs() < 1e-9, "card batting average {card}");
     assert!(
@@ -163,6 +164,7 @@ fn neutral_park_constant_is_one() {
     let park = Park {
         id: "neutral".into(),
         run_factor: 1.0,
+        ..Park::default()
     };
     assert!((park.run_factor - 1.0).abs() < 1e-12);
 }
@@ -206,6 +208,7 @@ fn league_input(bases: Bases, outs: u8, calls: PrePaCalls) -> PaInput {
         hitter_batted_balls: BattedBallRates::default(),
         pitcher_batted_balls: BattedBallRates::default(),
         defense: 0.0,
+        fielders: Vec::new(),
         situation: Situation {
             inning: 1,
             half: Half::Top,
@@ -220,6 +223,7 @@ fn league_input(bases: Bases, outs: u8, calls: PrePaCalls) -> PaInput {
         park: Park {
             id: "neutral".into(),
             run_factor: 1.0,
+            ..Park::default()
         },
         weather: None,
         calls,
@@ -513,8 +517,9 @@ fn infield_in_is_ignored_without_a_runner_on_third_or_with_two_outs() {
 
 /// Layer C. Whole games. Seed `20261069`. 2_000 games of league-average lineups against
 /// league-average pitching in a neutral park, under the computer manager.
-/// Bands: 4.2 to 4.9 runs per team per game; double plays on 9% to 13% of opportunities,
-/// an opportunity being a plate appearance with a runner on first and fewer than two outs.
+/// Bands: 4.2 to 4.9 runs per team per game; 15 to 16 pitches per inning; double plays on
+/// 9% to 13% of opportunities, an opportunity being a plate appearance with a runner on
+/// first and fewer than two outs.
 const CALIBRATION_SEED: u64 = 20_261_069;
 const CALIBRATION_GAMES: u64 = 2_000;
 
@@ -594,6 +599,7 @@ fn league_fixture() -> GameFixture {
         parks: vec![Park {
             id: "neutral".into(),
             run_factor: 1.0,
+            ..Park::default()
         }],
         weather: None,
         away: league_team("away"),
@@ -604,8 +610,12 @@ fn league_fixture() -> GameFixture {
 #[test]
 fn league_average_games_land_in_the_run_and_double_play_bands() {
     let mut runs = 0u64;
+    let mut pitches = 0u64;
+    let mut outs = 0u64;
     let mut opportunities = 0u64;
     let mut double_plays = 0u64;
+    let mut errors = 0u64;
+    let mut named = false;
     let mut manager = ComputerManager::from_seed(CALIBRATION_SEED);
     let mut sim = Sim::from_seed(CALIBRATION_SEED);
     let governance = Governance::new();
@@ -632,17 +642,166 @@ fn league_average_games_land_in_the_run_and_double_play_bands() {
                     double_plays += 1;
                 }
             }
+            let result = game.last_result.as_ref().unwrap();
+            pitches += result.pitches.len() as u64;
+            outs += u64::from(result.change.outs_added);
+            if result.outcome == PlateOutcome::ReachedOnError {
+                errors += 1;
+                assert!(result.fielding.error.is_some());
+                // A spent pitcher is pulled after the plate appearance, so the error line is not always last.
+                let line = game
+                    .log
+                    .iter()
+                    .rev()
+                    .find(|entry| entry.text.contains(" pitch"))
+                    .expect("the plate appearance is in the log");
+                assert!(
+                    line.text.contains("reached on an error by"),
+                    "{}",
+                    line.text
+                );
+                named = true;
+            }
         }
         runs += u64::from(game.score.away + game.score.home);
     }
     let per_team = runs as f64 / (2 * CALIBRATION_GAMES) as f64;
+    let per_inning = pitches as f64 / (outs as f64 / 3.0);
     let dp_rate = double_plays as f64 / opportunities as f64;
     assert!(
         (4.2..=4.9).contains(&per_team),
         "{per_team} runs per team per game over {CALIBRATION_GAMES} games (seed {CALIBRATION_SEED})"
     );
     assert!(
+        (15.0..=16.0).contains(&per_inning),
+        "{per_inning} pitches per inning over {CALIBRATION_GAMES} games ({pitches} pitches, {outs} outs, seed {CALIBRATION_SEED})"
+    );
+    assert!(
         (0.09..=0.13).contains(&dp_rate),
         "double plays on {dp_rate} of {opportunities} opportunities (seed {CALIBRATION_SEED})"
     );
+    let per_team_errors = errors as f64 / (2 * CALIBRATION_GAMES) as f64;
+    assert!(
+        named && (0.12..=0.45).contains(&per_team_errors),
+        "{per_team_errors} reached-on-error per team per game (league rate {LEAGUE_ERROR_RATE} per plate appearance)"
+    );
+}
+
+/// `fixtures/run_environment.json` is the run environment the site's run-environment page compares
+/// the league against. It is these league-average games, measured: runs, hits, home runs, walks and
+/// strikeouts per team per game, the spread of a team's runs in a game, and how often a team, or
+/// both teams, score six or more. The games are seeded, so the numbers repeat exactly. When the
+/// engine's model changes, replace the fixture with the measured JSON the failure prints.
+const RUN_ENVIRONMENT_TOLERANCE: f64 = 0.0005;
+
+/// A team's runs in a game, bucketed 0 through 10 and then 11 or more.
+const RUN_BUCKETS: usize = 12;
+
+fn is_hit(outcome: PlateOutcome) -> bool {
+    matches!(
+        outcome,
+        PlateOutcome::Single
+            | PlateOutcome::Double
+            | PlateOutcome::Triple
+            | PlateOutcome::HomeRun
+            | PlateOutcome::BuntSingle
+    )
+}
+
+fn round4(value: f64) -> f64 {
+    (value * 10_000.0).round() / 10_000.0
+}
+
+#[test]
+fn league_average_games_match_the_published_run_environment() {
+    let mut runs = Vec::new();
+    let (mut hits, mut home_runs, mut walks, mut strikeouts) = (0u64, 0u64, 0u64, 0u64);
+    let (mut six_plus, mut both_six_plus, mut both_six_and_ten_hits) = (0u64, 0u64, 0u64);
+    let mut manager = ComputerManager::from_seed(CALIBRATION_SEED);
+    let mut sim = Sim::from_seed(CALIBRATION_SEED);
+    let governance = Governance::new();
+    for game_index in 0..CALIBRATION_GAMES {
+        let mut game = Game::start(league_fixture(), CALIBRATION_SEED + game_index).unwrap();
+        let mut game_hits = [0u32; 2];
+        while !game.is_final() {
+            let side = usize::from(game.half == Half::Bottom);
+            step_plate_appearance(
+                &mut game,
+                &mut sim,
+                &mut manager,
+                &governance,
+                None,
+                &Running::default(),
+            )
+            .unwrap();
+            let outcome = game.last_result.as_ref().unwrap().outcome;
+            if is_hit(outcome) {
+                game_hits[side] += 1;
+                hits += 1;
+            }
+            home_runs += u64::from(outcome == PlateOutcome::HomeRun);
+            walks += u64::from(matches!(
+                outcome,
+                PlateOutcome::Walk | PlateOutcome::IntentionalWalk
+            ));
+            strikeouts += u64::from(outcome == PlateOutcome::Strikeout);
+        }
+        let (away, home) = (game.score.away, game.score.home);
+        runs.push(away);
+        runs.push(home);
+        six_plus += u64::from(away >= 6) + u64::from(home >= 6);
+        both_six_plus += u64::from(away >= 6 && home >= 6);
+        both_six_and_ten_hits +=
+            u64::from(away >= 6 && home >= 6 && game_hits[0] >= 10 && game_hits[1] >= 10);
+    }
+    let team_games = runs.len() as f64;
+    let games = CALIBRATION_GAMES as f64;
+    let mean = runs.iter().map(|&r| f64::from(r)).sum::<f64>() / team_games;
+    let variance = runs
+        .iter()
+        .map(|&r| (f64::from(r) - mean).powi(2))
+        .sum::<f64>()
+        / (team_games - 1.0);
+    let mut shares = vec![0.0; RUN_BUCKETS];
+    for &r in &runs {
+        shares[(r as usize).min(RUN_BUCKETS - 1)] += 1.0 / team_games;
+    }
+    let measured = serde_json::json!({
+        "seed": CALIBRATION_SEED,
+        "games": CALIBRATION_GAMES,
+        "runs_per_team": round4(mean),
+        "runs_sd": round4(variance.sqrt()),
+        "hits_per_team": round4(hits as f64 / team_games),
+        "home_runs_per_team": round4(home_runs as f64 / team_games),
+        "walks_per_team": round4(walks as f64 / team_games),
+        "strikeouts_per_team": round4(strikeouts as f64 / team_games),
+        "team_six_plus": round4(six_plus as f64 / team_games),
+        "both_six_plus": round4(both_six_plus as f64 / games),
+        "both_six_and_ten_hits": round4(both_six_and_ten_hits as f64 / games),
+        "team_runs_shares": shares.iter().map(|&s| round4(s)).collect::<Vec<_>>(),
+    });
+
+    let path = format!(
+        "{}/fixtures/run_environment.json",
+        env!("CARGO_MANIFEST_DIR")
+    );
+    let published: serde_json::Value = load_json(&path).unwrap();
+    let pretty = serde_json::to_string_pretty(&measured).unwrap();
+    let close = |a: &serde_json::Value, b: &serde_json::Value| match (a.as_f64(), b.as_f64()) {
+        (Some(x), Some(y)) => (x - y).abs() <= RUN_ENVIRONMENT_TOLERANCE,
+        _ => a == b,
+    };
+    for (key, value) in measured.as_object().unwrap() {
+        let stored = &published[key];
+        let matches = match (value.as_array(), stored.as_array()) {
+            (Some(left), Some(right)) => {
+                left.len() == right.len() && left.iter().zip(right).all(|(a, b)| close(a, b))
+            }
+            _ => close(value, stored),
+        };
+        assert!(
+            matches,
+            "{key} is {value} and the fixture has {stored}. Measured run environment:\n{pretty}"
+        );
+    }
 }

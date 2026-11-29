@@ -14,6 +14,7 @@ from npl.models import (
     Player,
     PlayerStatSeason,
     PlayerWeekCard,
+    RotationSlot,
     ScheduleWeek,
     Season,
     Team,
@@ -147,7 +148,7 @@ class WeeklyCardTests(TestCase):
         self.assertEqual(self.client.post(self.url("team_lineup_week"), self.lineup_post()).status_code, 403)
 
         self.client.force_login(self.staff)
-        edited = {f"starter_{number}": self.pitchers[-1].mlb_id for number in range(1, 7)}
+        edited = {f"starter_{number}": pitcher.mlb_id for number, pitcher in enumerate(reversed(self.pitchers), start=1)}
         self.assertEqual(self.client.post(self.url("team_rotation_week"), edited).status_code, 302)
 
         game = self.series.results.first()
@@ -155,6 +156,23 @@ class WeeklyCardTests(TestCase):
         game.road_score = 2
         game.save()
         self.assertEqual(self.client.post(self.url("team_rotation_week"), edited).status_code, 403)
+
+    def test_a_rotation_cannot_start_one_arm_on_short_rest(self):
+        self.client.force_login(self.owner_user)
+        ace = {f"starter_{number}": self.pitchers[0].mlb_id for number in range(1, 7)}
+        refused = self.client.post(self.url("team_rotation_week"), ace)
+        self.assertEqual(refused.status_code, 200)
+        self.assertContains(refused, "can start 2 games a week")
+        self.assertFalse(RotationSlot.objects.filter(plan__team=self.home).exists())
+
+        five = [self.pitchers[index] for index in (0, 1, 2, 3, 4, 0)]
+        legal = {f"starter_{number}": pitcher.mlb_id for number, pitcher in enumerate(five, start=1)}
+        self.assertEqual(self.client.post(self.url("team_rotation_week"), legal).status_code, 302)
+
+        short = [self.pitchers[index] for index in (0, 1, 2, 3, 0, 4)]
+        squeezed = {f"starter_{number}": pitcher.mlb_id for number, pitcher in enumerate(short, start=1)}
+        refused = self.client.post(self.url("team_rotation_week"), squeezed)
+        self.assertContains(refused, "cannot start games 1 and 5")
 
     def test_schedule_and_cards_pages_show_the_week(self):
         PlayerStatSeason.objects.create(

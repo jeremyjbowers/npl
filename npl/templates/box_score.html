@@ -43,6 +43,13 @@
     {% include "includes/box_side.html" with club=series.road_team side=box.away %}
     {% include "includes/box_side.html" with club=series.home_team side=box.home %}
 </div>
+{% if box.notes %}
+<h2 class="mt-4 mb-1 font-bold">Lineup and staff changes</h2>
+<p class="mb-1 text-xs">Changes the sim made to the filed card: rest, real-MLB playing time, and the MLB injured list.</p>
+<ul class="text-xs">
+    {% for note in box.notes %}<li>{{ note }}</li>{% endfor %}
+</ul>
+{% endif %}
 {% else %}
 <p class="note">This game is not played one plate appearance at a time. Sunday's batch simulates the week, and the box score lands here.</p>
 {% endif %}

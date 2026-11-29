@@ -2,6 +2,7 @@
 
 import random
 
+from npl import platoon
 from npl.sim_box import box_from_results
 from npl.sim_cards import SimError, hitter_card, pitcher_card
 
@@ -35,7 +36,12 @@ def play_game(engine, fixture, away, home, seed):
         if state.get("status") == "final":
             break
         call = _call(state, books, rng)
-        stepped = engine.step(state, seed + index + 1, call=call)
+        state = with_matchup_rates(state, books)
+        runners = _runner_ratings(state, books)
+        if runners:
+            stepped = engine.step(state, seed + index + 1, call=call, runners=runners)
+        else:
+            stepped = engine.step(state, seed + index + 1, call=call)
         state = stepped["state"]
     else:
         raise SimError("The game did not end.")
@@ -70,7 +76,7 @@ def _field_moves(engine, state, books):
             state,
             side,
             index,
-            hitter_card(player, book.hitting[player.mlb_id], position),
+            hitter_card(player, book.hitting[player.mlb_id], position, _defense(book, player.mlb_id)),
             role="defense",
         )
         club = state[side]
@@ -112,7 +118,12 @@ def _batting_moves(engine, state, books):
             state,
             side,
             index,
-            hitter_card(choice.player, book.hitting[choice.player.mlb_id], batter["position"]),
+            hitter_card(
+                choice.player,
+                book.hitting[choice.player.mlb_id],
+                batter["position"],
+                _defense(book, choice.player.mlb_id),
+            ),
             role="pinch_hitter",
         )
         club = state[side]
@@ -136,7 +147,7 @@ def _batting_moves(engine, state, books):
             state,
             side,
             slot,
-            hitter_card(run.player, book.hitting[run.player.mlb_id], position),
+            hitter_card(run.player, book.hitting[run.player.mlb_id], position, _defense(book, run.player.mlb_id)),
             role="pinch_runner",
         )
         break
@@ -179,10 +190,85 @@ def _call(state, books, rng):
         outs=int(state.get("outs") or 0),
         bases=occupied,
         batting_lead=_lead(state, side),
-        attempt_rate=STEAL_ATTEMPT,
+        attempt_rate=_attempt_rate(state, books[side]),
         draw=rng.random(),
     )
     return call or "none"
+
+
+def _defense(book, player_id):
+    return (getattr(book, "defense", None) or {}).get(player_id)
+
+
+def _running(book, player_id):
+    talent = (book.hitting or {}).get(player_id) or {}
+    return talent.get("running") or {}
+
+
+def _attempt_rate(state, book):
+    """The lead runner's steal attempts per time on first, or the league rate without a card."""
+    bases = state.get("bases") or {}
+    for base in ("second", "first"):
+        runner_id = bases.get(base)
+        if runner_id:
+            rate = _running(book, runner_id).get("steal_attempt_rate")
+            return STEAL_ATTEMPT if rate is None else rate
+    return STEAL_ATTEMPT
+
+
+def _runner_ratings(state, books):
+    """Steal success and speed for each runner on base, for the engine's step."""
+    side = _batting(state)
+    book = books[side]
+    ratings = {}
+    for base in ("first", "second", "third"):
+        runner_id = (state.get("bases") or {}).get(base)
+        if not runner_id:
+            continue
+        running = _running(book, runner_id)
+        if not running:
+            continue
+        ratings[base] = {
+            "id": runner_id,
+            "steal_success": running.get("steal_success"),
+            "spd": running.get("spd"),
+        }
+    return ratings
+
+
+def with_matchup_rates(state, books):
+    """
+    The state with the current batter's and pitcher's rates set for this plate
+    appearance from their platoon splits. A card without splits keeps its rates.
+    The state is the engine's last answer, so it is changed in place.
+    """
+    batting, fielding = _batting(state), _fielding(state)
+    club = state[batting]
+    lineup = club.get("lineup") or []
+    pitcher_id = state[fielding].get("pitcher_slot")
+    if not lineup or not pitcher_id:
+        return state
+    batter = lineup[int(club.get("batter_index") or 0) % len(lineup)]
+    batter_talent = (books[batting].hitting or {}).get(batter["id"])
+    pitcher_talent = (getattr(books[fielding], "pitching", None) or {}).get(pitcher_id)
+    if not batter_talent or not pitcher_talent or not batter_talent.get("rates") or not pitcher_talent.get("rates"):
+        return state
+    batter_player = books[batting].players.get(batter["id"])
+    pitcher_player = books[fielding].players.get(pitcher_id)
+    if batter_player is None or pitcher_player is None:
+        return state
+    rates = platoon.plate_appearance_rates(
+        batter_talent,
+        pitcher_talent,
+        batter_player.bats,
+        pitcher_player.throws,
+        getattr(books[fielding], "platoon", None),
+    )
+    state[batting]["lineup"][int(club.get("batter_index") or 0) % len(lineup)]["rates"] = rates["hitter_rates"]
+    for card in state[fielding].get("pitchers") or []:
+        if card["id"] == pitcher_id:
+            card["rates"] = rates["pitcher_rates"]
+    return state
 
 
 def _hitter_problem(book, player):
