@@ -9,6 +9,11 @@ from npl.management.commands.load_mlb_rosters import MLB_HEADERS, fetch_roster
 
 
 class Command(BaseCommand):
+    help = (
+        "Download MLB depth charts and save roster status on each player. "
+        "Takes no arguments."
+    )
+
     mlb_lookup = {
         "108": "LAA",
         "109": "AZ",

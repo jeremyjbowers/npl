@@ -7,6 +7,11 @@ import ujson as json
 from npl import models, utils
 
 class Command(BaseCommand):
+    help = (
+        "Update roster status and organization from the saved MLB depth-chart file. "
+        "Takes no arguments."
+    )
+
 
     def handle(self, *args, **options):
         models.Player.objects.all().update(roster_status=None, mlb_org=None)

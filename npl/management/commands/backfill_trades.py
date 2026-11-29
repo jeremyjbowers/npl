@@ -8,7 +8,8 @@ class Command(BaseCommand):
     help = (
         "Create a trade, with a UUID, for each old trade that is still only "
         "a run of ledger lines. Adjacent lines on the same date between the "
-        "same two clubs become one trade. Lines that already have a trade are left alone."
+        "same two clubs become one trade. Lines that already have a trade are left alone. "
+        "Optional argument: --dry-run, which prints the trades and leaves the ledger unchanged."
     )
 
     def add_arguments(self, parser):

@@ -6,6 +6,8 @@ from users.models import User
 
 
 class Command(BaseCommand):
+    help = "Create owner accounts from the Team Owners sheet. Takes no arguments."
+
     def handle(self, *args, **options):
 
         owners = []

@@ -15,6 +15,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Print the next unowned names on the Rule 4 preference sheet. "
+        "Takes no arguments."
+    )
+
     draft_sheet = utils.get_sheet("1UQv_vnBBWUT8BiFRd7tAbvW4COWJ61BNkme7iyzf5po", f"2024 Rule 4!A:AA", value_cutoff=None)
     pref_sheet = utils.get_sheet("1woZ7wBsOsqF6itlLNi8In4BL1gy-oWrn7CFJI511dRw", f"2024 R4!A:L", value_cutoff=None)[1:]
     num_players = 20

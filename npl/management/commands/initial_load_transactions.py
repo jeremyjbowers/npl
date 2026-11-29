@@ -78,7 +78,10 @@ def parse_transaction_row(row):
 
 
 class Command(BaseCommand):
-    help = "Load archived transactions from the 2026 and 2025 transaction sheets."
+    help = (
+        "Load archived transactions from the 2026 and 2025 transaction sheets. "
+        "Optional argument: --year, which can be repeated. The default is 2026 and 2025."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(

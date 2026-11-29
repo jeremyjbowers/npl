@@ -10,6 +10,11 @@ from npl.sheetload import current_summary, founded_year, parse_team_sheet
 
 
 class Command(BaseCommand):
+    help = (
+        "Clear club assignments, then load each team's roster from its sheet. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         models.Player.objects.filter(team__isnull=False).update(team=None)

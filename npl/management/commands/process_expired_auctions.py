@@ -6,7 +6,10 @@ import pytz
 
 
 class Command(BaseCommand):
-    help = 'Process expired auctions and determine winners'
+    help = (
+        "Process expired auctions and determine winners. "
+        "Optional argument: --dry-run, which prints the result and writes nothing."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(

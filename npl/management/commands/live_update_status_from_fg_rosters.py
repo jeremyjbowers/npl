@@ -17,6 +17,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Update roster role and injury fields from the saved FanGraphs roster files. "
+        "Takes no arguments."
+    )
+
 
     def handle(self, *args, **options):
         teams = settings.ROSTER_TEAM_IDS

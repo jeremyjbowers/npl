@@ -18,6 +18,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Download rosters and stats, then update ids, roster status, and the current season's stat lines. "
+        "Optional argument: --cached, which skips the downloads."
+    )
+
     def add_arguments(self, parser):
         parser.add_argument("--cached", action="store_true", help="Use cached data instead of downloading new data")
 

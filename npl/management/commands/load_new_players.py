@@ -10,6 +10,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Create players listed in new_player.json and fill them from the MLB people API. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         with open('new_player.json', 'r') as readfile:

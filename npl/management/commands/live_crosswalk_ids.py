@@ -17,6 +17,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Match FanGraphs ids and MLB ids from the saved roster files. Takes no arguments."
+
     def match_ids_from_rosters(self):
         teams = settings.ROSTER_TEAM_IDS
 

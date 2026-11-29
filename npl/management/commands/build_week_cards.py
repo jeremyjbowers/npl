@@ -10,7 +10,8 @@ from npl.week_cards import refresh_cards
 class Command(BaseCommand):
     help = (
         "Write one weekly card per rostered player. Last year's luck-neutral line "
-        "is the prior. The current season's line, diffed against last week's card, is the new usage."
+        "is the prior. The current season's line, diffed against last week's card, is the new usage. "
+        "Arguments, in order: --season (required), --week (required), --team."
     )
 
     def add_arguments(self, parser):

@@ -10,6 +10,11 @@ from bs4 import BeautifulSoup
 from npl import models, utils
 
 class Command(BaseCommand):
+    help = (
+        "Clear stored stat lines, then load this season's hitting and pitching from the MLB Stats API. "
+        "Takes no arguments."
+    )
+
     CURRENT_SEASON = None
     def handle(self, *args, **options):
         self.nuke_stats()

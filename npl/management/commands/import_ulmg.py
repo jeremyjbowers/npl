@@ -8,7 +8,8 @@ from npl.ulmg_import import database_url, fetch_rows, import_rows
 class Command(BaseCommand):
     help = (
         "Copy ULMG player stat seasons onto matching NPL players. "
-        "Roster status and affiliate level are also written on the player."
+        "Roster status and affiliate level are also written on the player. "
+        "Optional arguments, in order: --dry-run, --years."
     )
 
     def add_arguments(self, parser):

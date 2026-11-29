@@ -10,7 +10,10 @@ from npl.schedule import ScheduleError, build_season_plan, default_opening_day, 
 
 
 class Command(BaseCommand):
-    help = "Generate a season of 27 weekly series, six games each. Lineups are due Monday. Games are simulated Sunday."
+    help = (
+        "Generate a season of 27 weekly series, six games each. Lineups are due Monday. Games are simulated Sunday. "
+        "Arguments, in order: --season (required), --seed, --dry-run, --opening-day."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument("--season", type=int, required=True, help="Season year, for example 2026")

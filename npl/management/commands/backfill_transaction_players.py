@@ -8,7 +8,8 @@ class Command(BaseCommand):
     help = (
         "Set the player on old ledger lines. An MLB id wins. Otherwise the "
         "name has to match one player, exactly or closely. Cash, picks, and "
-        "other non-player lines are skipped. Lines that already have a player are left alone."
+        "other non-player lines are skipped. Lines that already have a player are left alone. "
+        "Optional argument: --dry-run, which prints the links and leaves the ledger unchanged."
     )
 
     def add_arguments(self, parser):

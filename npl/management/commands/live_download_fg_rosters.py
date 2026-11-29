@@ -18,6 +18,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Download FanGraphs roster files into data/rosters. Takes no arguments."
+
     def handle(self, *args, **options):
         urllib3.disable_warnings()
 

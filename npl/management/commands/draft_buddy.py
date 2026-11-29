@@ -9,6 +9,11 @@ from nameparser import HumanName
 from npl import models, utils
 
 class Command(BaseCommand):
+    help = (
+        "Assign newly drafted Rule 4 players to the club that picked them and post the picks to Slack. "
+        "Takes no arguments."
+    )
+
     drafted_path = "data/2025_r4_already_drafted.json"
     webhook_url = os.environ.get('SLACK_WEBHOOK_URL')
     message = ""

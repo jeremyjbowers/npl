@@ -10,6 +10,8 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = "Load the Tobacconists Rule 4 wishlist from the sheet. Takes no arguments."
+
     def handle(self, *args, **options):
         
         new_players = []

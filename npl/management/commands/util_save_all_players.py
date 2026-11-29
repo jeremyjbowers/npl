@@ -4,7 +4,10 @@ from npl.models import Player
 
 
 class Command(BaseCommand):
-    help = 'Save all player objects to update computed fields like player_level'
+    help = (
+        "Save all player objects to update computed fields like player_level. "
+        "Optional argument: --dry-run, which prints the count and writes nothing."
+    )
 
     def add_arguments(self, parser):
         parser.add_argument(

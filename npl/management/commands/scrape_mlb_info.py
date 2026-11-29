@@ -11,6 +11,11 @@ from npl import models, utils
 
 
 class Command(BaseCommand):
+    help = (
+        "Fill missing birth dates and roster fields from the MLB people API. "
+        "Takes no arguments."
+    )
+
     def handle(self, *args, **options):
 
         for p in models.Player.objects.filter(birthdate__isnull=True):
