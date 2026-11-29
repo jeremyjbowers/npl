@@ -4,14 +4,16 @@
 //! A bunt or an intentional walk is resolved only when that call is present.
 //! A ball-in-play out is a ground out, fly out, or line out, drawn from the batted-ball mix,
 //! and runners move by the rules on `advance_on_out`.
+//! Some of those outs are a reached-on-error instead: the batter is safe and a fielder is charged.
 
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::{Rng, SeedableRng};
 
 use crate::model::{
-    Base, BaseOutRunChange, BaserunningEvent, Bases, BattedBallRates, Count, Fielding, HitterRates,
-    PaInput, PaResult, Pitch, PitchKind, PitcherRates, PlateOutcome, PlayerId, Running,
+    Base, BaseOutRunChange, BaserunningEvent, Bases, BattedBallRates, CallNote, ChargedError,
+    Count, Dice, Fielder, Fielding, HitterRates, PaInput, PaResult, Park, Pitch, PitchKind,
+    PitcherRates, PlateOutcome, PlayerId, Position, Running,
 };
 
 /// League line used as the odds-ratio baseline, per plate appearance.
@@ -27,8 +29,18 @@ pub const LEAGUE_GB: f64 = 0.43;
 pub const LEAGUE_FB: f64 = 0.36;
 pub const LEAGUE_LD: f64 = 0.21;
 
-/// Hit probability moved into a ball-in-play out, per point of defense, per plate appearance.
+/// Baserunners a point of defense moves, per plate appearance.
+/// Four fifths of it moves hits into outs. One fifth moves reached-on-error into outs.
 pub const DEFENSE_HIT_DELTA: f64 = 0.002;
+/// Share of `DEFENSE_HIT_DELTA` that is errors rather than hits.
+pub const DEFENSE_ERROR_SHARE: f64 = 0.20;
+/// Reached-on-error per plate appearance at league-average defense.
+/// About 1.5 percent of the league ball-in-play-out rate. The card's residual had buried these reaches.
+pub const LEAGUE_ERROR_RATE: f64 = 0.007;
+/// Share of those reaches that come off each kind of batted ball.
+pub const GROUND_ERROR_SHARE: f64 = 0.70;
+pub const LINE_ERROR_SHARE: f64 = 0.20;
+pub const FLY_ERROR_SHARE: f64 = 0.10;
 
 /// Chance a runner takes one extra base at league speed, or when his speed or the league's is not given.
 pub const EXTRA_BASE_RATE: f64 = 0.25;
@@ -56,7 +68,20 @@ pub const FLY_SECOND_TO_THIRD: f64 = 0.20;
 /// Infield in: share of ground outs that get through for a single.
 pub const INFIELD_IN_SINGLE_SHIFT: f64 = 0.10;
 
-#[derive(Debug, Clone, PartialEq, serde::Serialize)]
+/// Balls before a ball in play or a hit by pitch. Weights for 0, 1, 2, 3. Mean 1.0.
+const BIP_BALLS: [u32; 4] = [4, 3, 2, 1];
+/// Strikes before a ball in play or a hit by pitch. Weights for 0, 1, 2. Mean 1.0.
+const BIP_STRIKES: [u32; 3] = [3, 4, 3];
+/// Balls before the two strikes of a strikeout. Weights for 0, 1, 2, 3. Mean 0.95.
+const STRIKEOUT_BALLS: [u32; 4] = [7, 8, 4, 1];
+/// Strikes before ball four of a walk. Weights for 0, 1, 2. Mean 0.70.
+const WALK_STRIKES: [u32; 3] = [9, 8, 3];
+/// Foul balls once the count has two strikes. Weights for 0, 1, 2. Mean 0.60.
+/// With the weights above, a league-average plate appearance runs about 3.62 pitches:
+/// 3.18 on a ball in play, 4.55 on a strikeout, 4.79 on a walk.
+const FOULS_AT_TWO_STRIKES: [u32; 3] = [11, 6, 3];
+
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct OutcomeProbs {
     pub k: f64,
     pub bb: f64,
@@ -129,11 +154,16 @@ pub fn log5(batter: f64, pitcher: f64, league: f64) -> f64 {
 }
 
 /// Matchup, park, and defense. wRC+ is not an input. Weather is not an input.
+///
+/// Singles, doubles, triples and home runs scale by their own park factors.
+/// An event with no factor uses the park's run factor, so a park that only has
+/// a run factor still scales every hit the way it used to. A factor of 1 leaves
+/// that event where the matchup put it.
 pub fn outcome_probabilities(
     hitter: &HitterRates,
     pitcher: &PitcherRates,
     defense: f64,
-    run_factor: f64,
+    park: &Park,
 ) -> OutcomeProbs {
     let mut k = log5(hitter.k, pitcher.k, LEAGUE_K);
     let mut bb = log5(hitter.bb, pitcher.bb, LEAGUE_BB);
@@ -154,31 +184,6 @@ pub fn outcome_probabilities(
         1.0 - matched
     };
 
-    // A run factor of 1 leaves the rates where they are, then the renormalize is a no-op.
-    hits *= run_factor;
-    hr *= run_factor;
-    let scaled = k + bb + hbp + hr + hits + bip;
-    if scaled > 0.0 {
-        let scale = 1.0 / scaled;
-        k *= scale;
-        bb *= scale;
-        hbp *= scale;
-        hr *= scale;
-        hits *= scale;
-        bip *= scale;
-    }
-
-    let delta = defense * DEFENSE_HIT_DELTA;
-    if delta >= 0.0 {
-        let shift = delta.min(hits);
-        hits -= shift;
-        bip += shift;
-    } else {
-        let shift = (-delta).min(bip);
-        hits += shift;
-        bip -= shift;
-    }
-
     let denom = hitter.non_hr_hits();
     let (single_share, double_share, triple_share) = if denom <= 1e-12 {
         (1.0, 0.0, 0.0)
@@ -190,15 +195,90 @@ pub fn outcome_probabilities(
         )
     };
 
+    let mut single = hits * single_share * park.event_factor(park.single_factor);
+    let mut double = hits * double_share * park.event_factor(park.double_factor);
+    let mut triple = hits * triple_share * park.event_factor(park.triple_factor);
+    hr *= park.event_factor(park.hr_factor);
+
+    let scaled = k + bb + hbp + hr + single + double + triple + bip;
+    if scaled > 0.0 {
+        let scale = 1.0 / scaled;
+        k *= scale;
+        bb *= scale;
+        hbp *= scale;
+        hr *= scale;
+        single *= scale;
+        double *= scale;
+        triple *= scale;
+        bip *= scale;
+    }
+
+    let hits = single + double + triple;
+    // The rest of the defense movement is reached-on-error, drawn later from the outs.
+    let delta = defense * DEFENSE_HIT_DELTA * (1.0 - DEFENSE_ERROR_SHARE);
+    let (single, double, triple, bip) = if delta >= 0.0 {
+        let shift = delta.min(hits);
+        let (single, double, triple) = scale_hits(
+            single,
+            double,
+            triple,
+            hits,
+            hits - shift,
+            single_share,
+            double_share,
+            triple_share,
+        );
+        (single, double, triple, bip + shift)
+    } else {
+        let shift = (-delta).min(bip);
+        let (single, double, triple) = scale_hits(
+            single,
+            double,
+            triple,
+            hits,
+            hits + shift,
+            single_share,
+            double_share,
+            triple_share,
+        );
+        (single, double, triple, bip - shift)
+    };
+
     OutcomeProbs {
         k,
         bb,
         hbp,
-        single: hits * single_share,
-        double: hits * double_share,
-        triple: hits * triple_share,
+        single,
+        double,
+        triple,
         hr,
         bip_out: bip,
+    }
+}
+
+/// Move the non-home-run hits to `next` without changing how they are split.
+/// With nothing to split, the hitter's own shares receive the new hits.
+fn scale_hits(
+    single: f64,
+    double: f64,
+    triple: f64,
+    hits: f64,
+    next: f64,
+    single_share: f64,
+    double_share: f64,
+    triple_share: f64,
+) -> (f64, f64, f64) {
+    if hits > 0.0 {
+        let ratio = next / hits;
+        (single * ratio, double * ratio, triple * ratio)
+    } else if next > 0.0 {
+        (
+            next * single_share,
+            next * double_share,
+            next * triple_share,
+        )
+    } else {
+        (single, double, triple)
     }
 }
 
@@ -216,6 +296,141 @@ pub fn batted_ball_mix(hitter: &BattedBallRates, pitcher: &BattedBallRates) -> B
         fb: fb / total,
         ld: ld / total,
     }
+}
+
+/// Reached-on-error per plate appearance. A good defense makes fewer. A bad one makes more.
+pub fn error_rate(defense: f64) -> f64 {
+    (LEAGUE_ERROR_RATE - defense * DEFENSE_HIT_DELTA * DEFENSE_ERROR_SHARE).clamp(0.0, 0.05)
+}
+
+/// Chance this kind of ball-in-play out is a reached-on-error instead.
+///
+/// `bip_out` is the plate-appearance probability of any ball-in-play out, and `mix` is
+/// how those outs split. The product of the two keeps the plate-appearance rate at `error_rate`.
+pub fn error_chance(kind: PlateOutcome, defense: f64, bip_out: f64, mix: &BattedBallRates) -> f64 {
+    let (share, portion) = match kind {
+        PlateOutcome::GroundOut => (GROUND_ERROR_SHARE, mix.gb),
+        PlateOutcome::LineOut => (LINE_ERROR_SHARE, mix.ld),
+        PlateOutcome::FlyOut => (FLY_ERROR_SHARE, mix.fb),
+        _ => return 0.0,
+    };
+    let opportunities = bip_out * portion;
+    if opportunities <= 1e-12 {
+        return 0.0;
+    }
+    (share * error_rate(defense) / opportunities).clamp(0.0, 1.0)
+}
+
+/// How often each position is charged, before the batted-ball bias and the glove.
+/// The shares are the shape of a major-league season and sum to 1.
+fn position_error_weight(position: Position) -> f64 {
+    match position {
+        Position::Pitcher => 0.16,
+        Position::Catcher => 0.09,
+        Position::First => 0.10,
+        Position::Second => 0.12,
+        Position::Third => 0.13,
+        Position::Shortstop => 0.18,
+        Position::Left => 0.08,
+        Position::Center => 0.06,
+        Position::Right => 0.08,
+        Position::Dh => 0.0,
+    }
+}
+
+fn error_weight(position: Position, kind: PlateOutcome, rating: f64) -> f64 {
+    let outfield = matches!(
+        position,
+        Position::Left | Position::Center | Position::Right
+    );
+    let place = match kind {
+        PlateOutcome::FlyOut => {
+            if outfield {
+                4.0
+            } else {
+                0.2
+            }
+        }
+        PlateOutcome::GroundOut => {
+            if outfield {
+                0.15
+            } else {
+                3.0
+            }
+        }
+        _ => 1.0,
+    };
+    // Rating is fielding runs / 10. A point better than average is charged half as often.
+    let glove = (1.0 - rating * 0.5).clamp(0.25, 2.5);
+    position_error_weight(position) * place * glove
+}
+
+/// The fielder charged with this error, or None when the defense has nobody to charge.
+pub fn charge_error(
+    rng: &mut impl Rng,
+    fielders: &[Fielder],
+    kind: PlateOutcome,
+) -> Option<ChargedError> {
+    let weights: Vec<f64> = fielders
+        .iter()
+        .map(|fielder| error_weight(fielder.position, kind, fielder.rating))
+        .collect();
+    let total: f64 = weights.iter().sum();
+    if total <= 0.0 {
+        return None;
+    }
+    let mut roll = rng.gen::<f64>() * total;
+    for (fielder, weight) in fielders.iter().zip(weights) {
+        roll -= weight;
+        if roll <= 0.0 {
+            return Some(ChargedError {
+                fielder_id: fielder.id.clone(),
+                fielder_name: fielder.name.clone(),
+                position: fielder.position,
+            });
+        }
+    }
+    fielders.last().map(|fielder| ChargedError {
+        fielder_id: fielder.id.clone(),
+        fielder_name: fielder.name.clone(),
+        position: fielder.position,
+    })
+}
+
+/// The outcome a roll in [0, 1) reads on the table, top to bottom.
+pub fn read_outcome(probs: &OutcomeProbs, roll: f64) -> PlateOutcome {
+    let table = [
+        (PlateOutcome::Strikeout, probs.k),
+        (PlateOutcome::Walk, probs.bb),
+        (PlateOutcome::HitByPitch, probs.hbp),
+        (PlateOutcome::Single, probs.single),
+        (PlateOutcome::Double, probs.double),
+        (PlateOutcome::Triple, probs.triple),
+        (PlateOutcome::HomeRun, probs.hr),
+        (PlateOutcome::BipOut, probs.bip_out),
+    ];
+    let mut cursor = 0.0;
+    for (outcome, probability) in table {
+        cursor += probability;
+        if roll < cursor {
+            return outcome;
+        }
+    }
+    PlateOutcome::BipOut
+}
+
+/// The table this plate appearance would read in a neutral park, hit-and-run included.
+fn neutral_park_table(input: &PaInput, hit_and_run: bool) -> OutcomeProbs {
+    let mut probs = outcome_probabilities(
+        &input.rates,
+        &input.pitcher,
+        input.defense,
+        &Park::default(),
+    );
+    if hit_and_run {
+        apply_hit_and_run(&mut probs);
+    }
+    probs
 }
 
 /// Halve the strikeout rate and give that mass to hits and ball-in-play outs.
@@ -241,6 +456,30 @@ pub fn apply_hit_and_run(probs: &mut OutcomeProbs) {
     probs.single += added_hits * (single / denom);
     probs.double += added_hits * (double / denom);
     probs.triple += added_hits * (triple / denom);
+}
+
+/// What the log should say about a hit-and-run that was on for this at-bat.
+/// A hit is the call succeeding. A strikeout is it failing. Any other result was still the call.
+fn hit_and_run_note(outcome: PlateOutcome) -> CallNote {
+    if outcome == PlateOutcome::Strikeout {
+        CallNote::HitAndRunFailed
+    } else if outcome.is_hit() {
+        CallNote::HitAndRunSucceeded
+    } else {
+        CallNote::HitAndRun
+    }
+}
+
+fn noted(
+    call_note: Option<CallNote>,
+    hit_and_run: bool,
+    outcome: PlateOutcome,
+) -> Option<CallNote> {
+    if hit_and_run {
+        Some(hit_and_run_note(outcome))
+    } else {
+        call_note
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -362,7 +601,10 @@ pub fn advance(
                 OutAdvanceOptions::default(),
             );
         }
-        PlateOutcome::Walk | PlateOutcome::HitByPitch | PlateOutcome::IntentionalWalk => {
+        PlateOutcome::Walk
+        | PlateOutcome::HitByPitch
+        | PlateOutcome::IntentionalWalk
+        | PlateOutcome::ReachedOnError => {
             next = bases.clone();
             if first.is_some() {
                 if second.is_some() {
@@ -588,6 +830,7 @@ impl Sim {
         let mut bases = input.situation.bases.clone();
         let mut events = Vec::new();
         let mut outs_from_running = 0u8;
+        let mut call_note = None;
 
         if input.calls.steal && !input.calls.hit_and_run {
             if let Some(target) = steal_target(&bases) {
@@ -612,9 +855,12 @@ impl Sim {
                                 events,
                                 batter_completed: false,
                             },
+                            None,
                         );
                     }
                 }
+            } else {
+                call_note = Some(CallNote::StealHeld);
             }
         }
 
@@ -632,6 +878,7 @@ impl Sim {
                 input,
                 PlateOutcome::IntentionalWalk,
                 merge(outs_from_running, events, adv),
+                call_note,
             );
         }
 
@@ -646,24 +893,57 @@ impl Sim {
                     take_extra_base: false,
                 },
             );
-            return self.package(input, outcome, merge(outs_from_running, events, adv));
+            return self.package(
+                input,
+                outcome,
+                merge(outs_from_running, events, adv),
+                call_note,
+            );
         }
 
-        let mut probs = outcome_probabilities(
-            &input.rates,
-            &input.pitcher,
-            input.defense,
-            input.park.run_factor,
-        );
-        if input.calls.hit_and_run && input.situation.bases.first.is_some() {
+        let hit_and_run = input.calls.hit_and_run && input.situation.bases.first.is_some();
+        if input.calls.hit_and_run && !hit_and_run {
+            call_note = Some(CallNote::HitAndRunNoRunner);
+        }
+        let mut probs =
+            outcome_probabilities(&input.rates, &input.pitcher, input.defense, &input.park);
+        if hit_and_run {
             apply_hit_and_run(&mut probs);
         }
-        let mut outcome = self.draw_outcome(&probs);
+        let (drawn, roll) = self.draw_outcome(&probs);
+        let mut outcome = drawn;
+        let dice = Dice {
+            roll,
+            probabilities: probs.clone(),
+            neutral_park: neutral_park_table(input, hit_and_run),
+            park: input.park.clone(),
+        };
         if outcome == PlateOutcome::BipOut {
             let outs = input.situation.outs + outs_from_running;
             let infield_in = input.calls.infield_in && bases.third.is_some() && outs < 2;
             let mix = batted_ball_mix(&input.hitter_batted_balls, &input.pitcher_batted_balls);
             let kind = self.draw_batted_ball_out(&mix);
+            if self.rng.gen::<f64>() < error_chance(kind, input.defense, probs.bip_out, &mix) {
+                let charged = charge_error(&mut self.rng, &input.fielders, kind);
+                let adv = advance(
+                    &bases,
+                    &input.hitter_id,
+                    PlateOutcome::ReachedOnError,
+                    outs,
+                    AdvanceOptions {
+                        take_extra_base: false,
+                    },
+                );
+                let mut result = self.package(
+                    input,
+                    PlateOutcome::ReachedOnError,
+                    merge(outs_from_running, events, adv),
+                    noted(call_note, hit_and_run, PlateOutcome::ReachedOnError),
+                );
+                result.fielding.error = charged;
+                result.dice = Some(dice);
+                return result;
+            }
             if kind == PlateOutcome::GroundOut
                 && infield_in
                 && self.rng.gen::<f64>() < INFIELD_IN_SINGLE_SHIFT
@@ -672,7 +952,14 @@ impl Sim {
             } else {
                 let (out, options) = self.roll_runners_on_out(kind, &bases, outs, infield_in);
                 let adv = advance_on_out(&bases, &input.hitter_id, out, outs, options);
-                return self.package(input, out, merge(outs_from_running, events, adv));
+                let mut result = self.package(
+                    input,
+                    out,
+                    merge(outs_from_running, events, adv),
+                    noted(call_note, hit_and_run, out),
+                );
+                result.dice = Some(dice);
+                return result;
             }
         }
         let take_extra =
@@ -686,7 +973,14 @@ impl Sim {
                 take_extra_base: take_extra,
             },
         );
-        self.package(input, outcome, merge(outs_from_running, events, adv))
+        let mut result = self.package(
+            input,
+            outcome,
+            merge(outs_from_running, events, adv),
+            noted(call_note, hit_and_run, outcome),
+        );
+        result.dice = Some(dice);
+        result
     }
 
     fn take_extra_base(
@@ -785,29 +1079,19 @@ impl Sim {
         }
     }
 
-    fn draw_outcome(&mut self, probs: &OutcomeProbs) -> PlateOutcome {
+    /// One roll against the table. The roll comes back too, so the page can show the dice that read it.
+    fn draw_outcome(&mut self, probs: &OutcomeProbs) -> (PlateOutcome, f64) {
         let roll = self.rng.gen::<f64>();
-        let table = [
-            (PlateOutcome::Strikeout, probs.k),
-            (PlateOutcome::Walk, probs.bb),
-            (PlateOutcome::HitByPitch, probs.hbp),
-            (PlateOutcome::Single, probs.single),
-            (PlateOutcome::Double, probs.double),
-            (PlateOutcome::Triple, probs.triple),
-            (PlateOutcome::HomeRun, probs.hr),
-            (PlateOutcome::BipOut, probs.bip_out),
-        ];
-        let mut cursor = 0.0;
-        for (outcome, probability) in table {
-            cursor += probability;
-            if roll < cursor {
-                return outcome;
-            }
-        }
-        PlateOutcome::BipOut
+        (read_outcome(probs, roll), roll)
     }
 
-    fn package(&mut self, input: &PaInput, outcome: PlateOutcome, adv: Advancement) -> PaResult {
+    fn package(
+        &mut self,
+        input: &PaInput,
+        outcome: PlateOutcome,
+        adv: Advancement,
+        call_note: Option<CallNote>,
+    ) -> PaResult {
         let (pitches, count) = self.pitches_for(outcome);
         let in_play = matches!(
             outcome,
@@ -824,6 +1108,7 @@ impl Sim {
                 | PlateOutcome::BuntSingle
                 | PlateOutcome::BuntOut
                 | PlateOutcome::BuntSacrifice
+                | PlateOutcome::ReachedOnError
         );
         PaResult {
             batter_id: input.hitter_id.clone(),
@@ -841,7 +1126,10 @@ impl Sim {
             fielding: Fielding {
                 rating: input.defense,
                 in_play,
+                error: None,
             },
+            call_note,
+            dice: None,
         }
     }
 
@@ -849,16 +1137,16 @@ impl Sim {
         match outcome {
             PlateOutcome::IntentionalWalk => four_balls(),
             PlateOutcome::Strikeout => {
-                let balls = self.rng.gen_range(0..4);
+                let balls = self.pick_weighted(&STRIKEOUT_BALLS);
                 self.sequence(balls, 2, true, PitchKind::SwingingStrike)
             }
             PlateOutcome::Walk => {
-                let strikes = self.rng.gen_range(0..3);
+                let strikes = self.pick_weighted(&WALK_STRIKES);
                 self.sequence(3, strikes, true, PitchKind::Ball)
             }
             PlateOutcome::HitByPitch => {
-                let balls = self.rng.gen_range(0..4);
-                let strikes = self.rng.gen_range(0..3);
+                let balls = self.pick_weighted(&BIP_BALLS);
+                let strikes = self.pick_weighted(&BIP_STRIKES);
                 self.sequence(balls, strikes, true, PitchKind::HitByPitch)
             }
             PlateOutcome::CaughtStealing => {
@@ -870,11 +1158,23 @@ impl Sim {
                 self.sequence(0, 0, false, kind)
             }
             _ => {
-                let balls = self.rng.gen_range(0..4);
-                let strikes = self.rng.gen_range(0..3);
+                let balls = self.pick_weighted(&BIP_BALLS);
+                let strikes = self.pick_weighted(&BIP_STRIKES);
                 self.sequence(balls, strikes, true, PitchKind::InPlay)
             }
         }
+    }
+
+    fn pick_weighted(&mut self, weights: &[u32]) -> u8 {
+        let total: u32 = weights.iter().sum();
+        let mut roll = self.rng.gen_range(0..total);
+        for (index, weight) in weights.iter().enumerate() {
+            if roll < *weight {
+                return index as u8;
+            }
+            roll -= weight;
+        }
+        (weights.len() - 1) as u8
     }
 
     fn sequence(
@@ -893,7 +1193,7 @@ impl Sim {
             built.push(kind);
         }
         if fouls_at_two_strikes && built.strikes >= 2 {
-            let fouls = self.rng.gen_range(0..3);
+            let fouls = self.pick_weighted(&FOULS_AT_TWO_STRIKES);
             for _ in 0..fouls {
                 built.push(PitchKind::Foul);
             }
@@ -968,6 +1268,24 @@ mod tests {
     use super::*;
     use crate::model::{BaseRunners, Half, Park, PrePaCalls, RunnerRating, Running, Situation};
 
+    #[test]
+    fn a_park_json_without_event_factors_uses_the_run_factor() {
+        let park: Park = serde_json::from_str(r#"{"id":"p","run_factor":1.1}"#).unwrap();
+        assert!(park.single_factor.is_none());
+        assert!((park.event_factor(park.hr_factor) - 1.1).abs() < 1e-12);
+    }
+
+    fn average_park() -> Park {
+        Park::default()
+    }
+
+    fn run_park(run_factor: f64) -> Park {
+        Park {
+            run_factor,
+            ..Park::default()
+        }
+    }
+
     fn average_pitcher() -> PitcherRates {
         PitcherRates {
             k: LEAGUE_K,
@@ -994,7 +1312,7 @@ mod tests {
     #[test]
     fn league_pitcher_returns_the_hitter_card() {
         let hitter = stub_300();
-        let probs = outcome_probabilities(&hitter, &average_pitcher(), 0.0, 1.0);
+        let probs = outcome_probabilities(&hitter, &average_pitcher(), 0.0, &average_park());
         assert!((probs.sum() - 1.0).abs() < 1e-9);
         assert!((probs.k - hitter.k).abs() < 1e-9);
         assert!((probs.bb - hitter.bb).abs() < 1e-9);
@@ -1012,26 +1330,117 @@ mod tests {
     fn defense_moves_hits_and_outs_in_the_stated_direction() {
         let hitter = stub_300();
         let pitcher = average_pitcher();
-        let even = outcome_probabilities(&hitter, &pitcher, 0.0, 1.0);
-        let good = outcome_probabilities(&hitter, &pitcher, 10.0, 1.0);
-        let poor = outcome_probabilities(&hitter, &pitcher, -10.0, 1.0);
+        let even = outcome_probabilities(&hitter, &pitcher, 0.0, &average_park());
+        let good = outcome_probabilities(&hitter, &pitcher, 10.0, &average_park());
+        let poor = outcome_probabilities(&hitter, &pitcher, -10.0, &average_park());
         assert!(good.non_hr_hits() < even.non_hr_hits());
         assert!(good.bip_out > even.bip_out);
         assert!(poor.non_hr_hits() > even.non_hr_hits());
         assert!(poor.bip_out < even.bip_out);
         assert!((good.hr - even.hr).abs() < 1e-12);
         assert!((good.k - even.k).abs() < 1e-12);
+        let moved = even.non_hr_hits() - good.non_hr_hits();
+        let expected = 10.0 * DEFENSE_HIT_DELTA * (1.0 - DEFENSE_ERROR_SHARE);
+        assert!(
+            (moved - expected).abs() < 1e-9,
+            "defense moved {moved} of hits, expected {expected}"
+        );
     }
 
     #[test]
     fn neutral_park_is_a_no_op_and_a_higher_factor_raises_home_runs() {
         let hitter = stub_300();
         let pitcher = average_pitcher();
-        let neutral = outcome_probabilities(&hitter, &pitcher, 0.0, 1.0);
-        let hitter_park = outcome_probabilities(&hitter, &pitcher, 0.0, 1.2);
+        let neutral = outcome_probabilities(&hitter, &pitcher, 0.0, &average_park());
+        let hitter_park = outcome_probabilities(&hitter, &pitcher, 0.0, &run_park(1.2));
         assert!((neutral.hr - hitter.hr).abs() < 1e-9);
         assert!(hitter_park.hr > neutral.hr);
         assert!((hitter_park.sum() - 1.0).abs() < 1e-9);
+        let explicit = outcome_probabilities(
+            &hitter,
+            &pitcher,
+            0.0,
+            &Park {
+                run_factor: 1.2,
+                single_factor: Some(1.2),
+                double_factor: Some(1.2),
+                triple_factor: Some(1.2),
+                hr_factor: Some(1.2),
+                ..Park::default()
+            },
+        );
+        assert!((explicit.hr - hitter_park.hr).abs() < 1e-12);
+        assert!((explicit.double - hitter_park.double).abs() < 1e-12);
+    }
+
+    #[test]
+    fn coors_scores_more_than_the_trop() {
+        let hitter = stub_300();
+        let pitcher = average_pitcher();
+        let neutral = outcome_probabilities(&hitter, &pitcher, 0.0, &average_park());
+        // 2016-2018 park indexes: Coors carries, the Trop suppresses.
+        let coors = outcome_probabilities(
+            &hitter,
+            &pitcher,
+            0.0,
+            &Park {
+                id: "coors".into(),
+                run_factor: 1.32,
+                single_factor: Some(1.10),
+                double_factor: Some(1.30),
+                triple_factor: Some(1.77),
+                hr_factor: Some(1.19),
+            },
+        );
+        let trop = outcome_probabilities(
+            &hitter,
+            &pitcher,
+            0.0,
+            &Park {
+                id: "trop".into(),
+                run_factor: 0.90,
+                single_factor: Some(0.98),
+                double_factor: Some(0.82),
+                triple_factor: Some(0.98),
+                hr_factor: Some(0.95),
+            },
+        );
+        assert!(coors.hr > neutral.hr && neutral.hr > trop.hr);
+        assert!(coors.double > neutral.double && neutral.double > trop.double);
+        assert!(run_value(&coors) > run_value(&neutral));
+        assert!(run_value(&neutral) > run_value(&trop));
+        assert!((coors.sum() - 1.0).abs() < 1e-9);
+        assert!((trop.sum() - 1.0).abs() < 1e-9);
+    }
+
+    #[test]
+    fn a_doubles_park_raises_doubles_without_raising_home_runs() {
+        let hitter = stub_300();
+        let pitcher = average_pitcher();
+        let neutral = outcome_probabilities(&hitter, &pitcher, 0.0, &average_park());
+        let alley = outcome_probabilities(
+            &hitter,
+            &pitcher,
+            0.0,
+            &Park {
+                id: "alley".into(),
+                double_factor: Some(1.40),
+                hr_factor: Some(0.90),
+                ..Park::default()
+            },
+        );
+        assert!(alley.double > neutral.double);
+        assert!(alley.hr < neutral.hr);
+        assert!((alley.sum() - 1.0).abs() < 1e-9);
+    }
+
+    fn run_value(probs: &OutcomeProbs) -> f64 {
+        0.47 * probs.single
+            + 0.78 * probs.double
+            + 1.03 * probs.triple
+            + 1.40 * probs.hr
+            + 0.31 * probs.bb
+            + 0.33 * probs.hbp
     }
 
     #[test]
@@ -1198,6 +1607,27 @@ mod tests {
         let mut quiet = Sim::from_seed(7);
         let other = quiet.resolve(&input);
         assert_ne!(other.outcome, PlateOutcome::IntentionalWalk);
+    }
+
+    /// League-average plate appearances, empty bases. The band is the pitch half of 15 to 16 an inning.
+    #[test]
+    fn a_league_plate_appearance_is_told_in_about_three_and_a_half_pitches() {
+        let mut input = sample_input(false);
+        input.rates = league_line_hitter();
+        input.pitcher = average_pitcher();
+        let mut sim = Sim::from_seed(20_261_115);
+        let sample = 20_000;
+        let mut pitches = 0.0;
+        for _ in 0..sample {
+            let result = sim.resolve(&input);
+            assert_legal_count(&result);
+            pitches += result.pitches.len() as f64;
+        }
+        let mean = pitches / f64::from(sample);
+        assert!(
+            (3.55..=3.70).contains(&mean),
+            "mean pitches {mean} over {sample} league plate appearances (seed 20261115)"
+        );
     }
 
     #[test]
@@ -1688,6 +2118,177 @@ mod tests {
                 runner: "r2".into(),
                 to: Base::Third,
             }));
+            assert_eq!(result.call_note, None);
+        }
+    }
+
+    fn certain(which: &str) -> HitterRates {
+        let mut rates = HitterRates {
+            k: 0.0,
+            bb: 0.0,
+            hbp: 0.0,
+            single: 0.0,
+            double: 0.0,
+            triple: 0.0,
+            hr: 0.0,
+            bip_out: 0.0,
+        };
+        match which {
+            "k" => rates.k = 1.0,
+            "single" => rates.single = 1.0,
+            _ => rates.bip_out = 1.0,
+        }
+        rates
+    }
+
+    #[test]
+    fn a_certain_steal_is_a_stolen_base_and_not_a_call_note() {
+        let mut input = runner_on_first(Some(rated("r1", Some(1.0), None)), None);
+        input.calls.steal = true;
+        let result = Sim::from_seed(1).resolve(&input);
+        assert!(result.baserunning.iter().any(|event| matches!(
+            event,
+            BaserunningEvent::StolenBase { runner, to: Base::Second } if runner == "r1"
+        )));
+        assert_eq!(result.call_note, None);
+    }
+
+    #[test]
+    fn a_failed_steal_with_two_outs_ends_the_plate_appearance() {
+        let mut input = runner_on_first(Some(rated("r1", Some(0.0), None)), None);
+        input.calls.steal = true;
+        input.situation.outs = 2;
+        let result = Sim::from_seed(1).resolve(&input);
+        assert_eq!(result.outcome, PlateOutcome::CaughtStealing);
+        assert!(!result.batter_completed);
+        assert!(result.baserunning.iter().any(|event| matches!(
+            event,
+            BaserunningEvent::CaughtStealing { runner, at: Base::Second } if runner == "r1"
+        )));
+        assert_eq!(result.call_note, None);
+    }
+
+    #[test]
+    fn a_steal_with_no_open_base_is_held() {
+        let mut input = sample_input(false);
+        input.situation.bases = on(true, true, true);
+        input.calls.steal = true;
+        let result = Sim::from_seed(1).resolve(&input);
+        assert!(result.baserunning.iter().all(|event| !matches!(
+            event,
+            BaserunningEvent::StolenBase { .. } | BaserunningEvent::CaughtStealing { .. }
+        )));
+        assert_eq!(result.call_note, Some(CallNote::StealHeld));
+    }
+
+    #[test]
+    fn a_hit_and_run_hit_succeeds_and_a_strikeout_fails() {
+        let mut hit = runner_on_first(Some(rated("r1", None, None)), None);
+        hit.calls.hit_and_run = true;
+        hit.rates = certain("single");
+        let succeeded = Sim::from_seed(1).resolve(&hit);
+        assert_eq!(succeeded.outcome, PlateOutcome::Single);
+        assert_eq!(succeeded.call_note, Some(CallNote::HitAndRunSucceeded));
+        assert!(succeeded.baserunning.iter().any(|event| matches!(
+            event,
+            BaserunningEvent::TookExtraBase { runner, to: Base::Third } if runner == "r1"
+        )));
+
+        let mut punchout = runner_on_first(None, None);
+        punchout.calls.hit_and_run = true;
+        punchout.rates = certain("k");
+        let mut struck_out = false;
+        for seed in 0..40 {
+            let result = Sim::from_seed(seed).resolve(&punchout);
+            if result.outcome == PlateOutcome::Strikeout {
+                assert_eq!(result.call_note, Some(CallNote::HitAndRunFailed));
+                struck_out = true;
+            } else {
+                assert_eq!(result.call_note, Some(CallNote::HitAndRun));
+            }
+        }
+        assert!(struck_out, "a hit-and-run still strikes out sometimes");
+    }
+
+    #[test]
+    fn a_hit_and_run_that_is_not_a_hit_or_a_strikeout_stays_the_call() {
+        let mut input = runner_on_first(None, None);
+        input.calls.hit_and_run = true;
+        input.rates = certain("out");
+        let result = Sim::from_seed(1).resolve(&input);
+        assert!(!result.outcome.is_hit());
+        assert_ne!(result.outcome, PlateOutcome::Strikeout);
+        assert_eq!(result.call_note, Some(CallNote::HitAndRun));
+    }
+
+    #[test]
+    fn a_hit_and_run_with_nobody_on_first_is_not_attempted() {
+        let mut input = sample_input(false);
+        input.calls.hit_and_run = true;
+        let result = Sim::from_seed(1).resolve(&input);
+        assert_eq!(result.call_note, Some(CallNote::HitAndRunNoRunner));
+    }
+
+    #[test]
+    fn a_plain_plate_appearance_has_no_call_note() {
+        let result = Sim::from_seed(1).resolve(&sample_input(false));
+        assert_eq!(result.call_note, None);
+    }
+
+    fn league_line_hitter() -> HitterRates {
+        let single = 0.1425;
+        let double = 0.0453;
+        let triple = LEAGUE_H - single - double;
+        HitterRates {
+            k: LEAGUE_K,
+            bb: LEAGUE_BB,
+            hbp: LEAGUE_HBP,
+            single,
+            double,
+            triple,
+            hr: LEAGUE_HR,
+            bip_out: 1.0 - (LEAGUE_K + LEAGUE_BB + LEAGUE_HBP + LEAGUE_H + LEAGUE_HR),
+        }
+    }
+
+    fn assert_legal_count(result: &PaResult) {
+        assert!(!result.pitches.is_empty());
+        let last = result.pitches.last().unwrap();
+        match result.outcome {
+            PlateOutcome::Strikeout => {
+                assert_eq!(last.kind, PitchKind::SwingingStrike);
+                assert_eq!(last.strikes, 3);
+                assert!(last.balls <= 3);
+                assert!(result.pitches.len() >= 3);
+            }
+            PlateOutcome::Walk => {
+                assert_eq!(last.kind, PitchKind::Ball);
+                assert_eq!(last.balls, 4);
+                assert!(last.strikes <= 2);
+                assert!(result.pitches.len() >= 4);
+            }
+            PlateOutcome::IntentionalWalk => {
+                assert_eq!(result.pitches.len(), 4);
+                assert!(result
+                    .pitches
+                    .iter()
+                    .all(|pitch| pitch.kind == PitchKind::Ball));
+            }
+            PlateOutcome::HitByPitch => {
+                assert_eq!(last.kind, PitchKind::HitByPitch);
+                assert!(last.balls <= 3 && last.strikes <= 2);
+            }
+            PlateOutcome::CaughtStealing => {
+                assert_eq!(result.pitches.len(), 1);
+            }
+            _ => {
+                assert_eq!(last.kind, PitchKind::InPlay);
+                assert!(last.balls <= 3 && last.strikes <= 2);
+            }
+        }
+        for pitch in &result.pitches {
+            assert!(pitch.balls <= 4);
+            assert!(pitch.strikes <= 3);
         }
     }
 
@@ -1703,6 +2304,7 @@ mod tests {
             hitter_batted_balls: BattedBallRates::default(),
             pitcher_batted_balls: BattedBallRates::default(),
             defense: 0.0,
+            fielders: Vec::new(),
             situation: Situation {
                 inning: 1,
                 half: Half::Top,
@@ -1714,10 +2316,7 @@ mod tests {
                 pitcher_ceiling: 100.0,
                 postseason: false,
             },
-            park: Park {
-                id: "neutral".into(),
-                run_factor: 1.0,
-            },
+            park: average_park(),
             weather: Some("crosswind".into()),
             calls: PrePaCalls {
                 intentional_walk,
@@ -1725,5 +2324,231 @@ mod tests {
             },
             running: Running::default(),
         }
+    }
+
+    fn fielder(id: &str, position: Position, rating: f64) -> Fielder {
+        Fielder {
+            id: id.into(),
+            name: id.into(),
+            position,
+            rating,
+        }
+    }
+
+    fn league_fielders() -> Vec<Fielder> {
+        vec![
+            fielder("p", Position::Pitcher, 0.0),
+            fielder("c", Position::Catcher, 0.0),
+            fielder("1b", Position::First, 0.0),
+            fielder("2b", Position::Second, 0.0),
+            fielder("3b", Position::Third, 0.0),
+            fielder("ss", Position::Shortstop, 0.0),
+            fielder("lf", Position::Left, 0.0),
+            fielder("cf", Position::Center, 0.0),
+            fielder("rf", Position::Right, 0.0),
+        ]
+    }
+
+    #[test]
+    fn a_reached_on_error_forces_runners_and_is_not_a_hit() {
+        let bases = Bases {
+            first: Some("r1".into()),
+            second: Some("r2".into()),
+            third: Some("r3".into()),
+        };
+        let adv = advance(
+            &bases,
+            "batter",
+            PlateOutcome::ReachedOnError,
+            0,
+            AdvanceOptions {
+                take_extra_base: false,
+            },
+        );
+        assert_eq!(adv.outs_added, 0);
+        assert_eq!(adv.runs_scored, 1);
+        assert_eq!(adv.bases.first.as_deref(), Some("batter"));
+        assert_eq!(adv.bases.second.as_deref(), Some("r1"));
+        assert_eq!(adv.bases.third.as_deref(), Some("r2"));
+        assert!(PlateOutcome::ReachedOnError.is_at_bat());
+        assert!(!PlateOutcome::ReachedOnError.is_hit());
+    }
+
+    #[test]
+    fn league_average_defense_reaches_on_error_about_seven_times_in_a_thousand() {
+        let mut input = sample_input(false);
+        input.rates = HitterRates {
+            k: LEAGUE_K,
+            bb: LEAGUE_BB,
+            hbp: LEAGUE_HBP,
+            single: LEAGUE_H * 0.75,
+            double: LEAGUE_H * 0.22,
+            triple: LEAGUE_H * 0.03,
+            hr: LEAGUE_HR,
+            bip_out: 1.0 - (LEAGUE_K + LEAGUE_BB + LEAGUE_HBP + LEAGUE_H + LEAGUE_HR),
+        };
+        input.pitcher = average_pitcher();
+        input.fielders = league_fielders();
+        let sample = 40_000;
+        let mut sim = Sim::from_seed(20_261_113);
+        let mut errors = 0;
+        for _ in 0..sample {
+            let result = sim.resolve(&input);
+            if result.outcome == PlateOutcome::ReachedOnError {
+                errors += 1;
+                assert!(result.fielding.error.is_some());
+                assert_eq!(result.change.outs_added, 0);
+                assert!(!result.outcome.is_hit());
+            }
+        }
+        let rate = errors as f64 / sample as f64;
+        assert!(
+            (rate - LEAGUE_ERROR_RATE).abs() < 0.002,
+            "reached on error {rate} over {sample} plate appearances"
+        );
+    }
+
+    #[test]
+    fn a_poor_defense_is_charged_with_more_errors_than_a_good_one() {
+        let mut input = sample_input(false);
+        input.rates = HitterRates {
+            k: LEAGUE_K,
+            bb: LEAGUE_BB,
+            hbp: LEAGUE_HBP,
+            single: LEAGUE_H * 0.75,
+            double: LEAGUE_H * 0.22,
+            triple: LEAGUE_H * 0.03,
+            hr: LEAGUE_HR,
+            bip_out: 1.0 - (LEAGUE_K + LEAGUE_BB + LEAGUE_HBP + LEAGUE_H + LEAGUE_HR),
+        };
+        input.pitcher = average_pitcher();
+        input.fielders = league_fielders();
+        let sample = 30_000;
+        let mut poor_input = input.clone();
+        poor_input.defense = -10.0;
+        let mut good_input = input;
+        good_input.defense = 10.0;
+        let mut poor_sim = Sim::from_seed(20_261_114);
+        let mut good_sim = Sim::from_seed(20_261_114);
+        let poor = (0..sample)
+            .filter(|_| poor_sim.resolve(&poor_input).outcome == PlateOutcome::ReachedOnError)
+            .count();
+        let good = (0..sample)
+            .filter(|_| good_sim.resolve(&good_input).outcome == PlateOutcome::ReachedOnError)
+            .count();
+        assert!(
+            poor > good,
+            "poor defense {poor} errors, good defense {good} errors"
+        );
+    }
+
+    #[test]
+    fn a_ground_ball_error_is_usually_an_infielder_and_a_fly_ball_an_outfielder() {
+        let fielders = league_fielders();
+        let mut sim = Sim::from_seed(20_261_115);
+        let mut ground_infield = 0;
+        let mut fly_outfield = 0;
+        let sample = 400;
+        for _ in 0..sample {
+            let ground = charge_error(&mut sim.rng, &fielders, PlateOutcome::GroundOut).unwrap();
+            if !matches!(
+                ground.position,
+                Position::Left | Position::Center | Position::Right
+            ) {
+                ground_infield += 1;
+            }
+            let fly = charge_error(&mut sim.rng, &fielders, PlateOutcome::FlyOut).unwrap();
+            if matches!(
+                fly.position,
+                Position::Left | Position::Center | Position::Right
+            ) {
+                fly_outfield += 1;
+            }
+        }
+        assert!(
+            ground_infield * 4 > sample * 3,
+            "{ground_infield} of {sample} ground-ball errors were infielders"
+        );
+        assert!(
+            fly_outfield * 10 > sample * 7,
+            "{fly_outfield} of {sample} fly-ball errors were outfielders"
+        );
+    }
+
+    #[test]
+    fn a_poor_glove_is_charged_more_often_than_a_good_one() {
+        let poor = vec![
+            fielder("ss", Position::Shortstop, -2.0),
+            fielder("2b", Position::Second, 0.0),
+        ];
+        let good = vec![
+            fielder("ss", Position::Shortstop, 2.0),
+            fielder("2b", Position::Second, 0.0),
+        ];
+        let mut sim = Sim::from_seed(20_261_116);
+        let sample = 2_000;
+        let poor_ss = (0..sample)
+            .filter(|_| {
+                charge_error(&mut sim.rng, &poor, PlateOutcome::GroundOut)
+                    .unwrap()
+                    .fielder_id
+                    == "ss"
+            })
+            .count();
+        let good_ss = (0..sample)
+            .filter(|_| {
+                charge_error(&mut sim.rng, &good, PlateOutcome::GroundOut)
+                    .unwrap()
+                    .fielder_id
+                    == "ss"
+            })
+            .count();
+        assert!(
+            poor_ss > good_ss + sample / 5,
+            "poor {poor_ss}, good {good_ss}"
+        );
+    }
+
+    #[test]
+    fn dice_report_the_roll_that_drew_the_outcome() {
+        let mut input = sample_input(false);
+        input.park = Park {
+            hr_factor: Some(1.3),
+            ..run_park(1.1)
+        };
+        let mut sim = Sim::from_seed(4_040);
+        for _ in 0..2_000 {
+            let result = sim.resolve(&input);
+            let dice = result.dice.expect("a swing reads the table");
+            assert!((0.0..1.0).contains(&dice.roll));
+            assert_eq!(dice.park, input.park);
+            let read = read_outcome(&dice.probabilities, dice.roll);
+            if read == PlateOutcome::BipOut {
+                assert!(!result.outcome.is_hit() || result.outcome == PlateOutcome::Single);
+            } else {
+                assert_eq!(read, result.outcome);
+            }
+            assert!(
+                dice.neutral_park.hr < dice.probabilities.hr,
+                "the park lifts home runs"
+            );
+        }
+    }
+
+    #[test]
+    fn dice_are_absent_when_no_table_is_read() {
+        let mut sim = Sim::from_seed(9);
+        assert!(sim.resolve(&sample_input(true)).dice.is_none());
+        let mut bunt = sample_input(false);
+        bunt.calls.bunt = true;
+        assert!(sim.resolve(&bunt).dice.is_none());
+    }
+
+    #[test]
+    fn neutral_park_table_matches_the_table_in_a_neutral_park() {
+        let input = sample_input(false);
+        let mut sim = Sim::from_seed(11);
+        let dice = sim.resolve(&input).dice.unwrap();
+        assert_eq!(dice.neutral_park, dice.probabilities);
     }
 }

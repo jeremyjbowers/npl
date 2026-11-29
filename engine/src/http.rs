@@ -151,7 +151,14 @@ async fn positions(body: Bytes) -> Result<Json<Value>, HttpError> {
 }
 
 fn parse<T: DeserializeOwned>(body: &[u8]) -> Result<T, HttpError> {
-    serde_json::from_slice(body).map_err(|err| HttpError::BadRequest(err.to_string()))
+    let mut deserializer = serde_json::Deserializer::from_slice(body);
+    let value = T::deserialize(&mut deserializer)
+        .map_err(|err| HttpError::BadRequest(err.to_string()))?;
+    // A body is one JSON value. Trailing data is a bad request.
+    deserializer
+        .end()
+        .map_err(|err| HttpError::BadRequest(err.to_string()))?;
+    Ok(value)
 }
 
 fn named_call(name: &str) -> Result<PrePaCalls, HttpError> {
@@ -203,7 +210,7 @@ mod tests {
     use tower::ServiceExt;
 
     use crate::game::Game;
-    use crate::model::{load_json, GameFixture, PlateOutcome};
+    use crate::model::{load_json, GameFixture, PlateOutcome, Position};
 
     fn fixture() -> GameFixture {
         let path = format!("{}/fixtures/game.json", env!("CARGO_MANIFEST_DIR"));
@@ -241,8 +248,38 @@ mod tests {
         body["state"].clone()
     }
 
+    fn two_way_json() -> Value {
+        let mut fixture = serde_json::to_value(fixture()).unwrap();
+        for team in ["away", "home"] {
+            let starter = fixture[team]["pitchers"][0].clone();
+            for batter in fixture[team]["lineup"].as_array_mut().unwrap() {
+                if batter["position"] == "DH" {
+                    batter["id"] = starter["id"].clone();
+                    batter["name"] = starter["name"].clone();
+                }
+            }
+        }
+        fixture
+    }
+
     fn game(state: &Value) -> Game {
         serde_json::from_value(state.clone()).expect("game state")
+    }
+
+    #[tokio::test]
+    async fn a_request_with_trailing_json_is_rejected() {
+        let mut body = json!({ "fixture": fixture(), "seed": 1 }).to_string();
+        body.push_str("{\"extra\":true}");
+        let (status, _) = exchange(
+            Request::builder()
+                .method("POST")
+                .uri("/start")
+                .header("content-type", "application/json")
+                .body(Body::from(body))
+                .unwrap(),
+        )
+        .await;
+        assert_eq!(status, StatusCode::BAD_REQUEST);
     }
 
     #[tokio::test]
@@ -274,6 +311,34 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn start_accepts_a_two_way_starter_who_also_hits() {
+        let (status, body) = post("/start", json!({ "fixture": two_way_json(), "seed": 7 })).await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let mut opening = game(&body["state"]);
+        let home = opening.home.pitcher_slot.clone().unwrap();
+        let away = opening.away.pitcher_slot.clone().unwrap();
+        assert!(opening
+            .home
+            .lineup
+            .iter()
+            .any(|batter| batter.id == home && batter.position == Position::Dh));
+        opening.away.batter_index = opening
+            .away
+            .lineup
+            .iter()
+            .position(|batter| batter.position == Position::Dh)
+            .unwrap();
+        let (status, stepped) = post(
+            "/step",
+            json!({ "state": serde_json::to_value(&opening).unwrap(), "seed": 3 }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{stepped}");
+        assert_eq!(stepped["result"]["batter_id"], away);
+        assert_eq!(stepped["result"]["pitcher_id"], home);
+    }
+
+    #[tokio::test]
     async fn start_rejects_a_missing_seed() {
         let (status, body) = post("/start", json!({ "fixture": fixture() })).await;
         assert_eq!(status, StatusCode::BAD_REQUEST);
@@ -287,9 +352,16 @@ mod tests {
         assert_eq!(status, StatusCode::OK, "{first}");
         let after_first = game(&first["state"]);
         assert_eq!(after_first.results.len(), 1);
+        // The response carries the dice; the game's history keeps the play without them.
+        let mut reported = first["result"].clone();
+        let dice = reported.as_object_mut().unwrap().remove("dice");
+        assert!(
+            dice.is_none() || dice.as_ref().unwrap()["roll"].is_f64(),
+            "{dice:?}"
+        );
         assert_eq!(
             serde_json::to_value(&after_first.results[0]).unwrap(),
-            first["result"]
+            reported
         );
 
         let (status, second) = post(
@@ -658,6 +730,32 @@ mod tests {
         )
         .await;
         assert_eq!(status, StatusCode::UNPROCESSABLE_ENTITY, "{body}");
+    }
+
+    #[tokio::test]
+    async fn the_designated_hitter_can_take_the_mound() {
+        let state = started(2).await;
+        let dh = game(&state)
+            .home
+            .lineup
+            .iter()
+            .find(|batter| batter.position == Position::Dh)
+            .unwrap()
+            .id
+            .clone();
+        let (status, body) = post(
+            "/pitcher",
+            json!({ "state": state, "pitcher": relief_card(&dh), "seed": 9 }),
+        )
+        .await;
+        assert_eq!(status, StatusCode::OK, "{body}");
+        let changed = game(&body["state"]);
+        assert_eq!(changed.home.pitcher_slot.as_deref(), Some(dh.as_str()));
+        assert!(changed
+            .home
+            .lineup
+            .iter()
+            .any(|batter| batter.id == dh && batter.position == Position::Dh));
     }
 
     fn bench_card(id: &str, position: &str) -> Value {

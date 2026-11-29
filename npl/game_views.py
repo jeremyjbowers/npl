@@ -66,6 +66,48 @@ def leaders(request, year=None):
     return render(request, "leaders.html", context)
 
 
+def how_the_sim_works(request):
+    """Every number the sim plays from, read from the code so the page cannot drift from it."""
+    from npl import cards, defense, platoon, sim_cards, usage
+
+    context = utils.build_context(request)
+    context.update(
+        {
+            "weights": cards.SEASON_WEIGHTS,
+            "hitter_regression": cards.HITTER_REGRESSION,
+            "pitcher_regression": cards.PITCHER_REGRESSION,
+            "batted_ball_regression": cards.BATTED_BALL_REGRESSION,
+            "hr_per_fb_weight": int(cards.PITCHER_HR_PER_FB_WEIGHT * 100),
+            "league_hr_per_fb": cards.LEAGUE_HR_PER_FB,
+            "platoon_regression": platoon.PLATOON_REGRESSION_PA,
+            "spectrum": sorted(defense.SPECTRUM_GAINS.items(), key=lambda item: item[1]),
+            "defense_regression": defense.DEFENSE_REGRESSION_INNINGS,
+            "full_season_innings": defense.FULL_SEASON_INNINGS,
+            "inf_to_of": defense.INF_TO_OF_PENALTY,
+            "playing_time_percent": round(usage.PLAYING_TIME_SHARE * 100),
+            "start_cushion": usage.START_CUSHION,
+            "max_starts": usage.MAX_STARTS_PER_WEEK,
+            "rest_games": usage.STARTER_REST_GAMES,
+            "reliever_games": usage.RELIEVER_CONSECUTIVE_GAMES,
+            "heavy_pitches": usage.RELIEVER_HEAVY_PITCHES,
+            "hitter_min_pa": usage.HITTER_MIN_PA,
+            "replacement_hitter": sim_cards.REPLACEMENT_HITTER_RATES,
+        }
+    )
+    return render(request, "how_the_sim_works.html", context)
+
+
+def run_environment(request, year=None):
+    from npl import run_environment as environment
+
+    context = utils.build_context(request)
+    year = league.calendar_year() if year is None else year
+    context["year"] = year
+    season = league.season_for(year)
+    context["report"] = environment.report(season) if season else environment.Report(year, 0, 0, [], [], [], environment.expected())
+    return render(request, "run_environment.html", context)
+
+
 def team_schedule(request, short_name, year=None):
     context = utils.build_context(request)
     team = _team(short_name)
@@ -443,7 +485,36 @@ def _card_lines(card):
         "prior_percent": talent.get("prior_percent"),
         "hitting": _side_line(talent.get("hitting"), usage.get("hitting"), usage.get("hitting_known"), "hit"),
         "pitching": _side_line(talent.get("pitching"), usage.get("pitching"), usage.get("pitching_known"), "pitch"),
+        "defense": _defense_line(talent.get("defense")),
     }
+
+
+def _defense_line(block):
+    """Slotted defense runs at each position he can play, the way the lineup check reads them."""
+    from npl.defense import shown_defense
+
+    if not block:
+        return None
+    if not block.get("rated"):
+        return {"rows": [], "note": "No major-league fielding in the last three seasons, so he is rated 0 wherever he plays."}
+    rows = shown_defense(block.get("ratings") or {}, block.get("primary"))
+    seasons = ", ".join(str(year) for year in block.get("seasons") or [])
+    return {
+        "rows": [{"position": position, "runs": runs} for position, runs in rows],
+        "note": f"Fielding runs per full season, from {seasons}, regressed toward average. Primary position {block.get('primary')}.",
+    }
+
+
+def _split_text(rates):
+    if not rates:
+        return None
+    if "single" in rates:
+        ab = max(1.0 - rates["bb"] - rates["hbp"], 1e-9)
+        hits = rates["single"] + rates["double"] + rates["triple"] + rates["hr"]
+        bases = rates["single"] + 2 * rates["double"] + 3 * rates["triple"] + 4 * rates["hr"]
+        on_base = hits + rates["bb"] + rates["hbp"]
+        return f"{hits / ab:.3f}/{on_base:.3f}/{bases / ab:.3f}, K {100 * rates['k']:.1f}%"
+    return f"K {100 * rates['k']:.1f}% · BB {100 * rates['bb']:.1f}% · HR {100 * rates['hr']:.1f}% of batters"
 
 
 def _side_line(block, week, known, kind):
@@ -470,7 +541,17 @@ def _side_line(block, week, known, kind):
         else:
             played = f"{week.get('ip')} IP · {_whole(week.get('k'))} K · {_whole(week.get('bb'))} BB · {_whole(week.get('hr'))} HR"
     prior = block.get("prior")
-    return {"measure": measure, "usage": played, "prior": prior}
+    if kind == "hit":
+        splits = [("vs LHP", talent.get("vs_lhp")), ("vs RHP", talent.get("vs_rhp"))]
+        if talent.get("avg") is not None:
+            measure += f" · {talent['avg']:.3f}/{talent['obp']:.3f}/{talent['slg']:.3f}"
+    else:
+        splits = [("vs LHB", talent.get("vs_lhh")), ("vs RHB", talent.get("vs_rhh"))]
+        fatigue = talent.get("fatigue")
+        if fatigue:
+            measure += f" · {fatigue['role']}, about {fatigue['season_pitches_per_appearance']:.0f} pitches an outing"
+    split_lines = [f"{label}: {_split_text(rates)}" for label, rates in splits if rates]
+    return {"measure": measure, "usage": played, "prior": prior, "splits": split_lines}
 
 
 def _whole(value):

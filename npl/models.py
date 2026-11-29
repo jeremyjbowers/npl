@@ -85,6 +85,13 @@ class Season(BaseModel):
         default=False,
         help_text="The league is in this season. Only one season should be current.",
     )
+    enforce_usage = models.BooleanField(
+        default=True,
+        help_text=(
+            "The sim holds players to their real MLB playing time and sits players on the MLB injured list. "
+            "Rest between starts and for relievers applies either way. Turn it off only to test a week before MLB stats load."
+        ),
+    )
 
     def __unicode__(self):
         current = " (current)" if self.is_current else ""
@@ -808,6 +815,16 @@ class PlayerStatSeason(BaseModel):
     level = models.CharField(max_length=255, blank=True, default="")
     hit_stats = models.JSONField(null=True, blank=True)
     pitch_stats = models.JSONField(null=True, blank=True)
+    fielding_stats = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="FanGraphs fielding rows keyed by position, with innings (inn) and fielding runs (frp). Copied from ULMG.",
+    )
+    split_stats = models.JSONField(
+        null=True,
+        blank=True,
+        help_text="FanGraphs splits keyed bat_vs_lhp, bat_vs_rhp, pit_vs_lhh, pit_vs_rhh. Copied from ULMG.",
+    )
     minors = models.BooleanField(default=False)
     is_mlb = models.BooleanField(default=False)
     is_starter = models.BooleanField(default=False)
@@ -2005,6 +2022,7 @@ from npl.transaction_models import (  # noqa: E402,F401
 from npl.game_models import (  # noqa: E402,F401
     BullpenSlot,
     DefenseSub,
+    LeaguePlatoonLine,
     LineupSlot,
     PinchHitRule,
     PinchRunRule,

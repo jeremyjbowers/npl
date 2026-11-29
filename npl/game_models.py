@@ -267,3 +267,23 @@ class SimTeamSeason(BaseModel):
 
     def __str__(self):
         return f"{self.team.abbreviation} {self.season.year}: {self.wins}-{self.losses}"
+
+
+class LeaguePlatoonLine(BaseModel):
+    """
+    The major-league line in each handedness cell for one MLB season.
+
+    ``cells`` is ``{"LvR": {"pa": n, and the eight hitter rates}, ...}``,
+    batter side then pitcher hand, summed from every hitter's splits by
+    ``npl.platoon.league_platoon_cells``. Platoon splits regress toward a
+    player's card moved by his cell's league edge.
+    """
+
+    season = models.IntegerField(unique=True)
+    cells = models.JSONField(default=dict)
+
+    class Meta:
+        ordering = ["-season"]
+
+    def __str__(self):
+        return f"{self.season} league platoon line"

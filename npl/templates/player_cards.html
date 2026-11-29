@@ -4,7 +4,7 @@
 
 {% block content %}
 <h1 class="mb-2 text-2xl font-bold"><a href="/players/{{ player.mlb_id }}/">{{ player.name }}</a></h1>
-<p class="mb-4 text-xs">Each row is the card after that week's usage was folded into true talent.</p>
+<p class="mb-4 text-xs">Each row is the card after that week's usage was folded into true talent. The sim plays from exactly these numbers; the math is in <a href="{% url 'how_the_sim_works' %}">how the sim works</a>.</p>
 {% if not cards %}
 <p>No weekly cards have been built for {{ player.name }}.</p>
 {% else %}
@@ -14,11 +14,17 @@
     <p class="text-xs">{{ item.lines.summary }}</p>
     {% if item.lines.hitting %}
     <p class="mt-1">Hitting: {{ item.lines.hitting.measure }}</p>
+    {% for line in item.lines.hitting.splits %}<p class="text-xs">{{ line }}</p>{% endfor %}
     <p class="text-xs">{{ item.lines.hitting.usage }}</p>
     {% endif %}
     {% if item.lines.pitching %}
     <p class="mt-1">Pitching: {{ item.lines.pitching.measure }}</p>
+    {% for line in item.lines.pitching.splits %}<p class="text-xs">{{ line }}</p>{% endfor %}
     <p class="text-xs">{{ item.lines.pitching.usage }}</p>
+    {% endif %}
+    {% if item.lines.defense %}
+    <p class="mt-1">Defense:{% for row in item.lines.defense.rows %} {{ row.position }} {{ row.runs }}{% if not forloop.last %} ·{% endif %}{% endfor %}</p>
+    <p class="text-xs">{{ item.lines.defense.note }}</p>
     {% endif %}
 </section>
 {% endfor %}

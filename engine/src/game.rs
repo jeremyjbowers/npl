@@ -12,10 +12,18 @@ use serde::{Deserialize, Serialize};
 
 use crate::fatigue::{draw_ceiling, effort_per_pitch};
 use crate::model::{
-    Bases, BatterCard, DefenseRating, FatigueState, GameFixture, Half, LineScore, LogEntry,
-    PaInput, PaResult, PitcherCard, PlayerId, Position, PrePaCalls, Running, Score, Side,
-    Situation, Status, TeamFixture,
+    Base, BaserunningEvent, Bases, BatterCard, CallNote, DefenseRating, FatigueState, Fielder,
+    GameFixture, Half, LineScore, LogEntry, PaInput, PaResult, PitcherCard, PlayerId, Position,
+    PrePaCalls, Running, Score, Side, Situation, Status, TeamFixture,
 };
+
+fn base_name(base: Base) -> &'static str {
+    match base {
+        Base::First => "first",
+        Base::Second => "second",
+        Base::Third => "third",
+    }
+}
 
 const FIELD_POSITIONS: [Position; 8] = [
     Position::Catcher,
@@ -293,6 +301,7 @@ impl Game {
             hitter_batted_balls: batter.batted_balls,
             pitcher_batted_balls: pitcher.batted_balls,
             defense: self.defense_rating(fielding),
+            fielders: self.fielders(fielding),
             situation: Situation {
                 inning: self.inning,
                 half: self.half,
@@ -329,6 +338,34 @@ impl Game {
         total
     }
 
+    /// The eight fielders and the pitcher. The designated hitter does not field.
+    fn fielders(&self, fielding: Side) -> Vec<Fielder> {
+        let club = self.club(fielding);
+        let mut fielders = Vec::new();
+        for batter in &club.lineup {
+            if batter.position == Position::Dh {
+                continue;
+            }
+            fielders.push(Fielder {
+                id: batter.id.clone(),
+                name: batter.name.clone(),
+                position: batter.position,
+                rating: batter.defense.rating,
+            });
+        }
+        if let Some(pitcher_id) = &club.pitcher_slot {
+            if let Some(pitcher) = club.pitchers.iter().find(|card| &card.id == pitcher_id) {
+                fielders.push(Fielder {
+                    id: pitcher.id.clone(),
+                    name: pitcher.name.clone(),
+                    position: Position::Pitcher,
+                    rating: pitcher.defense.rating,
+                });
+            }
+        }
+        fielders
+    }
+
     pub fn begin_plate_appearance(&self) -> Result<(), GameError> {
         if self.status == Status::Final {
             return Err(GameError::GameOver);
@@ -349,7 +386,7 @@ impl Game {
             });
         }
         let batter = &self.club(batting).lineup[self.club(batting).batter_index];
-        if self.is_pitcher(&batter.id) {
+        if self.pitcher_does_not_hit(&batter.id) {
             return Err(GameError::PitcherDoesNotHit {
                 player: batter.id.clone(),
             });
@@ -387,15 +424,28 @@ impl Game {
         }
 
         let count = format!("{}-{}", result.count.balls, result.count.strikes);
+        let action = match &result.fielding.error {
+            Some(error) => format!(
+                "reached on an error by {} ({})",
+                error.fielder_name,
+                error.position.label()
+            ),
+            None => result.outcome.name().to_string(),
+        };
+        let (before, after) = self.call_sentences(&result);
+        // A caught stealing that ends the plate appearance is the whole play. The batter did not finish.
+        let batter_sentence = if !result.batter_completed && !before.is_empty() {
+            String::new()
+        } else {
+            format!("{} {action}. ", batter.name)
+        };
         self.log.push(LogEntry {
             inning,
             half,
             text: format!(
-                "{} {}, {count}: {} {}. {} pitch{}.",
+                "{} {}, {count}: {before}{batter_sentence}{after}{} pitch{}.",
                 half.name(),
                 inning,
-                batter.name,
-                result.outcome.name(),
                 pitches,
                 if pitches == 1 { "" } else { "es" }
             ),
@@ -406,7 +456,10 @@ impl Game {
             let club = self.club_mut(batting);
             club.batter_index = (club.batter_index + 1) % len;
         }
-        self.results.push(result.clone());
+        // The dice are for the page that shows this plate appearance. The game's history keeps the play.
+        let mut kept = result.clone();
+        kept.dice = None;
+        self.results.push(kept);
         self.last_result = Some(result);
         self.pull_if_spent(fielding);
 
@@ -456,6 +509,11 @@ impl Game {
             }
             return Ok(());
         }
+        if self.club(side).fatigue.contains_key(player) {
+            return Err(GameError::Reentry {
+                player: player.to_string(),
+            });
+        }
         if !self.club(side).available.iter().any(|id| id == player) {
             return Err(GameError::InvalidFixture(format!(
                 "{player} is not available"
@@ -463,7 +521,7 @@ impl Game {
         }
 
         if let Some(current) = self.club(side).pitcher_slot.clone() {
-            self.move_to_unavailable(side, &current);
+            self.leave_the_mound(side, &current);
         }
         let profile = self
             .club(side)
@@ -480,7 +538,9 @@ impl Game {
         if !club.in_game.iter().any(|id| id == player) {
             club.in_game.push(player.to_string());
         }
-        club.positions.insert(player.to_string(), Position::Pitcher);
+        if !club.lineup.iter().any(|batter| batter.id == player) {
+            club.positions.insert(player.to_string(), Position::Pitcher);
+        }
         club.pitcher_slot = Some(player.to_string());
         club.fatigue.insert(
             player.to_string(),
@@ -512,28 +572,35 @@ impl Game {
             return Err(GameError::GameOver);
         }
         check_pitcher_card(&card)?;
-        let in_a_lineup = self
-            .away
-            .lineup
-            .iter()
-            .chain(&self.home.lineup)
-            .any(|batter| batter.id == card.id);
-        if in_a_lineup {
-            return Err(GameError::InvalidFixture(format!(
-                "{} is in a batting order and cannot pitch",
-                card.id
-            )));
-        }
         let side = self.fielding_side();
         let other = match side {
             Side::Away => Side::Home,
             Side::Home => Side::Away,
         };
-        if self.club(other).pitchers.iter().any(|p| p.id == card.id) {
+        if self
+            .club(other)
+            .lineup
+            .iter()
+            .any(|batter| batter.id == card.id)
+            || self.club(other).pitchers.iter().any(|p| p.id == card.id)
+        {
             return Err(GameError::InvalidFixture(format!(
                 "{} pitches for the other club",
                 card.id
             )));
+        }
+        if let Some(batter) = self
+            .club(side)
+            .lineup
+            .iter()
+            .find(|batter| batter.id == card.id)
+        {
+            if batter.position != Position::Dh {
+                return Err(GameError::InvalidFixture(format!(
+                    "{} is in a batting order and cannot pitch",
+                    card.id
+                )));
+            }
         }
         let id = card.id.clone();
         let club = self.club_mut(side);
@@ -576,7 +643,7 @@ impl Game {
                 "batting-order index is out of range".into(),
             ));
         }
-        if self.is_pitcher(&card.id) {
+        if self.pitcher_does_not_hit(&card.id) {
             return Err(GameError::PitcherDoesNotHit { player: card.id });
         }
         if self.club(side).unavailable.iter().any(|id| id == &card.id) {
@@ -772,7 +839,7 @@ impl Game {
         index: usize,
         player: PlayerId,
     ) -> Result<(), GameError> {
-        if self.is_pitcher(&player) {
+        if self.pitcher_does_not_hit(&player) {
             return Err(GameError::PitcherDoesNotHit { player });
         }
         if self.club(side).unavailable.iter().any(|id| id == &player) {
@@ -802,6 +869,15 @@ impl Game {
             || self.home.pitchers.iter().any(|card| card.id == player)
     }
 
+    fn bats(&self, player: &str) -> bool {
+        self.away.lineup.iter().any(|card| card.id == player)
+            || self.home.lineup.iter().any(|card| card.id == player)
+    }
+
+    fn pitcher_does_not_hit(&self, player: &str) -> bool {
+        self.is_pitcher(player) && !self.bats(player)
+    }
+
     fn pitcher_name(&self, side: Side, player: &str) -> String {
         self.club(side)
             .pitchers
@@ -809,6 +885,54 @@ impl Game {
             .find(|card| card.id == player)
             .map(|card| card.name.clone())
             .unwrap_or_else(|| player.to_string())
+    }
+
+    fn player_name(&self, id: &str) -> String {
+        for club in [&self.away, &self.home] {
+            if let Some(card) = club.lineup.iter().find(|card| card.id == id) {
+                return card.name.clone();
+            }
+        }
+        id.to_string()
+    }
+
+    /// The steal or hit-and-run sentences that bracket the batter's line.
+    /// The first happens before the swing. The second is the hit-and-run verdict on the swing.
+    fn call_sentences(&self, result: &PaResult) -> (String, &'static str) {
+        let mut before = String::new();
+        for event in &result.baserunning {
+            match event {
+                BaserunningEvent::StolenBase { runner, to } => {
+                    before.push_str(&format!(
+                        "{} stole {}. ",
+                        self.player_name(runner),
+                        base_name(*to)
+                    ));
+                }
+                BaserunningEvent::CaughtStealing { runner, .. } => {
+                    before.push_str(&format!(
+                        "{} was caught stealing. ",
+                        self.player_name(runner)
+                    ));
+                }
+                _ => {}
+            }
+        }
+        let after = match result.call_note {
+            Some(CallNote::StealHeld) => {
+                before.push_str("Steal not attempted (held). ");
+                ""
+            }
+            Some(CallNote::HitAndRunNoRunner) => {
+                before.push_str("Hit-and-run not attempted (no runner on first). ");
+                ""
+            }
+            Some(CallNote::HitAndRunSucceeded) => "Hit-and-run succeeded. ",
+            Some(CallNote::HitAndRunFailed) => "Hit-and-run failed. ",
+            Some(CallNote::HitAndRun) => "Hit-and-run. ",
+            None => "",
+        };
+        (before, after)
     }
 
     fn home_park(&self) -> Result<&crate::model::Park, GameError> {
@@ -850,12 +974,29 @@ impl Game {
         }
         let pitcher_id = self.club(side).pitcher_slot.clone().unwrap();
         let name = self.pitcher_name(side, &pitcher_id);
-        self.move_to_unavailable(side, &pitcher_id);
+        self.leave_the_mound(side, &pitcher_id);
         self.log.push(LogEntry {
             inning: self.inning,
             half: self.half,
             text: format!("{name} is pulled. The mound is empty."),
         });
+    }
+
+    fn leave_the_mound(&mut self, side: Side, player: &str) {
+        // A designated hitter who also pitched stays in the batting order.
+        if self
+            .club(side)
+            .lineup
+            .iter()
+            .any(|batter| batter.id == player)
+        {
+            let club = self.club_mut(side);
+            if club.pitcher_slot.as_deref() == Some(player) {
+                club.pitcher_slot = None;
+            }
+            return;
+        }
+        self.move_to_unavailable(side, player);
     }
 
     fn move_to_unavailable(&mut self, side: Side, player: &str) {
@@ -959,8 +1100,10 @@ fn seat_club(team: TeamFixture, rng: &mut impl Rng) -> Club {
     let mut pitcher_slot = None;
     for (index, pitcher) in team.pitchers.iter().enumerate() {
         if index == 0 {
-            in_game.push(pitcher.id.clone());
-            positions.insert(pitcher.id.clone(), Position::Pitcher);
+            if !in_game.iter().any(|id| id == &pitcher.id) {
+                in_game.push(pitcher.id.clone());
+                positions.insert(pitcher.id.clone(), Position::Pitcher);
+            }
             pitcher_slot = Some(pitcher.id.clone());
             fatigue.insert(
                 pitcher.id.clone(),
@@ -1004,16 +1147,54 @@ fn validate_fixture(fixture: &GameFixture) -> Result<(), GameError> {
                 park.id, park.run_factor
             )));
         }
+        for (name, factor) in [
+            ("single", park.single_factor),
+            ("double", park.double_factor),
+            ("triple", park.triple_factor),
+            ("home run", park.hr_factor),
+        ] {
+            if let Some(factor) = factor {
+                if !factor.is_finite() || factor <= 0.0 {
+                    return Err(GameError::InvalidFixture(format!(
+                        "park {} has {name} factor {factor}",
+                        park.id
+                    )));
+                }
+            }
+        }
     }
     validate_team(&fixture.away, fixture)?;
     validate_team(&fixture.home, fixture)?;
-    let mut ids = Vec::new();
-    for batter in fixture.away.lineup.iter().chain(&fixture.home.lineup) {
-        ids.push(batter.id.clone());
+    unique_ids(
+        fixture
+            .away
+            .lineup
+            .iter()
+            .chain(&fixture.home.lineup)
+            .map(|batter| batter.id.clone()),
+    )?;
+    unique_ids(
+        fixture
+            .away
+            .pitchers
+            .iter()
+            .chain(&fixture.home.pitchers)
+            .map(|pitcher| pitcher.id.clone()),
+    )?;
+    let away_ids = club_ids(&fixture.away);
+    let home_ids = club_ids(&fixture.home);
+    for id in &away_ids {
+        if home_ids.iter().any(|other| other == id) {
+            return Err(GameError::InvalidFixture(format!(
+                "duplicate player id {id}"
+            )));
+        }
     }
-    for pitcher in fixture.away.pitchers.iter().chain(&fixture.home.pitchers) {
-        ids.push(pitcher.id.clone());
-    }
+    Ok(())
+}
+
+fn unique_ids(ids: impl IntoIterator<Item = String>) -> Result<(), GameError> {
+    let mut ids: Vec<String> = ids.into_iter().collect();
     ids.sort();
     for pair in ids.windows(2) {
         if pair[0] == pair[1] {
@@ -1024,6 +1205,18 @@ fn validate_fixture(fixture: &GameFixture) -> Result<(), GameError> {
         }
     }
     Ok(())
+}
+
+fn club_ids(team: &TeamFixture) -> Vec<String> {
+    let mut ids: Vec<String> = team
+        .lineup
+        .iter()
+        .map(|batter| batter.id.clone())
+        .chain(team.pitchers.iter().map(|pitcher| pitcher.id.clone()))
+        .collect();
+    ids.sort();
+    ids.dedup();
+    ids
 }
 
 fn validate_team(team: &TeamFixture, fixture: &GameFixture) -> Result<(), GameError> {
@@ -1052,9 +1245,11 @@ fn validate_team(team: &TeamFixture, fixture: &GameFixture) -> Result<(), GameEr
     let mut seen = [false; 8];
     let mut dh = 0;
     for batter in &team.lineup {
-        if team.pitchers.iter().any(|pitcher| pitcher.id == batter.id) {
+        if team.pitchers.iter().any(|pitcher| pitcher.id == batter.id)
+            && batter.position != Position::Dh
+        {
             return Err(GameError::InvalidFixture(format!(
-                "pitcher {} is in the batting order",
+                "pitcher {} is batting; a pitcher in the order must be the designated hitter",
                 batter.id
             )));
         }

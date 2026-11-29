@@ -135,8 +135,14 @@ def _club(prefix, team, season):
         PlayerWeekCard.objects.create(
             player=player, season=season, week=1, true_talent={"hitting": HITTING}
         )
+        PlayerStatSeason.objects.create(
+            player=player, season=season.year, classification="1-MLB", hit_stats={"pa": 30, "hr": 1}
+        )
     PlayerWeekCard.objects.create(
         player=pitcher, season=season, week=1, true_talent={"pitching": PITCHING}
+    )
+    PlayerStatSeason.objects.create(
+        player=pitcher, season=season.year, classification="1-MLB", pitch_stats={"g": 1, "gs": 1, "ip": 6}
     )
     return hitters, pitcher
 
@@ -170,7 +176,7 @@ class FakeEngine:
             "results": [],
         }
 
-    def step(self, state, seed, call=None):
+    def step(self, state, seed, call=None, runners=None):
         away_batter = state["away"]["lineup"][0]["id"]
         home_pitcher = state["home"]["pitcher_slot"]
         away_pitcher = state["away"]["pitcher_slot"]
@@ -403,12 +409,11 @@ class WeekTests(TestCase):
         self.home_hitters, self.home_pitcher = _club("h", self.home, self.season)
         _file(self.road, self.series, self.road_hitters, self.road_pitcher)
         _file(self.home, self.series, self.home_hitters, self.home_pitcher)
-        PlayerStatSeason.objects.create(
+        PlayerStatSeason.objects.update_or_create(
             player=self.road_hitters[0],
             season=2026,
             classification="1-MLB",
-            is_mlb=True,
-            hit_stats={"pa": 400, "plate_appearances": 400, "ab": 350, "h": 100, "hr": 10},
+            defaults={"is_mlb": True, "hit_stats": {"pa": 400, "plate_appearances": 400, "ab": 350, "h": 100, "hr": 10}},
         )
         TeamSeason.objects.create(team=self.home, season=self.season, cash=8)
         self.engine = FakeEngine()

@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+
+{% block title %}How the sim works — The NPL{% endblock %}
+
+{% block content %}
+<h1 class="mb-2 text-2xl font-bold">How the NPL sim works</h1>
+<p class="mb-4 text-xs">Every number on this page is read from the code the sim runs, so it cannot fall out of date. Each player's weekly card shows his own numbers. <a href="{% url 'run_environment' %}">Run environment</a></p>
+
+<h2 class="mt-4 mb-1 text-lg font-bold">The plate appearance</h2>
+<p class="mb-2">Each plate appearance combines the batter's rates and the pitcher's rates against the league (log5) for strikeouts, walks, hit batters, home runs and hits. The fielders behind the pitcher then turn some hits into outs, or outs into hits, and charge errors. Parks are neutral. Pitchers are rated on strikeouts, walks and fly balls, so a pitcher's home park mostly drops out of his numbers already.</p>
+<p class="mb-2">Nothing from this week's real games is used for this week's sim games. ERA, wins, saves, RBI and runs scored are never inputs.</p>
+<p class="mb-2">Extra innings follow the MLB rule: from the 10th inning on, each half starts with a runner on second, the batter who made the last out of the inning before. The sim charges that run to the pitcher like any other.</p>
+
+<h2 class="mt-4 mb-1 text-lg font-bold">True talent</h2>
+<p class="mb-2">A card pools the player's major-league seasons. The current season counts in full, and the three before it count {% for weight in weights|slice:"1:" %}{{ weight }}{% if not forloop.last %}, {% endif %}{% endfor %} of their playing time. Each rate is then pulled toward the league by a fixed amount of league-average playing time, sized to how quickly that rate means something. The pull does not shrink as the season goes on, and a player with no history starts at league average.</p>
+<table class="sheet mb-2 text-xs">
+    <thead><tr><th>Hitter rate</th><th>League PA mixed in</th></tr></thead>
+    <tbody>
+        <tr><td>Strikeouts</td><td>{{ hitter_regression.k }}</td></tr>
+        <tr><td>Walks</td><td>{{ hitter_regression.bb }}</td></tr>
+        <tr><td>Hit by pitch</td><td>{{ hitter_regression.hbp }}</td></tr>
+        <tr><td>Home runs</td><td>{{ hitter_regression.hr }}</td></tr>
+        <tr><td>BABIP</td><td>{{ hitter_regression.babip }} balls in play</td></tr>
+        <tr><td>Doubles share of hits</td><td>{{ hitter_regression.double }} hits</td></tr>
+        <tr><td>Triples share of hits</td><td>{{ hitter_regression.triple }} hits</td></tr>
+    </tbody>
+</table>
+<table class="sheet mb-2 text-xs">
+    <thead><tr><th>Pitcher rate</th><th>League batters faced mixed in</th></tr></thead>
+    <tbody>
+        <tr><td>Strikeouts</td><td>{{ pitcher_regression.k }}</td></tr>
+        <tr><td>Walks</td><td>{{ pitcher_regression.bb }}</td></tr>
+        <tr><td>Hit by pitch</td><td>{{ pitcher_regression.hbp }}</td></tr>
+        <tr><td>Home runs</td><td>{{ pitcher_regression.hr }}, after moving {{ hr_per_fb_weight }}% of the way to {{ league_hr_per_fb }} HR per fly ball</td></tr>
+        <tr><td>BABIP</td><td>{{ pitcher_regression.babip }} balls in play</td></tr>
+    </tbody>
+</table>
+<p class="mb-2">Ground-ball, fly-ball and line-drive shares mix in {{ batted_ball_regression }} league batted balls. Steal success mixes in ten league-average attempts.</p>
+
+<h2 class="mt-4 mb-1 text-lg font-bold">Platoon splits</h2>
+<p class="mb-2">Each hitter has a line against left-handers and one against right-handers, and each pitcher one against each batting side, from the same three earlier seasons. A split mixes in {{ platoon_regression }} plate appearances of his overall card moved by the league's platoon edge for that matchup, so a player with a thin split still gets the ordinary edge. When both the hitter's and the pitcher's splits are used, the edge is counted once.</p>
+
+<h2 class="mt-4 mb-1 text-lg font-bold">Defense</h2>
+<p class="mb-2">A fielder's rating is his FanGraphs fielding runs at a position per {{ full_season_innings }} innings, with {{ defense_regression }} innings of average mixed in, from the three earlier seasons with the same weights. Ratings are set before the season and do not change. The defensive spectrum rates him at positions he did not play: a shortstop rated 0 is rated at each position as follows.</p>
+<p class="mb-2 text-xs">{% for position, runs in spectrum %}{{ position }} +{{ runs }}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+<p class="mb-2">An infielder playing the outfield gives back {{ inf_to_of }} more runs. A first baseman or catcher who played nowhere else is rated only there. Only a player who caught can catch, and a left-handed thrower cannot play 2B, 3B, SS or C. The lineup form refuses anything else. Each fielder's runs, divided by 10, move hits to outs for every ball in play.</p>
+
+<h2 class="mt-4 mb-1 text-lg font-bold">Playing time and rest</h2>
+<ul class="mb-2">
+    <li>A hitter can use up to {{ playing_time_percent }}% of his real MLB plate appearances to date, and needs {{ hitter_min_pa }} left to start a game.</li>
+    <li>A pitcher can use up to {{ playing_time_percent }}% of his real MLB innings to date.</li>
+    <li>A starter can make {{ start_cushion }} more start than his real MLB starts to date, and at most {{ max_starts }} a week, with {{ rest_games }} games between starts, so only games 1 and 6.</li>
+    <li>A reliever does not pitch a third game in a row, and gets a day off after {{ heavy_pitches }} or more pitches.</li>
+    <li>A player on the MLB injured list sits.</li>
+</ul>
+<p class="mb-2">These are season-long budgets, not weekly ones, so a week where your starters happened to pitch once in the majors does not leave you short of starts. When a starter cannot go, the next rotation arm who can starts, then a long reliever. When a hitter cannot play, the first bench player who can play the position takes his spot. When nobody on the roster can, a generic AAA player fills in, hitting about .185 with no power. Every change is listed under the box score.</p>
+{% endblock %}

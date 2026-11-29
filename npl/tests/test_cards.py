@@ -1,18 +1,22 @@
-"""Weekly cards: last year's true talent, then the usage that updates it."""
+"""Weekly cards: true talent from three earlier seasons and this one, regressed to the league."""
+
+from io import StringIO
 
 from django.core.management import call_command
 from django.test import SimpleTestCase, TestCase
-from io import StringIO
 
 from npl.cards import (
-    blend_hitter,
+    HITTER_REGRESSION,
+    LEAGUE_BABIP,
+    LEAGUE_K,
     build_card,
+    fatigue_profile,
     hitter_counts,
-    hitter_rates,
-    hitter_true_talent,
-    pitcher_true_talent,
-    prior_weight,
-    regress_hitter,
+    hitter_talent_rates,
+    pitcher_counts,
+    pitcher_talent_rates,
+    pooled,
+    HITTER_KEYS,
 )
 from npl.models import Player, PlayerStatSeason, PlayerWeekCard, Season, Team
 from npl.week_cards import refresh_cards
@@ -24,55 +28,78 @@ WILD = {"plate_appearances": 80, "hr": 8, "k_pct": 40.0, "bb_pct": 2.0, "babip":
 
 class CardMathTests(SimpleTestCase):
     def test_week_one_ignores_a_wild_live_line(self):
-        card = build_card(PRIOR, WILD, None, None, None, None, 1)
-        prior = hitter_true_talent(PRIOR)
-        self.assertEqual(card["hitting"]["talent"]["babip"], prior["babip"])
+        card = build_card([(PRIOR, 1)], WILD, None, None, None, None, 1)
+        alone = build_card([(PRIOR, 1)], None, None, None, None, None, 1)
+        self.assertEqual(card["hitting"]["talent"]["babip"], alone["hitting"]["talent"]["babip"])
         self.assertEqual(card["hitting"]["week"]["pa"], 0.0)
         self.assertTrue(card["hitting"]["usage_known"])
         self.assertEqual(card["prior_weight"], 1.0)
 
-    def test_a_later_week_sits_between_the_prior_and_the_live_line(self):
-        self.assertEqual(prior_weight(14), 0.5)
-        self.assertEqual(prior_weight(27), 0.15)
-        prior = hitter_true_talent(PRIOR)
+    def test_a_later_week_sits_between_the_history_and_the_live_line(self):
         live = {"plate_appearances": 400, "hr": 30, "k_pct": 30.0, "bb_pct": 8.0, "babip": 0.360}
-        card = build_card(PRIOR, live, hitter_counts(live), None, None, None, 4)
+        before = build_card([(PRIOR, 1)], None, None, None, None, None, 1)["hitting"]["talent"]["babip"]
+        card = build_card([(PRIOR, 1)], live, hitter_counts(live), None, None, None, 4)
         babip = card["hitting"]["talent"]["babip"]
-        self.assertGreater(babip, prior["babip"])
+        self.assertGreater(babip, before)
         self.assertLess(babip, 0.360)
 
-    def test_regression_leaves_strikeout_rate_alone(self):
-        counts = hitter_counts(PRIOR)
-        regressed = regress_hitter(counts)
-        self.assertEqual(hitter_rates(regressed)["k_pct"], 30.0)
-        raw_rate = counts["hr"] / counts["pa"]
-        regressed_rate = regressed["hr"] / regressed["pa"]
-        self.assertGreater(regressed_rate, raw_rate)
-        self.assertLess(regressed_rate, 0.031)
+    def test_the_pull_toward_the_league_does_not_shrink_with_the_week(self):
+        """A rookie with only a hot April is still pulled toward the league in September."""
+        hot = {"plate_appearances": 100, "hr": 10, "k_pct": 15.0, "bb_pct": 10.0, "babip": 0.400}
+        early = build_card([], hot, None, None, None, None, 5)["hitting"]["talent"]
+        late = build_card([], hot, None, None, None, None, 26)["hitting"]["talent"]
+        self.assertEqual(early["babip"], late["babip"])
+        self.assertLess(early["babip"], 0.400)
+        self.assertGreater(early["babip"], LEAGUE_BABIP)
 
-    def test_pitcher_regression_keeps_his_own_strikeouts(self):
-        talent = pitcher_true_talent({"ip": 100, "k": 100, "bb": 30, "hr": 20, "h": 110})
-        self.assertEqual(talent["k_9"], 9.0)
-        self.assertLess(talent["hr_9"], 1.8)
+    def test_strikeouts_settle_faster_than_babip(self):
+        counts = hitter_counts(PRIOR)
+        rates = hitter_talent_rates(counts)
+        k_moved = abs(rates["k"] - 0.30) / abs(LEAGUE_K - 0.30)
+        self.assertLess(k_moved, 0.15)
+        self.assertLess(HITTER_REGRESSION["k"], HITTER_REGRESSION["babip"])
+
+    def test_hitter_rates_sum_to_one_and_keep_his_own_extra_base_mix(self):
+        gap = {"plate_appearances": 600, "hits": 150, "2b": 45, "3b": 8, "hr": 10, "k_pct": 15.0, "bb_pct": 8.0}
+        slap = {"plate_appearances": 600, "hits": 150, "2b": 15, "3b": 1, "hr": 10, "k_pct": 15.0, "bb_pct": 8.0}
+        gap_rates = hitter_talent_rates(hitter_counts(gap))
+        slap_rates = hitter_talent_rates(hitter_counts(slap))
+        for rates in (gap_rates, slap_rates):
+            self.assertAlmostEqual(sum(rates.values()), 1.0, places=3)
+        self.assertGreater(gap_rates["double"], slap_rates["double"] * 1.5)
+
+    def test_earlier_seasons_count_less(self):
+        old = {"plate_appearances": 600, "hr": 40, "k_pct": 22.0, "bb_pct": 8.0, "babip": 0.300}
+        recent = {"plate_appearances": 600, "hr": 10, "k_pct": 22.0, "bb_pct": 8.0, "babip": 0.300}
+        pooled_counts = pooled([(recent, 1), (old, 3)], hitter_counts, HITTER_KEYS)
+        self.assertAlmostEqual(pooled_counts["pa"], 600 * 0.8 + 600 * 0.4)
+        self.assertLess(pooled_counts["hr"] / pooled_counts["pa"], 25 / 600)
+
+    def test_pitcher_home_runs_move_toward_his_fly_balls(self):
+        unlucky = {"ip": 150, "k": 150, "bb": 45, "hra": 30, "ha": 140, "fb": 180, "tbf": 630}
+        rates = pitcher_talent_rates(pitcher_counts(unlucky))
+        self.assertLess(rates["hr"], 30 / 630)
 
     def test_week_usage_is_the_delta_and_unknown_without_a_previous_card(self):
         previous = hitter_counts({"plate_appearances": 100, "hr": 2, "k_pct": 20, "bb_pct": 8, "babip": 0.300})
         live = {"plate_appearances": 140, "hr": 5, "k_pct": 20, "bb_pct": 8, "babip": 0.300}
-        known = build_card(PRIOR, live, previous, None, None, None, 2)
+        known = build_card([(PRIOR, 1)], live, previous, None, None, None, 2)
         self.assertEqual(known["hitting"]["week"]["pa"], 40.0)
         self.assertTrue(known["hitting"]["usage_known"])
-        self.assertIsNotNone(known["hitting"]["talent"])
-
-        unknown = build_card(PRIOR, live, None, None, None, None, 2)
+        unknown = build_card([(PRIOR, 1)], live, None, None, None, None, 2)
         self.assertFalse(unknown["hitting"]["usage_known"])
         self.assertEqual(unknown["hitting"]["week"]["pa"], 0.0)
-        self.assertIsNotNone(unknown["hitting"]["talent"])
 
-    def test_week_four_blend_uses_the_shrinking_prior(self):
-        prior = regress_hitter(hitter_counts(PRIOR))
-        season = hitter_counts(WILD)
-        blended = blend_hitter(prior, season, 4)
-        self.assertIsNotNone(blended)
+    def test_fatigue_reads_his_real_pitch_counts(self):
+        current = {"g": 20, "gs": 20, "pitches": 2100}
+        history = {"g": 60, "gs": 60, "pitches": 5700}
+        profile = fatigue_profile(current, history, 31)
+        self.assertEqual(profile["role"], "starter")
+        self.assertEqual(profile["season_pitches_per_appearance"], 105.0)
+        self.assertEqual(profile["career_pitches_per_appearance"], 95.0)
+        opener = fatigue_profile({"g": 30, "gs": 2, "pitches": 600}, {}, 27)
+        self.assertEqual(opener["role"], "reliever")
+        self.assertEqual(opener["season_pitches_per_appearance"], 20.0)
 
 
 class WeekCardCommandTests(TestCase):
@@ -92,6 +119,7 @@ class WeekCardCommandTests(TestCase):
             season=2025,
             classification="1-MLB",
             hit_stats={"pa": 600, "hr": 18, "k_pct": 22.0, "bb_pct": 8.0, "babip": 0.290},
+            fielding_stats={"CF": {"pos": "CF", "inn": "1200.0", "frp": 6}},
         )
         live = PlayerStatSeason.objects.create(
             player=player,
@@ -103,6 +131,10 @@ class WeekCardCommandTests(TestCase):
         first = PlayerWeekCard.objects.get(player=player, week=1)
         self.assertEqual(first.prior_weight, 1.0)
         self.assertEqual(first.week_usage["hitting"]["pa"], 0.0)
+        defense = first.true_talent["defense"]
+        self.assertTrue(defense["rated"])
+        self.assertEqual(defense["primary"], "CF")
+        self.assertGreater(defense["ratings"]["CF"], 0)
 
         live.hit_stats = {"pa": 70, "hr": 3, "k_pct": 20.0, "bb_pct": 10.0, "babip": 0.320}
         live.save()
@@ -112,6 +144,7 @@ class WeekCardCommandTests(TestCase):
         self.assertEqual(second.week_usage["hitting"]["pa"], 30.0)
         self.assertTrue(second.week_usage["hitting_known"])
         self.assertLess(second.prior_weight, 1.0)
+        self.assertIn("rates", second.true_talent["hitting"]["talent"])
 
         out = StringIO()
         call_command("build_week_cards", season=2026, week=3, team="CRD", stdout=out)

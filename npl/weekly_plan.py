@@ -18,7 +18,9 @@ from npl.computer_manager import (
     PinchRun,
     Script,
 )
+from npl.defense import card_defense, position_problem
 from npl.rosters import is_active_mlb, position_bucket
+from npl.usage import MAX_STARTS_PER_WEEK, STARTER_REST_GAMES
 
 
 LINEUP_POSITIONS = ("C", "1B", "2B", "3B", "SS", "LF", "CF", "RF", "DH")
@@ -51,8 +53,10 @@ class PlanError(Exception):
 
 
 def active_roster(team):
-    players = models.Player.objects.filter(team=team).defer(
-        "stats", "scoresheet_defense", "scoresheet_offense"
+    players = (
+        models.Player.objects.filter(team=team)
+        .defer("scoresheet_defense", "scoresheet_offense")
+        .prefetch_related("stat_seasons")
     )
     return [player for player in players if is_active_mlb(player)]
 
@@ -160,8 +164,11 @@ def _inning(post, name, default):
     return int(raw), None
 
 
-def validate_lineup(slots, roster, label):
-    """``slots`` is a list of nine (player, position) pairs, or fewer when a spot was left blank."""
+def validate_lineup(slots, roster, label, year=None):
+    """
+    ``slots`` is a list of nine (player, position) pairs, or fewer when a spot was left blank.
+    With ``year``, each fielder is checked against his defense card for that season.
+    """
     errors = []
     if len(slots) != 9:
         errors.append(f"The {label} lineup needs nine batters.")
@@ -188,6 +195,34 @@ def validate_lineup(slots, roster, label):
     catcher_slots = [player for player, position in slots if position == "C" and player is not None]
     if catchers and (not catcher_slots or catcher_slots[0].mlb_id not in catchers):
         errors.append(f"The {label} lineup has to catch a catcher.")
+    if year is not None:
+        for player, position in slots:
+            if player is None or is_pitcher(player):
+                continue
+            problem = position_problem(player, position, card_defense(player, year))
+            if problem:
+                errors.append(f"In the {label} lineup, {problem}")
+    return errors
+
+
+def rotation_problems(slots):
+    """Starts closer together than the rest rule allows, or more than two for one pitcher."""
+    errors = []
+    games = {}
+    for number, player in enumerate(slots, start=1):
+        if player is None:
+            continue
+        games.setdefault(player.mlb_id, (player, []))[1].append(number)
+    for player, numbers in games.values():
+        if len(numbers) > MAX_STARTS_PER_WEEK:
+            errors.append(f"{player_label(player)} is listed for {len(numbers)} starts. A pitcher can start {MAX_STARTS_PER_WEEK} games a week.")
+            continue
+        for first, second in zip(numbers, numbers[1:]):
+            if second - first <= STARTER_REST_GAMES:
+                errors.append(
+                    f"{player_label(player)} cannot start games {first} and {second}. "
+                    f"A starter needs {STARTER_REST_GAMES} games between starts, so only games 1 and 6 work."
+                )
     return errors
 
 
@@ -216,6 +251,7 @@ def parse_rotation(post, players):
         elif not is_pitcher(player):
             errors.append(f"{player_label(player)} does not pitch.")
         slots.append(player)
+    errors += rotation_problems(slots)
     return slots, errors
 
 
@@ -382,8 +418,9 @@ def _touch(plan, flag):
 @transaction.atomic
 def save_lineup(plan, parsed, roster):
     errors = []
-    errors += validate_lineup([(player, position) for player, position, _order in parsed["R"]], roster, "right-handed")
-    errors += validate_lineup([(player, position) for player, position, _order in parsed["L"]], roster, "left-handed")
+    year = plan.series.week.season.year
+    errors += validate_lineup([(player, position) for player, position, _order in parsed["R"]], roster, "right-handed", year)
+    errors += validate_lineup([(player, position) for player, position, _order in parsed["L"]], roster, "left-handed", year)
     if errors:
         raise PlanError(errors)
     plan.lineup_slots.all().delete()
@@ -399,6 +436,9 @@ def save_lineup(plan, parsed, roster):
 def save_rotation(plan, slots):
     if any(player is None for player in slots) or len(slots) != 6:
         raise PlanError(["Name a starter for each of the six games."])
+    problems = rotation_problems(slots)
+    if problems:
+        raise PlanError(problems)
     plan.rotation_slots.all().delete()
     models.RotationSlot.objects.bulk_create(
         [models.RotationSlot(plan=plan, game_number=number, player=player) for number, player in enumerate(slots, start=1)]
