@@ -9,6 +9,7 @@
 <h2 class="mt-4 mb-1 text-lg font-bold">The plate appearance</h2>
 <p class="mb-2">Each plate appearance combines the batter's rates and the pitcher's rates against the league (log5) for strikeouts, walks, hit batters, home runs and hits. The fielders behind the pitcher then turn some hits into outs, or outs into hits, and charge errors. Parks are neutral. Pitchers are rated on strikeouts, walks and fly balls, so a pitcher's home park mostly drops out of his numbers already.</p>
 <p class="mb-2">Nothing from this week's real games is used for this week's sim games. ERA, wins, saves, RBI and runs scored are never inputs.</p>
+<p class="mb-2">Extra innings follow the MLB rule: from the 10th inning on, each half starts with a runner on second, the batter who made the last out of the inning before. The sim charges that run to the pitcher like any other.</p>
 
 <h2 class="mt-4 mb-1 text-lg font-bold">True talent</h2>
 <p class="mb-2">A card pools the player's major-league seasons. The current season counts in full, and the three before it count {% for weight in weights|slice:"1:" %}{{ weight }}{% if not forloop.last %}, {% endif %}{% endfor %} of their playing time. Each rate is then pulled toward the league by a fixed amount of league-average playing time, sized to how quickly that rate means something. The pull does not shrink as the season goes on, and a player with no history starts at league average.</p>

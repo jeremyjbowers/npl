@@ -184,3 +184,4 @@ class HowTheSimWorksPageTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "CF +13")
         self.assertContains(page, "games 1 and 6")
+        self.assertContains(page, "runner on second")
