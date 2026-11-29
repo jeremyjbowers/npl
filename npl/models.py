@@ -4,6 +4,8 @@ import uuid
 
 from dateutil import parser
 from dateutil.relativedelta import *
+from django.core.exceptions import ValidationError
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.contrib.postgres.fields import JSONField, ArrayField
 from django.db.models.signals import post_save, m2m_changed
@@ -1847,6 +1849,140 @@ class TransactionSubmission(BaseModel):
             'foreign_retirement': 'Foreign/Retirement/Death',
         }
         return type_map.get(self.transaction_type, self.transaction_type.title())
+
+
+RUN_RUNNING = "running"
+RUN_SUCCESS = "success"
+RUN_FAILED = "failed"
+RUN_STATUS_CHOICES = [
+    (RUN_RUNNING, "Running"),
+    (RUN_SUCCESS, "Succeeded"),
+    (RUN_FAILED, "Failed"),
+]
+
+
+class ScheduledJob(BaseModel):
+    """
+    A management command run from the admin.
+    Recurring jobs follow a cron rule. A one-off runs at `run_at` and then turns off.
+    """
+
+    RECURRING = "recurring"
+    ONCE = "once"
+    MODE_CHOICES = [
+        (RECURRING, "Recurring"),
+        (ONCE, "One-off"),
+    ]
+
+    name = models.CharField(max_length=200)
+    command = models.CharField(
+        max_length=128,
+        help_text="Management command to run. The list is every command Django can see, except this scheduler.",
+    )
+    args = models.TextField(
+        blank=True,
+        default="",
+        help_text="Flags and arguments, written as on the command line. Example: --season 2025 --dry-run",
+    )
+    mode = models.CharField(
+        max_length=16,
+        choices=MODE_CHOICES,
+        default=RECURRING,
+        help_text="Recurring jobs repeat on the cron rule. A one-off runs once, then turns itself off.",
+    )
+    cron = models.CharField(
+        max_length=100,
+        blank=True,
+        default="",
+        help_text="Five-field cron rule, in the site timezone. Example: 0 * * * * runs at the start of every hour.",
+    )
+    run_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text="When a one-off job should run.",
+    )
+    enabled = models.BooleanField(
+        default=True,
+        help_text="While this is off, the scheduler skips the job.",
+    )
+    is_running = models.BooleanField(default=False)
+    max_runtime_minutes = models.PositiveIntegerField(
+        default=180,
+        validators=[MinValueValidator(1)],
+        help_text="If a run is still marked running after this many minutes, the next tick treats it as failed.",
+    )
+    next_run = models.DateTimeField(blank=True, null=True)
+    last_started = models.DateTimeField(blank=True, null=True)
+    last_finished = models.DateTimeField(blank=True, null=True)
+    last_status = models.CharField(max_length=16, blank=True, default="", choices=RUN_STATUS_CHOICES)
+    last_error = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["name"]
+        verbose_name = "scheduled job"
+        verbose_name_plural = "scheduled jobs"
+        indexes = [
+            models.Index(fields=["enabled", "is_running", "next_run"]),
+        ]
+
+    def __unicode__(self):
+        return self.name
+
+    def clean(self):
+        super().clean()
+        from npl.scheduler import available_commands, following_run, split_args
+
+        errors = {}
+        if self.command not in set(available_commands()):
+            errors["command"] = "Pick a management command the scheduler can run."
+        if self.args:
+            try:
+                split_args(self.args)
+            except ValueError as exc:
+                errors["args"] = f"Could not read these flags: {exc}"
+        if self.mode == self.ONCE:
+            if not self.run_at:
+                errors["run_at"] = "A one-off job needs a time to run."
+        elif self.mode == self.RECURRING:
+            if not (self.cron or "").strip():
+                errors["cron"] = "A recurring job needs a cron rule."
+            else:
+                try:
+                    following_run(self.cron)
+                except ValueError as exc:
+                    errors["cron"] = str(exc)
+        else:
+            errors["mode"] = "Choose recurring or one-off."
+        if errors:
+            raise ValidationError(errors)
+
+
+class JobRun(BaseModel):
+    """One execution of a scheduled job, with the output kept for less than a week."""
+
+    RUNNING = RUN_RUNNING
+    SUCCESS = RUN_SUCCESS
+    FAILED = RUN_FAILED
+
+    job = models.ForeignKey(ScheduledJob, on_delete=models.CASCADE, related_name="runs")
+    status = models.CharField(max_length=16, choices=RUN_STATUS_CHOICES, default=RUNNING)
+    started_at = models.DateTimeField()
+    finished_at = models.DateTimeField(blank=True, null=True)
+    stdout = models.TextField(blank=True, default="")
+    stderr = models.TextField(blank=True, default="")
+    error = models.TextField(blank=True, default="")
+
+    class Meta:
+        ordering = ["-started_at"]
+        verbose_name = "job log"
+        verbose_name_plural = "job logs"
+        indexes = [
+            models.Index(fields=["started_at"]),
+            models.Index(fields=["job", "started_at"]),
+        ]
+
+    def __unicode__(self):
+        return f"{self.job.name} ({self.get_status_display()})"
 
 
 from npl.transaction_models import (  # noqa: E402,F401
