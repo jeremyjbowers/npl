@@ -22,6 +22,20 @@ def contract_prefetch():
     )
 
 
+def owner_brief(owner):
+    """Owner primary key and name. The id is Owner.pk, the person record clubs already use."""
+    return {
+        "id": owner.id,
+        "name": owner.name,
+    }
+
+
+def team_owners(team):
+    owners = list(team.owners.all())
+    owners.sort(key=lambda owner: ((owner.name or "").casefold(), owner.id))
+    return [owner_brief(owner) for owner in owners]
+
+
 def team_brief(team):
     if team is None:
         return None
@@ -31,6 +45,7 @@ def team_brief(team):
         "short_name": team.short_name,
         "full_name": team.full_name,
         "division": utils.division_label(team),
+        "owners": team_owners(team),
         "mlb_payroll": team.mlb_payroll,
         "contract_salary": team.contract_salary,
         "carried_salary": team.carried_salary,
