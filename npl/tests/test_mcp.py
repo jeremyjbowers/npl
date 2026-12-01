@@ -305,6 +305,23 @@ class McpReadApiTests(TestCase):
         rejected = self._get("/api/mcp/v1/season/", self.raw)
         self.assertEqual(rejected.status_code, 401)
 
+    def test_list_teams_includes_owners(self):
+        partner = models.Owner.objects.create(name="Ada Partner")
+        self.team.owners.add(partner)
+        response = self._get("/api/mcp/v1/teams/", self.raw)
+        self.assertEqual(response.status_code, 200)
+        by_abbr = {team["abbreviation"]: team for team in response.json()["teams"]}
+        self.assertEqual(
+            by_abbr["MCP"]["owners"],
+            [
+                {"id": partner.id, "name": "Ada Partner"},
+                {"id": self.owner.id, "name": "MCP Owner"},
+            ],
+        )
+        self.assertEqual(by_abbr["OTH"]["owners"], [])
+        rival = models.Owner.objects.get(name="Rival")
+        self.assertEqual(by_abbr["RIV"]["owners"], [{"id": rival.id, "name": "Rival"}])
+
     def test_roster_search_wishlist_auctions_and_books(self):
         roster = self._get("/api/mcp/v1/roster/", self.raw)
         self.assertEqual(roster.status_code, 200)

@@ -16,7 +16,8 @@ from npl.mcp_app.context import get_current_owner, require_current_owner
 
 INSTRUCTIONS = (
     "Read-only National Pastime League tools for rosters, cap and cash, "
-    "auctions, drafts, trades, and wishlists. list_trades returns the players, "
+    "auctions, drafts, trades, and wishlists. list_teams includes each club's "
+    "owners as id and name. list_trades returns the players, "
     "draft picks, and cash each club received, with club names. "
     "list_transactions includes team_name, acquiring_team_name, draft_pick, and cash. "
     "list_pick_inventory is the unused draft picks. list_team_ledger includes "
@@ -117,7 +118,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     async def list_teams() -> str:
-        """List NPL clubs with division, payroll, cap space, cash, and IFA pool."""
+        """List NPL clubs with division, owners, payroll, cap space, cash, and IFA pool. owners is id and name for each Owner."""
         data = await sync_to_async(services.list_teams)()
         return _dump(data)
 
@@ -293,7 +294,7 @@ def _register_remote_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     def list_teams() -> str:
-        """List NPL clubs with division, payroll, cap space, cash, and IFA pool."""
+        """List NPL clubs with division, owners, payroll, cap space, cash, and IFA pool. owners is id and name for each Owner."""
         return _dump(_http_get("/api/mcp/v1/teams/"))
 
     @mcp.tool()

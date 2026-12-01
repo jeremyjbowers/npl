@@ -92,7 +92,7 @@ Use this only when a client cannot do remote HTTPS MCP. It calls the same JSON A
 | Tool | Purpose |
 | --- | --- |
 | `get_season_context` | Season, phase, cap, and your club |
-| `list_teams` | Clubs, division, payroll, cap space, cash, IFA |
+| `list_teams` | Clubs, division, owners, payroll, cap space, cash, IFA |
 | `get_team_roster` | Roster sections used on the team page. Omit the abbreviation for your club |
 | `get_roster_compliance` | 40-man and 85-man counts against the limits |
 | `search_players` | Name, position, owned, club, level, 30-man and 40-man flags. `sort=war` ranks by full-season MLB WAR. `offset` pages past the limit |
@@ -114,6 +114,8 @@ Use this only when a client cannot do remote HTTPS MCP. It calls the same JSON A
 | `withdraw_transaction` | Take back a proposal your club filed |
 | `list_open_waivers` | Open waivers. This is not an auction |
 | `claim_waiver` | Claim a player on an open waiver |
+
+`list_teams` includes `owners` on each club. The same list is on every team object. Each owner is `{"id": <Owner id>, "name": "<name>"}`. `id` is the Owner primary key.
 
 `create_transaction_proposal` acts as the owner of the key. `option_minors` sends a player down. `recall_option` calls him up. `non_tender` nontenders him. Omit `team` when the account owns one club, and pass an abbreviation when it owns more than one. `player` is the mlb_id for a one-player move. A trade passes `counterparty` as the other club's abbreviation. A deal with several pieces passes `assets`, and each piece's `from_team` and `to_team` is an abbreviation or an id. `list_transactions` is the posted ledger. `list_transaction_proposals` is what has been filed and not yet posted.
 

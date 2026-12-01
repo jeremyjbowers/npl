@@ -123,8 +123,10 @@ def get_season_context(owner=None):
 
 
 def list_teams():
-    teams = models.Team.objects.select_related("league", "division").order_by(
-        "league__name", "division__name", "abbreviation", "short_name"
+    teams = (
+        models.Team.objects.select_related("league", "division")
+        .prefetch_related("owners")
+        .order_by("league__name", "division__name", "abbreviation", "short_name")
     )
     return {"teams": [serializers.team_brief(team) for team in teams]}
 
