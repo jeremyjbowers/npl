@@ -6,7 +6,6 @@ pool space would move.
 """
 
 from django.conf import settings
-from django.utils import timezone
 
 from npl import models
 from npl.transactions.catalog import (
@@ -91,7 +90,7 @@ def _current_salary(player, team):
     if contract is None:
         return 0
     year = models.ContractYear.objects.filter(
-        contract=contract, year=timezone.localdate().year
+        contract=contract, year=int(settings.LEAGUE_YEAR)
     ).first()
     return year.amount if year else 0
 

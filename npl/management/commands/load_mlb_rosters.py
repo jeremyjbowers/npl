@@ -178,7 +178,8 @@ class Command(BaseCommand):
     }
     
     # One request per level. These lists are everyone who held an MLBID on a
-    # 2026 roster, not the live postseason roster of clubs still playing.
+    # roster for the current league year, not the live postseason roster of
+    # clubs still playing.
     SPORT_LEVELS = (
         (1, "MLB"),
         (11, "AAA"),
@@ -190,7 +191,7 @@ class Command(BaseCommand):
     )
 
     def get_rosters(self):
-        season = getattr(settings, "LEAGUE_YEAR", 2026)
+        season = getattr(settings, "LEAGUE_YEAR", 2027)
         try:
             teams = {team["id"]: team for team in fetch_teams(season)}
         except CommandError as exc:

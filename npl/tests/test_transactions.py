@@ -643,7 +643,7 @@ class ProposalRulesAndHintsTests(TestCase):
             deal = Contract.objects.create(player=player, team=self.team, total_years=1, total_amount=amount)
             ContractYear.objects.create(contract=deal, year=year, amount=amount, salary_class=salary_class)
 
-        contract(self.player, 2026, ARBITRATION, 2_400_000)
+        contract(self.player, 2027, ARBITRATION, 2_400_000)
         proposal = create_proposal(
             user=self.user,
             team=self.team,
@@ -667,8 +667,8 @@ class ProposalRulesAndHintsTests(TestCase):
             team=self.team,
             roster_40man=True,
         )
-        contract(guaranteed, 2026, ARBITRATION, 900_000)
-        contract(guaranteed, 2027, GUARANTEED, 8_000_000)
+        contract(guaranteed, 2027, ARBITRATION, 900_000)
+        contract(guaranteed, 2028, GUARANTEED, 8_000_000)
         with self.assertRaises(TransactionError) as extended:
             create_proposal(
                 user=self.user,
@@ -693,7 +693,7 @@ class ProposalRulesAndHintsTests(TestCase):
             roster_40man=True,
             service_time=Decimal("0.014"),
         )
-        contract(finished, 2026, GUARANTEED, 1_000_000)
+        contract(finished, 2027, GUARANTEED, 1_000_000)
         kept_finished = create_proposal(
             user=self.user,
             team=self.team,
@@ -711,7 +711,7 @@ class ProposalRulesAndHintsTests(TestCase):
             roster_40man=True,
             mls_time="2",
         )
-        contract(whole_year, 2026, GUARANTEED, 760_000)
+        contract(whole_year, 2027, GUARANTEED, 760_000)
         kept_whole = create_proposal(
             user=self.user,
             team=self.team,
@@ -729,7 +729,7 @@ class ProposalRulesAndHintsTests(TestCase):
             roster_40man=True,
             service_time=Decimal("6.124"),
         )
-        contract(veteran, 2026, GUARANTEED, 4_000_000)
+        contract(veteran, 2027, GUARANTEED, 4_000_000)
         with self.assertRaises(TransactionError) as free_agent:
             create_proposal(
                 user=self.user,
@@ -748,8 +748,8 @@ class ProposalRulesAndHintsTests(TestCase):
             roster_40man=True,
             service_time=Decimal("0.014"),
         )
-        contract(still_extended, 2026, GUARANTEED, 1_000_000)
-        contract(still_extended, 2027, GUARANTEED, 2_000_000)
+        contract(still_extended, 2027, GUARANTEED, 1_000_000)
+        contract(still_extended, 2028, GUARANTEED, 2_000_000)
         with self.assertRaises(TransactionError) as later:
             create_proposal(
                 user=self.user,
@@ -784,7 +784,7 @@ class ProposalRulesAndHintsTests(TestCase):
             team=self.team,
             roster_outrighted=True,
         )
-        contract(outright, 2026, PRE_ARB_0, 760_000)
+        contract(outright, 2027, PRE_ARB_0, 760_000)
 
         form = NonTenderForm(user=self.user)
         ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
@@ -1073,8 +1073,8 @@ class TradeCoverageTests(TestCase):
             team=self.team,
         )
         self.contract = Contract.objects.create(player=self.player, team=self.team, total_years=2, total_amount=3_000_000)
-        ContractYear.objects.create(contract=self.contract, year=2026, amount=1_000_000)
-        ContractYear.objects.create(contract=self.contract, year=2027, amount=2_000_000)
+        ContractYear.objects.create(contract=self.contract, year=2027, amount=1_000_000)
+        ContractYear.objects.create(contract=self.contract, year=2028, amount=2_000_000)
         self.client = Client()
         self.client.force_login(self.user)
 
@@ -1098,7 +1098,7 @@ class TradeCoverageTests(TestCase):
     def test_defaults_follow_the_phase(self):
         from npl.transactions.coverage import default_coverage
 
-        years = [{"year": 2026, "amount": 1_000_000}, {"year": 2027, "amount": 2_000_000}]
+        years = [{"year": 2027, "amount": 1_000_000}, {"year": 2028, "amount": 2_000_000}]
         offseason = default_coverage(years, self.team.id, self.other_team.id, "offseason")
         self.assertEqual(offseason[0]["payers"][0]["team"], self.other_team.id)
         self.assertEqual(offseason[1]["payers"][0]["team"], self.other_team.id)
@@ -1110,19 +1110,19 @@ class TradeCoverageTests(TestCase):
     def test_every_contract_year_has_to_be_covered_and_not_past_the_salary(self):
         with self.assertRaises(TransactionError) as missing:
             self._trade([])
-        self.assertIn("2026", str(missing.exception))
         self.assertIn("2027", str(missing.exception))
+        self.assertIn("2028", str(missing.exception))
 
         with self.assertRaises(TransactionError) as over:
             self._trade([
-                {"year": 2026, "payers": [{"team": self.team.id, "amount": 1_500_000}]},
-                {"year": 2027, "payers": [{"team": self.other_team.id, "amount": 2_000_000}]},
+                {"year": 2027, "payers": [{"team": self.team.id, "amount": 1_500_000}]},
+                {"year": 2028, "payers": [{"team": self.other_team.id, "amount": 2_000_000}]},
             ])
         self.assertIn("1,000,000", str(over.exception))
 
         proposal = self._trade([
-            {"year": 2026, "payers": [{"team": self.team.id, "percent": 100, "amount": 1_000_000}]},
-            {"year": 2027, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 2_000_000}]},
+            {"year": 2027, "payers": [{"team": self.team.id, "percent": 100, "amount": 1_000_000}]},
+            {"year": 2028, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 2_000_000}]},
         ])
         self.assertEqual(proposal.assets.get().player_id, self.player.pk)
 
@@ -1133,7 +1133,7 @@ class TradeCoverageTests(TestCase):
         from npl.models import Contract, ContractYear
 
         contract = Contract.objects.create(player=stayer, team=self.other_team, total_years=1, total_amount=500_000)
-        ContractYear.objects.create(contract=contract, year=2026, amount=500_000)
+        ContractYear.objects.create(contract=contract, year=2027, amount=500_000)
         with self.assertRaises(TransactionError) as over:
             create_proposal(
                 user=self.user,
@@ -1147,7 +1147,7 @@ class TradeCoverageTests(TestCase):
                         "from_team": self.team,
                         "to_team": self.other_team,
                         "amount": 600_000,
-                        "contract_terms": {"year": 2026, "percent": 100},
+                        "contract_terms": {"year": 2027, "percent": 100},
                     }
                 ],
             )
@@ -1164,7 +1164,7 @@ class TradeCoverageTests(TestCase):
                     "from_team": self.team,
                     "to_team": self.other_team,
                     "amount": 200_000,
-                    "contract_terms": {"year": 2026, "percent": 40},
+                    "contract_terms": {"year": 2027, "percent": 40},
                 }
             ],
         )
@@ -1180,7 +1180,7 @@ class TradeCoverageTests(TestCase):
         self.assertEqual(roster.status_code, 200)
         player = roster.json()["teams"][0]["players"][0]
         self.assertEqual(player["name"], "Covered Player")
-        self.assertEqual([row["year"] for row in player["years"]], [2026, 2027])
+        self.assertEqual([row["year"] for row in player["years"]], [2027, 2028])
 
         posted = self.client.post(
             "/transactions/form/step2/?type=trade",
@@ -1196,8 +1196,8 @@ class TradeCoverageTests(TestCase):
                             "to": self.other_team.id,
                             "player": self.player.pk,
                             "coverage": [
-                                {"year": 2026, "salary": 1_000_000, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 1_000_000, "name": "Other"}]},
-                                {"year": 2027, "salary": 2_000_000, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 2_000_000, "name": "Other"}]},
+                                {"year": 2027, "salary": 1_000_000, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 1_000_000, "name": "Other"}]},
+                                {"year": 2028, "salary": 2_000_000, "payers": [{"team": self.other_team.id, "percent": 100, "amount": 2_000_000, "name": "Other"}]},
                             ],
                         },
                         {"kind": "cap_space", "from": self.team.id, "to": self.other_team.id, "amount": 250000},
