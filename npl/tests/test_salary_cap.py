@@ -9,11 +9,11 @@ from npl.models import SalaryCap, Season
 class SalaryCapTests(TestCase):
     def test_the_two_known_seasons_are_stored_in_whole_dollars(self):
         stored = list(SalaryCap.objects.order_by("season").values_list("season", "amount"))
-        self.assertEqual(stored, [(2026, 182_462_308), (2027, 186_900_000)])
+        self.assertEqual(stored, [(2026, 182_462_308), (2027, 186_928_269)])
 
     def test_amount_for_reads_the_row_for_that_season(self):
         self.assertEqual(SalaryCap.amount_for(2026), 182_462_308)
-        self.assertEqual(SalaryCap.amount_for("2027"), 186_900_000)
+        self.assertEqual(SalaryCap.amount_for("2027"), 186_928_269)
         season = Season.objects.create(year=2026)
         self.assertEqual(season.cap_amount(), 182_462_308)
 
@@ -42,4 +42,4 @@ class SalaryCapTests(TestCase):
         self.assertIsNone(Season.current())
         payload = get_season_context()
         self.assertEqual(payload["year"], 2027)
-        self.assertEqual(payload["salary_cap"], 186_900_000)
+        self.assertEqual(payload["salary_cap"], 186_928_269)
