@@ -27,6 +27,7 @@ class RequireLoginTests(TestCase):
             "/schedule/",
             "/leaders/",
             "/players/search/",
+            "/free-agents/",
             "/auctions/",
             "/transactions/",
             "/transactions/trades/",

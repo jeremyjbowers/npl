@@ -82,6 +82,7 @@ urlpatterns = [
     path("my/api-keys/", api_tokens, name="my_api_keys"),
     path("account/tokens/", api_tokens, name="api_tokens"),
     
+    path("free-agents/", views.free_agents_page, name="free_agents"),
     path("players/search/", views.search),
     path("players/<str:playerid>/cards/", game_views.player_cards, name="player_cards"),
     path("players/<str:playerid>/", views.player_detail),
