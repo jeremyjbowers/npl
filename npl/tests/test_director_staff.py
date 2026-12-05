@@ -4,7 +4,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import Client, TestCase
 
-from npl.directors import DIRECTOR_EMAILS, grant_director_staff
+from npl.directors import DIRECTOR_EMAILS, grant_director_staff, grant_site_admins
 
 User = get_user_model()
 
@@ -84,3 +84,73 @@ class DirectorStaffTests(TestCase):
         self.assertIn("baldrige@gmail.com", missing)
         self.assertNotIn("baldrige@gmail.com", updated)
         self.assertTrue(User.objects.get(email="wes.a.french@gmail.com").is_staff)
+
+
+class SiteAdminGrantTests(TestCase):
+    """Full site admin is is_staff and is_superuser on one login."""
+
+    def setUp(self):
+        self.client = Client()
+        self.jeremy = User.objects.create_user(
+            email="jeremyjbowers@gmail.com", password="secret"
+        )
+        self.jarrett = User.objects.create_user(
+            email="jarrett.seidler@gmail.com", password="secret"
+        )
+        self.owner = User.objects.create_user(email="owner@example.com", password="secret")
+
+    def test_jeremy_becomes_a_superuser_and_other_accounts_stay_put(self):
+        password = self.jeremy.password
+        grant_director_staff()
+        self.jeremy.refresh_from_db()
+        self.jarrett.refresh_from_db()
+        self.assertTrue(self.jeremy.is_staff)
+        self.assertFalse(self.jeremy.is_superuser)
+        self.assertTrue(self.jarrett.is_staff)
+        self.assertFalse(self.jarrett.is_superuser)
+
+        updated, missing = grant_site_admins()
+        self.assertEqual(missing, [])
+        self.assertEqual(updated, ["jeremyjbowers@gmail.com"])
+
+        self.jeremy.refresh_from_db()
+        self.jarrett.refresh_from_db()
+        self.owner.refresh_from_db()
+        self.assertTrue(self.jeremy.is_staff)
+        self.assertTrue(self.jeremy.is_superuser)
+        self.assertTrue(self.jeremy.is_active)
+        self.assertEqual(self.jeremy.password, password)
+        self.assertFalse(self.jarrett.is_superuser)
+        self.assertFalse(self.owner.is_staff)
+        self.assertFalse(self.owner.is_superuser)
+
+        self.client.force_login(self.jarrett)
+        blocked = self.client.get("/admin/users/user/")
+        self.assertEqual(blocked.status_code, 403)
+
+        self.client.force_login(self.jeremy)
+        opened = self.client.get("/admin/users/user/")
+        self.assertEqual(opened.status_code, 200)
+
+    def test_grant_matches_email_case_and_can_run_twice(self):
+        User.objects.filter(email="jeremyjbowers@gmail.com").update(
+            email="JeremyJBowers@gmail.com"
+        )
+        grant_site_admins()
+        grant_site_admins()
+        user = User.objects.get(email="JeremyJBowers@gmail.com")
+        self.assertTrue(user.is_staff)
+        self.assertTrue(user.is_superuser)
+        self.assertEqual(User.objects.filter(is_superuser=True).count(), 1)
+
+    def test_a_missing_login_is_reported_and_not_created(self):
+        self.jeremy.delete()
+        updated, missing = grant_site_admins()
+        self.assertEqual(updated, [])
+        self.assertEqual(missing, ["jeremyjbowers@gmail.com"])
+        self.assertFalse(User.objects.filter(email__iexact="jeremyjbowers@gmail.com").exists())
+        self.jarrett.refresh_from_db()
+        self.owner.refresh_from_db()
+        self.assertFalse(self.jarrett.is_superuser)
+        self.assertFalse(self.owner.is_superuser)
+
