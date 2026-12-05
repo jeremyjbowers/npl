@@ -12,7 +12,7 @@ def grant(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("npl", "0069_salary_cap"),
+        ("npl", "0070_exact_2027_salary_cap"),
     ]
 
     operations = [
