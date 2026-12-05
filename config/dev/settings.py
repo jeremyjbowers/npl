@@ -281,7 +281,7 @@ LEVELS = [
 ]
 
 ## LEAGUE STUFF
-LEAGUE_YEAR = 2026
+LEAGUE_YEAR = 2027
 LEAGUE_SEASON = "offseason"
 
 # The vendored engine in engine/ plays one game from a state and a seed.

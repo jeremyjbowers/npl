@@ -41,5 +41,5 @@ class SalaryCapTests(TestCase):
     def test_season_context_without_a_current_season_uses_the_league_year(self):
         self.assertIsNone(Season.current())
         payload = get_season_context()
-        self.assertEqual(payload["year"], 2026)
-        self.assertEqual(payload["salary_cap"], 182_462_308)
+        self.assertEqual(payload["year"], 2027)
+        self.assertEqual(payload["salary_cap"], 186_900_000)

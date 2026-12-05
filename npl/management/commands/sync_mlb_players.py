@@ -61,7 +61,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        season = options["season"] or getattr(settings, "LEAGUE_YEAR", 2026)
+        season = options["season"] or getattr(settings, "LEAGUE_YEAR", 2027)
         only_ids = [piece.strip() for piece in (options["mlb_ids"] or "").split(",") if piece.strip()]
         dry_run = options["dry_run"]
         if dry_run:

@@ -6,7 +6,7 @@ organization) and writes those columns on ``Player``. The NPL club, contract,
 and stat payload are not part of that write.
 
 ``load_mlb_rosters`` only walks the season lists, so a player already stored
-here who is not on a 2026 roster is never refreshed. ``sync_bios`` updates
+here who is not on the current league-year roster is never refreshed. ``sync_bios`` updates
 every stored MLBID and inserts anyone on this season's affiliated lists who
 is missing.
 """
