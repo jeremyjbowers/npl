@@ -30,6 +30,7 @@ from npl.models import (
     PlayerNomination,
     TeamSeason,
     Season,
+    SalaryCap,
     ClubLedgerEntry,
     League,
     Division,
@@ -472,6 +473,12 @@ class SeasonAdmin(admin.ModelAdmin):
             season.advance()
             advanced += 1
         self.message_user(request, f"Advanced {advanced} season{'s' if advanced != 1 else ''}.")
+
+
+@admin.register(SalaryCap)
+class SalaryCapAdmin(admin.ModelAdmin):
+    list_display = ["season", "amount"]
+    ordering = ["-season"]
 
 
 @admin.register(TeamSeason)

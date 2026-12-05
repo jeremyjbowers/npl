@@ -233,6 +233,7 @@ class McpReadApiTests(TestCase):
             phase=models.Season.REGULAR,
             salary_cap=220,
         )
+        models.SalaryCap.objects.update_or_create(season=2026, defaults={"amount": 220})
         models.DraftPick.objects.create(
             draft_type="open",
             year="2026",

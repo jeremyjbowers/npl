@@ -121,6 +121,48 @@ class Season(BaseModel):
             return cls.OFFSEASON
         return season.phase
 
+    def cap_amount(self):
+        """League salary cap for this season, in whole dollars."""
+        return SalaryCap.amount_for(self.year)
+
+
+class SalaryCap(BaseModel):
+    """The league salary cap for one season, in whole dollars.
+
+    The cap does not change during the season. Read it with
+    ``SalaryCap.amount_for(year)`` instead of writing the figure into a view.
+    ``Season.salary_cap`` is the copy loaded from the roster sheet.
+    """
+
+    season = models.IntegerField(
+        unique=True,
+        help_text="Season year. One cap covers that whole season.",
+    )
+    amount = models.IntegerField(help_text="Salary cap in whole dollars.")
+
+    class Meta:
+        ordering = ["-season"]
+        verbose_name = "salary cap"
+        verbose_name_plural = "salary caps"
+
+    def __unicode__(self):
+        return f"{self.season} salary cap"
+
+    @classmethod
+    def amount_for(cls, year):
+        """Salary cap for a season year, in whole dollars, or None.
+
+        ``year`` is the season year. A missing row means that season has
+        no stored cap. Views should call this instead of embedding a figure.
+        """
+        if year is None or year == "":
+            return None
+        try:
+            year = int(year)
+        except (TypeError, ValueError):
+            return None
+        return cls.objects.filter(season=year).values_list("amount", flat=True).first()
+
 
 class Owner(BaseModel):
     name = models.CharField(max_length=255, null=True, blank=True)
