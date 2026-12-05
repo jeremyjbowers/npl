@@ -142,6 +142,7 @@ COMMAND_HELP_ARGUMENTS = {
     "fix_dupes": ["--trial"],
     "generate_schedule": ["--season", "--seed", "--dry-run", "--opening-day"],
     "grant_director_staff": [],
+    "grant_site_admins": [],
     "import_ulmg": ["--dry-run", "--years"],
     "initial_load_contracts": [],
     "initial_load_fa": [],
