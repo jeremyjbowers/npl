@@ -22,7 +22,7 @@ import ujson as json
 from datetime import datetime, timedelta
 import pytz
 
-from npl import auctions, models, rosters, utils
+from npl import auctions, free_agents, models, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
 from npl.transactions.impact import lines_for_proposal, roster_roundup
@@ -579,6 +579,17 @@ def proposal_respond(request, proposal_id):
     return redirect('/transactions/list/')
 
 @login_required
+def free_agents_page(request):
+    """2027 free agents from the Free Agents tab of the league sheet."""
+    context = utils.build_context(request)
+    sheet = free_agents.load_free_agent_sheet()
+    free_agents.link_free_agent_sheet(sheet["sections"], context["all_teams"])
+    context["free_agent_year"] = sheet["year"]
+    context["sections"] = sheet["sections"]
+    context["sheet_error"] = sheet["error"]
+    return render(request, "free_agents.html", context)
+
+
 def search(request):
     def to_bool(b):
         if b.lower() in ["y", "yes", "t", "true", "on"]:
