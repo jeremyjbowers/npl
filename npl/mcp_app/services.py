@@ -99,13 +99,16 @@ def get_season_context(owner=None):
     team = team_for_owner(owner)
     year = season.year if season else getattr(settings, "LEAGUE_YEAR", None)
     phase = season.phase if season else models.Season.league_phase()
+    salary_cap = models.SalaryCap.amount_for(year)
+    if salary_cap is None and season is not None:
+        salary_cap = season.salary_cap
     return {
         "year": year,
         "phase": phase,
         "phase_label": dict(models.Season.PHASE_CHOICES).get(phase, phase),
         "league_min": season.league_min if season else None,
         "qo_salary": season.qo_salary if season else None,
-        "salary_cap": season.salary_cap if season else None,
+        "salary_cap": salary_cap,
         "opening_day": season.opening_day.isoformat() if season and season.opening_day else None,
         "end_of_season": season.end_of_season.isoformat() if season and season.end_of_season else None,
         "forty_man_cap": FORTY_LIMIT,
