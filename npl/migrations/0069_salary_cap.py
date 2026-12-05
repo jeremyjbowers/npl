@@ -3,10 +3,10 @@
 from django.db import migrations, models
 
 
-# Known caps only. 2027 is $186.9 million, stored as 186900000 dollars.
+# Known caps only. 2027 is $186,928,269.
 SALARY_CAPS = (
     (2026, 182_462_308),
-    (2027, 186_900_000),
+    (2027, 186_928_269),
 )
 
 
