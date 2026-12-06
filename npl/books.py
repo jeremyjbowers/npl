@@ -5,6 +5,7 @@ from decimal import Decimal, InvalidOperation
 from django.conf import settings
 
 from npl import models
+from npl.service_time import mark_five_plus
 from npl.sheetload import current_summary, league_minimum
 
 
@@ -45,6 +46,7 @@ def apply_player_row(player, row):
         service = _service_decimal(mls)
         if service is not None:
             player.service_time = service
+            mark_five_plus(player)
     elif mls.isdigit():
         player.mls_year = mls
     options = _blank(row.get("options"))

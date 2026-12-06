@@ -13,6 +13,7 @@ from django.conf import settings
 from django.utils import timezone
 
 from npl import models
+from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
     ARBITRATION,
     GUARANTEED,
@@ -434,6 +435,14 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
             if not player.roster_40man:
                 problems.append(
                     f"{player.name} is not on the 40-man. Outright waivers remove a player from the 40-man. NPL Rules 8.8.2.1."
+                )
+            elif has_five_plus_service(player):
+                mark_five_plus(player)
+                if player.pk and player.five_plus_service:
+                    player.save(update_fields=["five_plus_service", "last_modified"])
+                problems.append(
+                    f"{player.name} has five or more years of service and will not accept an outright assignment. "
+                    "Release him or send him through Triple-A. He elects free agency at the end of the year."
                 )
     if code == "foreign_place":
         for player in players:

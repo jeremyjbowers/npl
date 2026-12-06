@@ -416,6 +416,13 @@ class Player(BaseModel):
     has_been_npl40 = models.BooleanField(default=False)
     has_been_qo = models.BooleanField(default=False)
     has_been_outright = models.BooleanField(default=False)
+    five_plus_service = models.BooleanField(
+        default=False,
+        help_text=(
+            "Five or more years of service (5.000). He will not accept an outright "
+            "assignment. The flag stays set if he is released and repurchased."
+        ),
+    )
     roster_85man = models.BooleanField(default=False)
     roster_40man = models.BooleanField(default=False)
     roster_30man = models.BooleanField(default=False)
