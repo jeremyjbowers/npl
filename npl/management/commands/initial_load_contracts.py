@@ -14,7 +14,7 @@ class Command(BaseCommand):
         models.ClubLedgerEntry.objects.all().delete()
         models.Player.objects.update(offseason_fa=False)
 
-        for team in models.Team.objects.exclude(tab_id="").exclude(tab_id__isnull=True):
+        for team in models.Team.objects.filter(active=True).exclude(tab_id="").exclude(tab_id__isnull=True):
             grid = utils.get_sheet_grid(settings.ROSTER_SHEET_ID, f"{team.tab_id}!A:V")
             if not grid:
                 self.stdout.write(f"No sheet for {team}")

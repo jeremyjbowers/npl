@@ -203,6 +203,7 @@ def team_detail(request, short_name):
     context["team"] = get_object_or_404(
         models.Team.objects.select_related("league", "division").prefetch_related("owners"),
         short_name__iexact=short_name,
+        active=True,
     )
     team = context["team"]
     context["owners"] = list(team.owners.all())

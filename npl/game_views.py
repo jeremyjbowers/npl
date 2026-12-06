@@ -559,7 +559,11 @@ def _whole(value):
 
 
 def _team(short_name):
-    return get_object_or_404(models.Team.objects.select_related("league", "division"), short_name__iexact=short_name)
+    return get_object_or_404(
+        models.Team.objects.select_related("league", "division"),
+        short_name__iexact=short_name,
+        active=True,
+    )
 
 
 def _season(year):

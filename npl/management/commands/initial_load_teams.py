@@ -6,7 +6,7 @@ from django.conf import settings
 from npl import models, utils
 from npl.books import apply_key_sheet
 from npl.sheetload import parse_key_sheet
-from npl.transactions.clubs import franchise_number, tab_id_for
+from npl.transactions.clubs import current_team, franchise_number, retire_duplicate_franchises, tab_id_for
 
 
 class Command(BaseCommand):
@@ -84,12 +84,18 @@ class Command(BaseCommand):
         for row in self.key.get("teams") or []:
             full_name = row["full_name"]
             short_name = full_name.split()[-1].strip()
-            team_obj = models.Team.objects.filter(full_name=full_name).first()
+            number = franchise_number(full_name)
+            # A former name on the Key tab is the same franchise. Write its
+            # numbers onto the current club instead of opening a second team.
+            team_obj = current_team(number) if number else None
+            renaming = team_obj is None
+            if team_obj is None:
+                team_obj = models.Team.objects.filter(full_name=full_name).first()
             if team_obj is None:
                 team_obj = models.Team.objects.filter(short_name=short_name).first()
             if team_obj is None:
                 team_obj = models.Team(full_name=full_name, short_name=short_name)
-            else:
+            elif renaming:
                 team_obj.full_name = full_name
                 team_obj.short_name = short_name
             for field in ("cap_space", "cash", "ifa"):
@@ -114,6 +120,7 @@ class Command(BaseCommand):
                 if row.get(source) is not None:
                     setattr(team_season, field, row[source])
             team_season.save()
+        retire_duplicate_franchises()
 
     def assign_teams(self, *args, **options):
         all_rows = utils.get_sheet(settings.ROSTER_SHEET_ID, f'Key!A:H', value_cutoff=None) or []
@@ -140,7 +147,10 @@ class Command(BaseCommand):
             try:
                 league_obj = models.League.objects.get(name=league)
                 division_obj = models.Division.objects.get(name=division)
-                team_obj = models.Team.objects.get(full_name=team)
+                number = franchise_number(team)
+                team_obj = current_team(number) if number else None
+                if team_obj is None:
+                    team_obj = models.Team.objects.get(full_name=team)
             except models.League.DoesNotExist:
                 self.stderr.write(f"No league named {league} for {team}.")
                 continue
