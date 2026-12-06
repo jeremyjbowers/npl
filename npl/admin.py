@@ -590,7 +590,9 @@ class TransactionProposalAdmin(admin.ModelAdmin):
         if posted:
             self.message_user(
                 request,
-                f"Posted {posted} proposal{'s' if posted != 1 else ''} to the transaction log. Roster moves are still yours to apply.",
+                f"Posted {posted} proposal{'s' if posted != 1 else ''} to the transaction log. "
+                "An approved purchase puts the player on the roster and takes his salary off the cap. "
+                "Other roster moves are still yours to apply.",
             )
         for line in skipped:
             self.message_user(request, line, level=messages.WARNING)

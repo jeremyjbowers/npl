@@ -572,7 +572,10 @@ def _file_kind(ctx, code):
     sentence = f"Opened as {opened}. Posted to the ledger as \"{kind['label']}\"."
     if spec.get("trade"):
         sentence += " The other club agreed before it posted."
-    sentence += " No roster row was changed."
+    if code == "purchase_contract":
+        sentence += " He is on the 40-man."
+    else:
+        sentence += " No roster row was changed."
     extra = _side_effect_sentence(code)
     if extra:
         sentence += " " + extra
@@ -608,6 +611,9 @@ def _side_effects(proposal, player, code):
         _expect(waiver.waiver_type == WAIVER_TYPES[code], "The waiver type was wrong.")
         _expect(waiver.status == models.Waiver.OPEN, "The waiver was not opened.")
         _expect(waiver.player_id == player.mlb_id, "The waiver is for a different player.")
+    elif code == "purchase_contract":
+        _expect(player.roster_40man, "The purchase did not put him on the 40-man.")
+        _expect(not player.roster_tripleA, "The purchase left him in Triple-A.")
 
 
 def _side_effect_sentence(code):
