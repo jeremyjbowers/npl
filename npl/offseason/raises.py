@@ -8,7 +8,8 @@ He is raised only to the new minimum when his current salary is below it.
 
 Super Two is the 78th percentile of MLS figures that are at least 2 and
 under 3. Arbitration salaries are the neural net in ``scripts/lukas/npl_arb.py``.
-That net is not run here. It needs PyTorch, and he did not send a saved model.
+That net is trained once a year by ``scripts/lukas/generate_salaries.py``.
+The site reads the CSV it writes and does not import PyTorch.
 """
 
 import math

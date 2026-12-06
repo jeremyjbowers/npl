@@ -1,0 +1,976 @@
+mlb_id,name,team,position,service,roster_status,salary_2026,sheet_2027,projected_2027,salary_class,source
+666018,"Aranda, Jonathan",Bears #9,1B,2.087,ACTIVE ROSTER,849200,976580,976580,pre_arb_2,pre_arb
+665871,"Assad, Javier",Bears #9,RHP,3.107,ACTIVE ROSTER,2900000,3000000,3786319,arbitration,arbitration
+681460,"Baldwin, Brooks",Bears #9,2B,1.126,END OF SEASON INJURED LIST,793800,873180,873180,pre_arb_1,pre_arb
+666181,"Benson, Will",Bears #9,OF,3.154,ASSIGNED OUTRIGHT,3680371,4794761,4795243,arbitration,arbitration
+686701,"Bergert, Ryan",Bears #9,RHP,0.126,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+680732,"Burke, Sean",Bears #9,RHP,1.007,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+671732,"Butler, Lawrence",Bears #9,OF,2.090,ACTIVE ROSTER,910800,1047420,1047420,pre_arb_2,pre_arb
+665795,"Cabrera, Edward",Bears #9,RHP,4.085,ACTIVE ROSTER,2250514,4305974,3916475,arbitration,arbitration
+665828,"Cabrera, Oswaldo",Bears #9,UT,2.021,ON OPTION,910800,1047420,1047420,pre_arb_2,pre_arb
+682997,"Callihan, Tyler",Bears #9,IF,0.049,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+621242,"Diaz, Edwin",Bears #9,RHP,10.092,ACTIVE ROSTER,14250000,16500000,16500000,guaranteed,signed
+690928,"Dobbins, Hunter",Bears #9,RHP,1.086,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+686668,"Doyle, Brenton",Bears #9,OF,3.000,ACTIVE ROSTER,910800,1536923,1668667,arbitration,arbitration
+668674,"Erceg, Lucas",Bears #9,RHP,3.119,ACTIVE ROSTER,930350,2070890,1947257,arbitration,arbitration
+671289,"Freeman, Tyler",Bears #9,OF,3.058,ACTIVE ROSTER,930350,1652724,1589879,arbitration,arbitration
+669022,"Gore, MacKenzie",Bears #9,LHP,4.090,ACTIVE ROSTER,4880000,7320000,7320000,guaranteed,signed
+663623,"Irvin, Jake",Bears #9,RHP,3.147,ACTIVE ROSTER,1304811,2038954,1865459,arbitration,arbitration
+643376,"Jansen, Danny",Bears #9,C,7.165,56-DAY INJURED LIST,7250000,9500000,9500000,guaranteed,signed
+80537,"Jarvis, Jim",Bears #9,SS,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+696270,"Johnson, Ryan",Bears #9,RHP,1.023,ACTIVE ROSTER,998585,1098444,1098444,pre_arb_1,pre_arb
+668873,"Kilian, Caleb",Bears #9,RHP,0.160,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+694671,"Langford, Wyatt",Bears #9,OF,1.154,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+665561,"Marchan, Rafael",Bears #9,C,2.037,ACTIVE ROSTER,1161600,1335840,1335840,pre_arb_2,pre_arb
+680574,"McLain, Matt",Bears #9,2B,1.140,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+678554,"Mead, Curtis",Bears #9,2B,1.075,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+621345,"Minter, A.J.",Bears #9,LHP,6.170,ACTIVE ROSTER,5300000,6625000,6625000,guaranteed,signed
+656756,"Montgomery, Jordan",Bears #9,LHP,9.062,ACTIVE ROSTER,22000000,22000000,22000000,guaranteed,signed
+662253,"Munoz, Andres",Bears #9,RHP,7.068,ACTIVE ROSTER,9500000,13500000,13500000,guaranteed,signed
+678877,"Noel, Jhonkensy",Bears #9,OF,0.124,ASSIGNED OUTRIGHT,777000,780000,780000,pre_arb_0,pre_arb
+663457,"Nootbaar, Lars",Bears #9,OF,4.145,ACTIVE ROSTER,3508598,3790629,3915168,arbitration,arbitration
+672724,"Peraza, Oswald",Bears #9,3B,2.117,ACTIVE ROSTER,849200,976580,912025,arbitration,arbitration
+672695,"Perdomo, Geraldo",Bears #9,SS,4.000,ACTIVE ROSTER,5524432,10583757,10178696,arbitration,arbitration
+671976,"Peters, Tristan",Bears #9,OF,1.000,ACTIVE ROSTER,1201001,1321101,1321101,pre_arb_1,pre_arb
+694297,"Pfaadt, Brandon",Bears #9,RHP,3.023,ACTIVE ROSTER,930350,2653725,2671976,arbitration,arbitration
+663969,"Phillips, Tyler",Bears #9,RHP,2.049,ACTIVE ROSTER,1185800,1363670,1363670,pre_arb_2,pre_arb
+700652,"Piper, Kenny",Bears #9,OF,0.027,ACTIVE ROSTER,1513001,1588651,1588651,pre_arb_0,pre_arb
+655889,"Rodriguez, Manuel",Bears #9,RHP,2.035,ACTIVE ROSTER,1213985,1396083,1396083,pre_arb_2,pre_arb
+684320,"Rodriguez, Yariel",Bears #9,RHP,2.000,ASSIGNED OUTRIGHT,8100000,7300000,7300000,guaranteed,signed
+691011,"Romo, Drew",Bears #9,C,1.042,ACTIVE ROSTER,800002,880002,880002,pre_arb_1,pre_arb
+685314,"Saalfrank, Andrew",Bears #9,LHP,0.091,ASSIGNED OUTRIGHT,2500000,3000000,2500000,pre_arb_0,pre_arb
+700363,"Smith-Shawver, A.J.",Bears #9,RHP,1.149,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+691016,"Soderstrom, Tyler",Bears #9,1B,2.098,END OF SEASON INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+701398,"Stewart, Sal",Bears #9,3B,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+624133,"Suarez, Ranger",Bears #9,LHP,5.140,ACTIVE ROSTER,6500169,11685101,10897591,arbitration,arbitration
+663158,"Suarez, Robert",Bears #9,RHP,2.000,ACTIVE ROSTER,4600000,7200000,7200000,guaranteed,signed
+669911,"Toglia, Michael",Bears #9,1B,1.124,ASSIGNED OUTRIGHT,831600,831600,831600,pre_arb_1,pre_arb
+676059,"Westburg, Jordan",Bears #9,2B,3.077,56-DAY INJURED LIST,930350,1857885,1950985,arbitration,arbitration
+802139,"Wetherholt, JJ",Bears #9,SS,1.000,ACTIVE ROSTER,760000,798000,836000,pre_arb_1,pre_arb
+675961,"Williams, Alika",Bears #9,SS,0.069,ACTIVE ROSTER,760001,798001,798001,pre_arb_0,pre_arb
+701350,"Anthony, Roman",Bosses #23,OF,1.084,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+696147,"Bachman, Sam",Bosses #23,RHP,0.146,56-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+678545,"Basabe, Osleivis",Bosses #23,SS,0.125,ACTIVE ROSTER,1800008,1890008,1890008,pre_arb_0,pre_arb
+656234,"Bird, Jake",Bosses #23,RHP,1.108,ASSIGNED OUTRIGHT,814001,814001,814001,pre_arb_1,pre_arb
+680742,"Bowlan, Jonathan",Bosses #23,RHP,1.000,ACTIVE ROSTER,1934600,2128060,2128060,pre_arb_1,pre_arb
+695505,"Burns, Chase",Bosses #23,RHP,0.167,ACTIVE ROSTER,760000,836000,798000,pre_arb_0,pre_arb
+676609,"Caballero, Jose",Bosses #23,SS,3.099,ACTIVE ROSTER,3696000,5474733,5495220,arbitration,arbitration
+691406,"Caminero, Junior",Bosses #23,3B,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+692225,"Campbell, Kristian",Bosses #23,2B,0.089,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+686527,"Canzone, Dominic",Bosses #23,OF,1.119,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+686611,"Crews, Dylan",Bosses #23,OF,1.125,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+506433,"Darvish, Yu",Bosses #23,RHP,14.000,RESTRICTED LIST,10185300,9166800,9166800,guaranteed,signed
+800543,"De Paula, Josue",Bosses #23,OF,0.013,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+702021,"Dion, Will",Bosses #23,LHP,0.055,ACTIVE ROSTER,850001,892501,892501,pre_arb_0,pre_arb
+622554,"Dominguez, Seranthony",Bosses #23,RHP,7.152,ACTIVE ROSTER,2042800,1838500,1838500,guaranteed,signed
+641541,"Duplantier, Jon",Bosses #23,RHP,0.063,FOREIGN,760000,798000,798000,pre_arb_0,pre_arb
+805811,"Eldridge, Bryce",Bosses #23,1B,0.139,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+682608,"Gray, Peyton",Bosses #23,RHP,0.083,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+687093,"Grissom, Vaughn",Bosses #23,2B,2.105,ACTIVE ROSTER,889900,1023385,1023385,pre_arb_2,pre_arb
+675627,"Grove, Michael",Bosses #23,RHP,3.095,ASSIGNED OUTRIGHT,760000,1391103,1346893,arbitration,arbitration
+656546,"Hoffman, Jeff",Bosses #23,RHP,8.059,ACTIVE ROSTER,3772400,3395200,3395200,guaranteed,signed
+663947,"Holton, Tyler",Bosses #23,LHP,3.063,ACTIVE ROSTER,1328250,2026924,1888067,arbitration,arbitration
+805805,"Jenkins, Walker",Bosses #23,OF,0.027,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+695549,"Jobe, Jackson",Bosses #23,RHP,1.167,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+683003,"Jones, Jared",Bosses #23,RHP,2.167,ACTIVE ROSTER,910800,1507804,1494038,arbitration,arbitration
+682988,"Locklear, Tyler",Bosses #23,1B,1.045,ON OPTION,793800,873180,873180,pre_arb_1,pre_arb
+640455,"Manaea, Sean",Bosses #23,LHP,10.104,ACTIVE ROSTER,18000000,22860000,22860000,guaranteed,signed
+690997,"McLean, Nolan",Bosses #23,RHP,0.167,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+675848,"Mejia, Juan",Bosses #23,RHP,1.038,ASSIGNED OUTRIGHT,1365001,1365001,1365001,pre_arb_1,pre_arb
+695020,"Murray, Tanner",Bosses #23,SS,0.167,56-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+668964,"Myers, Tobias",Bosses #23,RHP,2.018,ASSIGNED OUTRIGHT,4974600,4974600,4974600,pre_arb_2,pre_arb
+673380,"Nunez, Dedniel",Bosses #23,RHP,2.031,ACTIVE ROSTER,760000,874000,874000,pre_arb_2,pre_arb
+663978,"Paddack, Chris",Bosses #23,RHP,6.124,FOREIGN,961300,1201600,1201600,guaranteed,signed
+664074,"Ponce, Cody",Bosses #23,RHP,2.000,END OF SEASON INJURED LIST,814000,936100,936100,pre_arb_2,pre_arb
+700250,"Rice, Ben",Bosses #23,1B,2.098,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+702275,"Ritchie, JR",Bosses #23,RHP,0.021,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+691181,"Rodriguez, Emmanuel",Bosses #23,OF,0.000,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+669020,"Rolison, Ryan",Bosses #23,LHP,0.055,ACTIVE ROSTER,851001,893551,893551,pre_arb_0,pre_arb
+687221,"Rushing, Dalton",Bosses #23,C,1.014,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+678011,"Seigler, Anthony",Bosses #23,2B,0.105,ASSIGNED OUTRIGHT,2105006,2105006,2105006,pre_arb_0,pre_arb
+669699,"Shewmake, Braden",Bosses #23,SS,1.049,ASSIGNED OUTRIGHT,1100001,1100001,1100001,pre_arb_1,pre_arb
+642350,"Siri, Jose",Bosses #23,OF,3.102,ACTIVE ROSTER,790001,1271413,1261464,arbitration,arbitration
+666277,"Soriano, George",Bosses #23,RHP,0.116,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_0,pre_arb
+689672,"Thorpe, Drew",Bosses #23,RHP,2.112,56-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+620443,"Torrens, Luis",Bosses #23,C,6.009,ACTIVE ROSTER,3039451,,,,free_agent
+545121,"Vargas, Ildemaro",Bosses #23,IF,4.146,ACTIVE ROSTER,760000,1555380,1376670,arbitration,arbitration
+700246,"Williams, Carson",Bosses #23,SS,0.014,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+650556,"Abreu, Bryan",Bulldog #18,RHP,5.151,ACTIVE ROSTER,3828509,6678399,6142924,arbitration,arbitration
+672356,"Arias, Gabriel",Bulldog #18,IF,4.006,ACTIVE ROSTER,1733691,2345384,2654181,arbitration,arbitration
+669854,"Blanco, Ronel",Bulldog #18,RHP,3.167,ACTIVE ROSTER,1646117,2492995,2614155,arbitration,arbitration
+656305,"Chapman, Matt",Bulldog #18,3B,9.110,END OF SEASON INJURED LIST,27756250,27756250,27756250,guaranteed,signed
+641487,"Crawford, J.P.",Bulldog #18,SS,7.157,ACTIVE ROSTER,8780000,14048000,14048000,guaranteed,signed
+650490,"Diaz, Yandy",Bulldog #18,1B,8.092,ACTIVE ROSTER,20775400,18697900,18697900,guaranteed,signed
+687952,"Encarnacion-Strand, Christian",Bulldog #18,1B,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+671382,"Foster, Cameron",Bulldog #18,RHP,0.021,ON OPTION,775154,813912,813912,pre_arb_0,pre_arb
+657424,"Gage, Matt",Bulldog #18,LHP,1.000,56-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+669372,"Ginn, J.T.",Bulldog #18,RHP,1.105,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+687957,"Harris, Dustin",Bulldog #18,OF,0.048,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+641680,"Heim, Jonah",Bulldog #18,C,5.118,ACTIVE ROSTER,760001,1249997,1276966,arbitration,arbitration
+687863,"Hodge, Porter",Bulldog #18,RHP,2.085,END OF SEASON INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+605280,"Holmes, Clay",Bulldog #18,RHP,5.091,ACTIVE ROSTER,6210000,8280000,8280000,guaranteed,signed
+687859,"Johnston, Troy",Bulldog #18,1B,1.028,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+663330,"Jones, Jahmai",Bulldog #18,OF,2.088,ACTIVE ROSTER,1265001,1454751,1454751,pre_arb_2,pre_arb
+805249,"Kemp, Otto",Bulldog #18,3B,0.126,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+695076,"Lowder, Rhett",Bulldog #18,RHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+680744,"Madden, Ty",Bulldog #18,RHP,1.000,ACTIVE ROSTER,760000,798000,836000,pre_arb_1,pre_arb
+573009,"Mantiply, Joe",Bulldog #18,LHP,3.123,ACTIVE ROSTER,760000,1422309,1256813,arbitration,arbitration
+685133,"Meckler, Wade",Bulldog #18,OF,0.132,ACTIVE ROSTER,924949,971196,971196,pre_arb_0,pre_arb
+676974,"Meyer, Max",Bulldog #18,RHP,2.084,7-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+695243,"Miller, Mason",Bulldog #18,RHP,3.021,ACTIVE ROSTER,930350,2794050,2675100,arbitration,arbitration
+696030,"Osuna, Alejandro",Bulldog #18,OF,1.016,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+691725,"Painter, Andrew",Bulldog #18,RHP,0.069,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+677565,"Robinson, Kristian",Bulldog #18,OF,0.000,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+624585,"Soler, Jorge",Bulldog #18,OF,11.017,ON OPTION,5767608,7209500,7209500,guaranteed,signed
+656986,"Sousa, Bennett",Bulldog #18,LHP,1.126,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+543807,"Springer, George",Bulldog #18,OF,12.053,ACTIVE ROSTER,21954152,19758700,19758700,guaranteed,signed
+681082,"Stott, Bryson",Bulldog #18,2B,4.099,ACTIVE ROSTER,3092297,4396967,4631977,arbitration,arbitration
+676369,"Velazquez, Nelson",Bulldog #18,OF,1.090,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+683011,"Volpe, Anthony",Bulldog #18,SS,3.065,ACTIVE ROSTER,930350,1558371,1603079,arbitration,arbitration
+657277,"Webb, Logan",Bulldog #18,RHP,6.118,7-DAY INJURED LIST,23680000,28350000,28350000,guaranteed,signed
+702056,"Yesavage, Trey",Bulldog #18,RHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+807799,"Yoshida, Masataka",Bulldog #18,OF,4.000,ACTIVE ROSTER,18568080,16711271,18719074,arbitration,arbitration
+668227,"Arozarena, Randy",Calling #17,OF,6.106,ACTIVE ROSTER,11840000,14800000,14800000,guaranteed,signed
+650333,"Arraez, Luis",Calling #17,2B,5.067,ACTIVE ROSTER,3416638,3398532,3873433,arbitration,arbitration
+672275,"Bailey, Patrick",Calling #17,C,3.029,ACTIVE ROSTER,930350,2630000,2975706,arbitration,arbitration
+701807,"Benge, Carson",Calling #17,OF,1.000,ACTIVE ROSTER,760000,798000,836000,pre_arb_1,pre_arb
+643217,"Benintendi, Andrew",Calling #17,OF,10.000,ACTIVE ROSTER,15349600,15349600,15349600,guaranteed,signed
+686613,"Brown, Hunter",Calling #17,RHP,3.147,ACTIVE ROSTER,4135290,8700531,8008212,arbitration,arbitration
+665019,"Clemens, Kody",Calling #17,1B,2.167,ACTIVE ROSTER,849200,1853776,1735539,arbitration,arbitration
+680776,"Duran, Jarren",Calling #17,OF,4.037,ACTIVE ROSTER,3809540,6325505,6610304,arbitration,arbitration
+661395,"Duran, Jhoan",Calling #17,RHP,4.165,ACTIVE ROSTER,4310006,7088896,6643302,arbitration,arbitration
+663372,"Feltner, Ryan",Calling #17,RHP,1.131,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+677551,"Franco, Wander",Calling #17,SS,2.105,RESTRICTED LIST,925750,1064613,1064613,pre_arb_2,pre_arb
+672580,"Garcia, Maikel",Calling #17,3B,3.140,7-DAY INJURED LIST,4536239,8864753,8237017,arbitration,arbitration
+688107,"Gasser, Robert",Calling #17,LHP,2.086,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+687551,"Gilbert, Drew",Calling #17,OF,0.091,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+808970,"Go, Woo-Suk",Calling #17,RHP,0.007,ASSIGNED OUTRIGHT,2987400,2987400,2987400,pre_arb_0,pre_arb
+669357,"Gorman, Nolan",Calling #17,2B,4.141,ON OPTION,1826716,1860351,2136205,arbitration,arbitration
+695391,"Harris, Brett",Calling #17,3B,0.140,ON OPTION,793800,833490,833490,pre_arb_0,pre_arb
+684007,"Imanaga, Shota",Calling #17,LHP,3.000,ACTIVE ROSTER,15077100,15220300,13622551,arbitration,arbitration
+686754,"Jensen, Ryan",Calling #17,RHP,0.000,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+675659,"Jones, Greg",Calling #17,SS,0.007,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+690829,"Joyce, Ben",Calling #17,RHP,2.070,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+691720,"Karros, Kyle",Calling #17,3B,1.028,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+669461,"Liberatore, Matthew",Calling #17,LHP,3.000,ACTIVE ROSTER,910800,2273503,2175497,arbitration,arbitration
+679885,"Martinez, Justin",Calling #17,RHP,2.147,ACTIVE ROSTER,831600,1353368,1396291,arbitration,arbitration
+682619,"Martinez, Orelvis",Calling #17,SS,0.007,ON OPTION,793800,833490,833490,pre_arb_0,pre_arb
+666160,"Moniak, Mickey",Calling #17,OF,3.158,ACTIVE ROSTER,1374680,1678036,1890569,arbitration,arbitration
+665966,"Narvaez, Carlos",Calling #17,C,1.094,ON OPTION,787500,866250,866250,pre_arb_1,pre_arb
+687401,"Ortiz, Joey",Calling #17,SS,3.000,ACTIVE ROSTER,910800,1816044,1829981,arbitration,arbitration
+670912,"Oviedo, Johan",Calling #17,RHP,5.051,7-DAY INJURED LIST,1433237,2460356,2662430,arbitration,arbitration
+665161,"Pena, Jeremy",Calling #17,SS,4.162,ACTIVE ROSTER,7257396,12277540,12148595,arbitration,arbitration
+682868,"Ramos, Bryan",Calling #17,3B,0.026,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+673357,"Robert, Luis",Calling #17,OF,5.130,ACTIVE ROSTER,9240000,12320000,12320000,guaranteed,signed
+677587,"Rocchio, Brayan",Calling #17,SS,2.091,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+689818,"Sandlin, David",Calling #17,RHP,0.118,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+693645,"Schlittler, Cam",Calling #17,RHP,1.084,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+657376,"Schmidt, Clarke",Calling #17,RHP,5.039,7-DAY INJURED LIST,4680000,6240000,6240000,guaranteed,signed
+670167,"Schreiber, John",Calling #17,RHP,4.069,ACTIVE ROSTER,1491518,2446677,2423207,arbitration,arbitration
+675911,"Strider, Spencer",Calling #17,RHP,5.000,56-DAY INJURED LIST,14760000,19680000,19680000,guaranteed,signed
+700712,"Urena, Walbert",Calling #17,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+665839,"Valdez, Enmanuel",Calling #17,2B,1.137,ON OPTION,849200,934120,934120,pre_arb_1,pre_arb
+677952,"Ashcraft, Braxton",Cheddar #1,RHP,1.028,7-DAY INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+669358,"Baz, Shane",Cheddar #1,RHP,4.085,ACTIVE ROSTER,2474616,6912000,6912000,guaranteed,signed
+660825,"Bazardo, Eduard",Cheddar #1,RHP,1.161,ACTIVE ROSTER,847644,932408,932408,pre_arb_1,pre_arb
+650644,"Civale, Aaron",Cheddar #1,RHP,6.085,ACTIVE ROSTER,1201580,1502000,1502000,guaranteed,signed
+677649,"Duran, Ezequiel",Cheddar #1,UT,3.077,ACTIVE ROSTER,930350,1578505,1387455,arbitration,arbitration
+664744,"Espada, Jose",Cheddar #1,RHP,0.000,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+676534,"Faucher, Calvin",Cheddar #1,RHP,3.146,ACTIVE ROSTER,1381850,1906555,1957201,arbitration,arbitration
+679822,"Foscue, Justin",Cheddar #1,2B,0.034,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+666969,"Garcia, Adolis",Cheddar #1,OF,5.023,END OF SEASON INJURED LIST,8615763,10574436,10875503,arbitration,arbitration
+671277,"Garcia, Luis V.",Cheddar #1,2B,4.127,ACTIVE ROSTER,5440000,8160000,8160000,guaranteed,signed
+664062,"Gonsolin, Tony",Cheddar #1,RHP,5.070,NON-ROSTER,760000,1834966,1935613,arbitration,arbitration
+694203,"Guzman, Denzer",Cheddar #1,SS,0.000,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+678226,"Hernandez, Daysbel",Cheddar #1,RHP,1.028,ON OPTION,814000,895400,895400,pre_arb_1,pre_arb
+571771,"Hernandez, Enrique",Cheddar #1,UT,12.029,ACTIVE ROSTER,961500,1201900,1201900,guaranteed,signed
+687792,"Herz, D.J.",Cheddar #1,LHP,1.000,7-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+690990,"Horton, Cade",Cheddar #1,RHP,1.098,56-DAY INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+695611,"Jump, Gage",Cheddar #1,LHP,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+673962,"Jung, Josh",Cheddar #1,3B,3.166,ACTIVE ROSTER,2095649,2675372,3014176,arbitration,arbitration
+687330,"Kelly, Kevin",Cheddar #1,RHP,3.085,ACTIVE ROSTER,930350,1564676,1566176,arbitration,arbitration
+689147,"Kerkering, Orion",Cheddar #1,RHP,3.000,ACTIVE ROSTER,7102200,9116868,7952793,arbitration,arbitration
+641154,"Lopez, Pablo",Cheddar #1,RHP,7.138,END OF SEASON INJURED LIST,16200000,16200000,16200000,guaranteed,signed
+643446,"McNeil, Jeff",Cheddar #1,UT,8.061,ACTIVE ROSTER,11200000,13440000,13440000,guaranteed,signed
+665622,"Medina, Luis",Cheddar #1,RHP,0.160,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+571970,"Muncy, Max",Cheddar #1,3B,9.081,ACTIVE ROSTER,15000000,18750000,18750000,guaranteed,signed
+669684,"Murphy, Chris",Cheddar #1,LHP,2.002,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+647304,"Naylor, Josh",Cheddar #1,1B,5.063,ACTIVE ROSTER,9120000,12160000,12160000,guaranteed,signed
+681351,"O'Hoppe, Logan",Cheddar #1,C,2.115,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+650907,"Pinto, Rene",Cheddar #1,C,1.001,NON-ROSTER,809000,809000,809000,pre_arb_1,pre_arb
+656876,"Rasmussen, Drew",Cheddar #1,RHP,5.165,ACTIVE ROSTER,4181730,7329834,6747115,arbitration,arbitration
+680570,"Rodriguez, Grayson",Cheddar #1,RHP,3.087,ON OPTION,930350,2149203,1791166,arbitration,arbitration
+642701,"Santana, Dennis",Cheddar #1,RHP,4.081,ACTIVE ROSTER,2251477,3850858,3598624,arbitration,arbitration
+608369,"Seager, Corey",Cheddar #1,SS,11.017,ACTIVE ROSTER,19643200,25929000,25929000,guaranteed,signed
+592779,"Stewart, Brock",Cheddar #1,RHP,5.121,ACTIVE ROSTER,2021447,3572755,3200213,arbitration,arbitration
+676702,"Stratton, Hunter",Cheddar #1,RHP,0.084,NON-ROSTER,776080,780000,780000,pre_arb_0,pre_arb
+673548,"Suzuki, Seiya",Cheddar #1,OF,5.000,ACTIVE ROSTER,17843400,21674620,19825134,arbitration,arbitration
+676254,"Walker, Ryan",Cheddar #1,RHP,2.141,ON OPTION,1328250,2143867,1991778,arbitration,arbitration
+671221,"Waters, Drew",Cheddar #1,OF,0.144,NON-ROSTER,772000,780000,780000,pre_arb_0,pre_arb
+669224,"Wells, Austin",Cheddar #1,C,2.147,ACTIVE ROSTER,831600,2905340,2455220,arbitration,arbitration
+676477,"Whitlock, Garrett",Cheddar #1,RHP,4.134,ACTIVE ROSTER,2560011,4884845,4453211,arbitration,arbitration
+702284,"Young, Cole",Cheddar #1,SS,0.147,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+696285,"Young, Jacob",Cheddar #1,OF,2.147,ACTIVE ROSTER,1762200,2496996,2416588,arbitration,arbitration
+690953,"Abel, Mick",DockHounds #5,RHP,1.000,56-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+682668,"Acuna, Luisangel",DockHounds #5,IF,2.000,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+695239,"Ahlstrom, Robby",DockHounds #5,LHP,0.111,ACTIVE ROSTER,760001,798001,798001,pre_arb_0,pre_arb
+669397,"Allen, Nick",DockHounds #5,SS,3.165,ACTIVE ROSTER,760000,1780286,889242,arbitration,arbitration
+687562,"Bennett, Jake",DockHounds #5,LHP,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+672012,"Black, Tyler",DockHounds #5,1B,0.021,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+656271,"Burke, Brock",DockHounds #5,LHP,5.116,ACTIVE ROSTER,1447566,2739361,2518601,arbitration,arbitration
+696149,"Chandler, Bubba",DockHounds #5,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+813841,"Cox, Jonah",DockHounds #5,OF,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+702222,"Crawford, Justin",DockHounds #5,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+680728,"Del Castillo, Adrian",DockHounds #5,DH,1.072,ACTIVE ROSTER,3032400,3335640,3335640,pre_arb_1,pre_arb
+700270,"Diaz, Yilber",DockHounds #5,RHP,0.041,ACTIVE ROSTER,793800,833490,833490,pre_arb_0,pre_arb
+682982,"Espino, Daniel",DockHounds #5,RHP,1.041,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+681892,"Funderburk, Kody",DockHounds #5,LHP,1.146,ACTIVE ROSTER,1152000,1267200,1267200,pre_arb_1,pre_arb
+693311,"Hence, Tink",DockHounds #5,RHP,0.000,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+687312,"Hughes, Gabriel",DockHounds #5,RHP,0.083,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+691458,"Jordan, Blaze",DockHounds #5,1B,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+808975,"Kim, Hyeseong",DockHounds #5,2B,1.105,ON OPTION,6270700,5643600,5643600,guaranteed,signed
+641755,"Kinley, Tyler",DockHounds #5,RHP,5.024,ACTIVE ROSTER,1381819,3049404,2707199,arbitration,arbitration
+683766,"Koss, Christian",DockHounds #5,IF,1.035,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+673929,"Leasure, Jordan",DockHounds #5,RHP,1.139,END OF SEASON INJURED LIST,814000,895400,895400,pre_arb_1,pre_arb
+641793,"Littell, Zack",DockHounds #5,RHP,4.038,ON OPTION,2228838,3842847,3738964,arbitration,arbitration
+682657,"Martinez, Angel",DockHounds #5,OF,1.007,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+641857,"McMahon, Ryan",DockHounds #5,3B,7.165,ACTIVE ROSTER,7830293,12528500,12528500,guaranteed,signed
+655316,"Monasterio, Andruw",DockHounds #5,SS,2.126,ACTIVE ROSTER,814000,1813671,1292568,arbitration,arbitration
+695034,"Morris, Kade",DockHounds #5,RHP,0.069,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+641927,"Ober, Bailey",DockHounds #5,RHP,4.078,ACTIVE ROSTER,4107579,5614714,5905667,arbitration,arbitration
+686780,"Pages, Pedro",DockHounds #5,C,2.105,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+688363,"Pauley, Graham",DockHounds #5,3B,2.070,ACTIVE ROSTER,871200,1001880,1001880,pre_arb_2,pre_arb
+672761,"Perez, Wenceel",DockHounds #5,OF,2.063,56-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+663368,"Perkins, Blake",DockHounds #5,OF,2.052,ON OPTION,1658182,1906909,1906909,pre_arb_2,pre_arb
+676571,"Poulin, PJ",DockHounds #5,LHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+691008,"Rajcic, Max",DockHounds #5,RHP,0.090,END OF SEASON INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+650859,"Rengifo, Luis",DockHounds #5,3B,6.142,ACTIVE ROSTER,11340000,14175000,14175000,guaranteed,signed
+660844,"Rivas, Leonardo",DockHounds #5,2B,1.010,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+543760,"Semien, Marcus",DockHounds #5,2B,12.085,ACTIVE ROSTER,44231300,50777500,50777500,guaranteed,signed
+657757,"Sheets, Gavin",DockHounds #5,1B,5.080,ACTIVE ROSTER,1350000,2339114,1394028,arbitration,arbitration
+702281,"Snelling, Robby",DockHounds #5,LHP,0.139,END OF SEASON INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+691740,"Susac, Daniel",DockHounds #5,C,0.055,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+700242,"Sweeney, Trey",DockHounds #5,SS,2.000,END OF SEASON INJURED LIST,814000,895400,936100,pre_arb_2,pre_arb
+686475,"Tolbert, Tyler",DockHounds #5,2B,0.090,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+669713,"Wesneski, Hayden",DockHounds #5,RHP,3.101,ACTIVE ROSTER,930350,1614406,1495388,arbitration,arbitration
+642201,"White, Eli",DockHounds #5,OF,2.130,ACTIVE ROSTER,1105455,1818640,1927240,arbitration,arbitration
+694497,"Carter, Evan",Ducksnorts #12,OF,1.147,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+543037,"Cole, Gerrit",Ducksnorts #12,RHP,13.119,ACTIVE ROSTER,14298700,22877900,22877900,guaranteed,signed
+641482,"Cortes, Nestor",Ducksnorts #12,LHP,4.035,ASSIGNED OUTRIGHT,5699500,5839281,6294489,arbitration,arbitration
+674444,"Cruz, Steven",Ducksnorts #12,RHP,1.072,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+691277,"De Los Santos, Deyvison",Ducksnorts #12,1B,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+518692,"Freeman, Freddie",Ducksnorts #12,1B,15.000,ACTIVE ROSTER,20000000,20000000,20000000,guaranteed,signed
+800311,"Fuentes, Didier",Ducksnorts #12,RHP,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+801434,"Gervase, Paul",Ducksnorts #12,RHP,0.098,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+696100,"Goodman, Hunter",Ducksnorts #12,C,2.154,ACTIVE ROSTER,831600,2545853,1147797,arbitration,arbitration
+683002,"Henderson, Gunnar",Ducksnorts #12,SS,3.147,ACTIVE ROSTER,4789770,15000000,15000000,guaranteed,signed
+643377,"Jax, Griffin",Ducksnorts #12,RHP,4.116,ACTIVE ROSTER,2504498,4389551,4297944,arbitration,arbitration
+650391,"Jimenez, Eloy",Ducksnorts #12,OF,5.000,NON-ROSTER,760000,1693232,859621,arbitration,arbitration
+815873,"Keys, Sean",Ducksnorts #12,3B,0.090,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+650633,"King, Michael",Ducksnorts #12,RHP,4.123,ACTIVE ROSTER,2412528,3949080,3843200,arbitration,arbitration
+663616,"Larnach, Trevor",Ducksnorts #12,OF,4.144,ACTIVE ROSTER,2216035,2531595,3088468,arbitration,arbitration
+669276,"Lee, Dylan",Ducksnorts #12,LHP,4.011,ACTIVE ROSTER,2627745,3757243,3555071,arbitration,arbitration
+682052,"Lopez, Jacob",Ducksnorts #12,LHP,2.045,ACTIVE ROSTER,849200,976580,976580,pre_arb_2,pre_arb
+663738,"Lynch, Daniel",Ducksnorts #12,LHP,4.053,ACTIVE ROSTER,760000,1500000,1603830,arbitration,arbitration
+691788,"Mack, Joe",Ducksnorts #12,C,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+669234,"Malloy, Justyn-Henry",Ducksnorts #12,OF,1.119,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+656730,"Megill, Trevor",Ducksnorts #12,RHP,3.000,ACTIVE ROSTER,1012000,2240753,2172757,arbitration,arbitration
+701538,"Merrill, Jackson",Ducksnorts #12,OF,3.000,ACTIVE ROSTER,910800,12000000,12000000,guaranteed,signed
+800048,"Messick, Parker",Ducksnorts #12,LHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+682825,"Mey, Luis",Ducksnorts #12,RHP,0.104,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+571948,"Milner, Hoby",Ducksnorts #12,LHP,5.116,ACTIVE ROSTER,1934546,3547100,3345967,arbitration,arbitration
+663554,"Mize, Casey",Ducksnorts #12,RHP,3.102,ACTIVE ROSTER,974050,2990606,2702168,arbitration,arbitration
+670623,"Paredes, Isaac",Ducksnorts #12,3B,4.120,ACTIVE ROSTER,2644763,3633444,4196223,arbitration,arbitration
+642547,"Peralta, Freddy",Ducksnorts #12,RHP,6.165,ACTIVE ROSTER,12960000,12052800,12052800,guaranteed,signed
+656849,"Peterson, David",Ducksnorts #12,LHP,6.062,ACTIVE ROSTER,6720000,8400000,8400000,guaranteed,signed
+608070,"Ramirez, Jose",Ducksnorts #12,3B,12.000,ACTIVE ROSTER,26730000,24057000,24057000,guaranteed,signed
+691594,"Sanoja, Javier",Ducksnorts #12,UT,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+680885,"Schwellenbach, Spencer",Ducksnorts #12,RHP,2.000,56-DAY INJURED LIST,814000,936100,936100,pre_arb_2,pre_arb
+665742,"Soto, Juan",Ducksnorts #12,OF,7.094,ACTIVE ROSTER,27600900,27600900,27600900,guaranteed,signed
+545361,"Trout, Mike",Ducksnorts #12,OF,14.092,ACTIVE ROSTER,58698700,52828800,52828800,guaranteed,signed
+671655,"Valera, George",Ducksnorts #12,OF,0.070,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+681911,"Vesia, Alex",Ducksnorts #12,LHP,4.134,ACTIVE ROSTER,2536136,4059783,3838165,arbitration,arbitration
+678391,"Vivas, Jorbit",Ducksnorts #12,2B,0.167,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+676775,"Winn, Keaton",Ducksnorts #12,RHP,2.000,7-DAY INJURED LIST,871200,1001880,1001880,pre_arb_2,pre_arb
+592094,"Adam, Jason",GmbH #13,RHP,5.052,7-DAY INJURED LIST,3370285,5503526,5143827,arbitration,arbitration
+514888,"Altuve, Jose",GmbH #13,2B,14.055,ACTIVE ROSTER,30912000,30912000,30912000,guaranteed,signed
+691182,"Amador, Adael",GmbH #13,SS,0.014,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+685801,"Bigge, Hunter",GmbH #13,RHP,1.014,ACTIVE ROSTER,1336650,1470315,1470315,pre_arb_1,pre_arb
+664761,"Bohm, Alec",GmbH #13,3B,6.019,ACTIVE ROSTER,6240000,7800000,7800000,guaranteed,signed
+671737,"Bradley, Taj",GmbH #13,RHP,3.120,ACTIVE ROSTER,5624190,5061800,5061800,guaranteed,signed
+672016,"Clarke, Denzel",GmbH #13,OF,1.000,7-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+681297,"Cowser, Colton",GmbH #13,OF,2.124,ACTIVE ROSTER,831600,956340,1394611,arbitration,arbitration
+692585,"Fernandez, Yanquiel",GmbH #13,OF,0.042,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+606996,"Hart, Kyle",GmbH #13,LHP,1.091,ACTIVE ROSTER,760000,950000,836000,pre_arb_1,pre_arb
+690987,"Hassell, Robert",GmbH #13,OF,0.000,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+656529,"Hentges, Sam",GmbH #13,LHP,6.000,ACTIVE ROSTER,961300,1201600,1201600,guaranteed,signed
+837227,"Imai, Tatsuya",GmbH #13,RHP,1.000,ACTIVE ROSTER,24160000,21744000,21744000,guaranteed,signed
+807712,"Keaschall, Luke",GmbH #13,2B,0.167,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+656605,"Keller, Mitch",GmbH #13,RHP,6.127,ACTIVE ROSTER,4927500,4434750,4434750,guaranteed,signed
+686799,"Kochanowicz, Jack",GmbH #13,RHP,2.010,END OF SEASON INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+666157,"Lodolo, Nick",GmbH #13,LHP,3.105,ACTIVE ROSTER,930350,3143800,2922255,arbitration,arbitration
+663968,"Mangum, Jake",GmbH #13,OF,1.063,ACTIVE ROSTER,1870001,2057001,2057001,pre_arb_1,pre_arb
+656716,"McKinstry, Zach",GmbH #13,UT,5.039,ACTIVE ROSTER,3657815,5005444,5878523,arbitration,arbitration
+688883,"Pallette, Peyton",GmbH #13,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+686752,"Pepiot, Ryan",GmbH #13,RHP,3.028,END OF SEASON INJURED LIST,930350,2647721,2482518,arbitration,arbitration
+607067,"Rea, Colin",GmbH #13,RHP,4.168,ACTIVE ROSTER,1934546,3866913,3558124,arbitration,arbitration
+669432,"Rogers, Trevor",GmbH #13,LHP,5.098,ACTIVE ROSTER,5103000,4592700,4592700,guaranteed,signed
+694738,"Roupp, Landen",GmbH #13,RHP,1.070,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+660688,"Ruiz, Keibert",GmbH #13,C,4.123,ACTIVE ROSTER,1808744,3621951,2647405,arbitration,arbitration
+681870,"Sabrowski, Erik",GmbH #13,LHP,2.000,ACTIVE ROSTER,5032001,5786801,5786801,pre_arb_2,pre_arb
+663574,"Santillan, Tony",GmbH #13,RHP,4.056,ACTIVE ROSTER,1841886,3264510,3003290,arbitration,arbitration
+676914,"Schneider, Davis",GmbH #13,2B,2.040,ACTIVE ROSTER,3004653,3455351,3455351,pre_arb_2,pre_arb
+823550,"Song, Sung-Mun",GmbH #13,3B,1.000,ACTIVE ROSTER,3800000,6080000,6080000,guaranteed,signed
+694813,"Stone, Gavin",GmbH #13,RHP,1.000,7-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+621020,"Swanson, Dansby",GmbH #13,SS,9.125,ACTIVE ROSTER,7484000,7484000,7484000,guaranteed,signed
+691728,"Veen, Zac",GmbH #13,OF,0.098,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+663837,"Vierling, Matt",GmbH #13,OF,5.014,ACTIVE ROSTER,3028879,2970498,3225980,arbitration,arbitration
+572233,"Walker, Christian",GmbH #13,1B,8.112,ACTIVE ROSTER,31498800,28348900,28348900,guaranteed,signed
+642207,"Williams, Devin",GmbH #13,RHP,7.000,ACTIVE ROSTER,7254600,7254600,7254600,guaranteed,signed
+592885,"Yelich, Christian",GmbH #13,OF,12.036,ACTIVE ROSTER,17250000,15525000,15525000,guaranteed,signed
+665660,"Alvarado, Elvis",Guys #21,RHP,1.063,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+609280,"Andujar, Miguel",Guys #21,OF,5.048,ACTIVE ROSTER,2797398,3480685,3949641,arbitration,arbitration
+679883,"Avila, Luinder",Guys #21,RHP,0.042,ON OPTION,782255,821368,821368,pre_arb_0,pre_arb
+679775,"Backhus, Kyle",Guys #21,LHP,1.063,ACTIVE ROSTER,782252,860477,860477,pre_arb_1,pre_arb
+694208,"Ballesteros, Moises",Guys #21,C,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+680718,"Barger, Addison",Guys #21,UT,2.073,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+605130,"Barlow, Scott",Guys #21,RHP,5.092,ACTIVE ROSTER,760001,1820789,2031230,arbitration,arbitration
+676480,"Barrero, Jose",Guys #21,SS,2.033,NON-ROSTER,760000,780000,780000,pre_arb_2,pre_arb
+682653,"Bernabel, Warming",Guys #21,3B,0.056,ON OPTION,1425791,1497081,1497081,pre_arb_0,pre_arb
+806185,"Birdsong, Hayden",Guys #21,RHP,1.077,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+702352,"Bivens, Spencer",Guys #21,RHP,2.000,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+676962,"Brown, Ben",Guys #21,RHP,3.000,ACTIVE ROSTER,910800,1982073,1982895,arbitration,arbitration
+676130,"Butto, Jose",Guys #21,RHP,1.056,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+666126,"Cortes, Carlos",Guys #21,OF,1.007,ACTIVE ROSTER,1047509,1152260,1152260,pre_arb_1,pre_arb
+681867,"Criswell, Cooper",Guys #21,RHP,2.015,ACTIVE ROSTER,910800,1047420,1047420,pre_arb_2,pre_arb
+669721,"Daniel, Davis",Guys #21,RHP,0.007,NON-ROSTER,1750000,1750000,1750000,pre_arb_0,pre_arb
+701305,"Dezenzo, Zach",Guys #21,3B,1.140,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+666464,"Encarnacion, Jerar",Guys #21,OF,2.000,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+681807,"Fry, David",Guys #21,UT,2.154,ACTIVE ROSTER,2148300,2799131,2978160,arbitration,arbitration
+690924,"Fulford, Braxton",Guys #21,C,0.035,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+670329,"Garcia, Rico",Guys #21,RHP,1.035,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+666129,"Garrett, Braxton",Guys #21,LHP,3.085,ON OPTION,1728993,2552721,2609677,arbitration,arbitration
+623168,"Heineman, Tyler",Guys #21,C,2.048,ACTIVE ROSTER,1919500,2207425,2207425,pre_arb_2,pre_arb
+689017,"Knack, Landon",Guys #21,RHP,2.000,ACTIVE ROSTER,760000,874000,874000,pre_arb_2,pre_arb
+547179,"Lorenzen, Michael",Guys #21,RHP,8.113,ACTIVE ROSTER,1466000,1934300,1934300,guaranteed,signed
+805673,"Matthews, Zebby",Guys #21,RHP,1.009,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+676801,"McCormick, Chas",Guys #21,OF,4.147,ON OPTION,6240000,8320000,8320000,guaranteed,signed
+805808,"McGonigle, Kevin",Guys #21,SS,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+700241,"McGreevy, Michael",Guys #21,RHP,1.063,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+681624,"Pages, Andy",Guys #21,OF,2.161,ACTIVE ROSTER,831600,3253367,2627912,arbitration,arbitration
+680700,"Palacios, Richie",Guys #21,OF,3.000,ACTIVE ROSTER,7680000,9984000,9984000,guaranteed,signed
+694477,"Patrick, Chad",Guys #21,RHP,1.084,ACTIVE ROSTER,1155001,1270501,1270501,pre_arb_1,pre_arb
+500779,"Quintana, Jose",Guys #21,LHP,15.133,7-DAY INJURED LIST,8505000,11221900,11221900,guaranteed,signed
+645302,"Robles, Victor",Guys #21,OF,7.117,ACTIVE ROSTER,8000000,7200000,7200000,guaranteed,signed
+702176,"Roden, Alan",Guys #21,OF,0.110,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+697811,"Ross, Dylan",Guys #21,RHP,0.007,ON OPTION,2671532,4274500,2805109,pre_arb_0,pre_arb
+686765,"Sogard, Nick",Guys #21,2B,0.007,ON OPTION,1105456,1160729,1160729,pre_arb_0,pre_arb
+687075,"Sproat, Brandon",Guys #21,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+686993,"Sterner, Justin",Guys #21,RHP,2.000,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+607208,"Turner, Trea",Guys #21,SS,9.159,ACTIVE ROSTER,13000000,20800000,20800000,guaranteed,signed
+676572,"Wagaman, Eric",Guys #21,3B,2.000,ACTIVE ROSTER,2145000,2466750,2466750,pre_arb_2,pre_arb
+657136,"Wong, Connor",Guys #21,C,4.036,ACTIVE ROSTER,1406367,1714709,2215505,arbitration,arbitration
+676604,"Zuber, Tyler",Guys #21,RHP,0.098,ASSIGNED OUTRIGHT,793800,793800,793800,pre_arb_0,pre_arb
+665804,"Amaya, Miguel",Hitmen #14,C,3.063,ACTIVE ROSTER,930350,1623430,1532638,arbitration,arbitration
+642585,"Bautista, Felix",Hitmen #14,RHP,4.121,ACTIVE ROSTER,1450000,1870500,1870500,guaranteed,signed
+690925,"Beeter, Clayton",Hitmen #14,RHP,1.056,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+666374,"Brash, Matt",Hitmen #14,RHP,4.089,END OF SEASON INJURED LIST,6075000,6032500,6032500,guaranteed,signed
+669203,"Burnes, Corbin",Hitmen #14,RHP,7.082,ACTIVE ROSTER,11000000,17600000,17600000,guaranteed,signed
+621439,"Buxton, Byron",Hitmen #14,OF,10.067,ACTIVE ROSTER,16000000,16000000,16000000,guaranteed,signed
+702070,"Cameron, Noah",Hitmen #14,LHP,1.133,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+661403,"Clase, Emmanuel",Hitmen #14,RHP,4.047,RESTRICTED LIST,8921537,11539540,10623995,arbitration,arbitration
+680695,"Davis, Brennen",Hitmen #14,OF,0.000,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+693307,"Dingler, Dillon",Hitmen #14,C,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+691176,"Dominguez, Jasson",Hitmen #14,OF,2.036,ON OPTION,849200,976580,976580,pre_arb_2,pre_arb
+694795,"Ekness, Josh",Hitmen #14,RHP,0.139,ACTIVE ROSTER,1751001,1838551,1838551,pre_arb_0,pre_arb
+669093,"Estrada, Jeremiah",Hitmen #14,RHP,3.049,ACTIVE ROSTER,1581250,2652581,2694684,arbitration,arbitration
+699912,"Fernandez, Jose",Hitmen #14,IF,0.070,ASSIGNED OUTRIGHT,2888890,2888890,2888890,pre_arb_0,pre_arb
+694197,"Genao, Angel",Hitmen #14,SS,0.000,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+669302,"Gilbert, Logan",Hitmen #14,RHP,4.169,ACTIVE ROSTER,15000000,15000000,15000000,guaranteed,signed
+687830,"Gipson-Long, Sawyer",Hitmen #14,RHP,2.035,ASSIGNED OUTRIGHT,1935000,1935000,1935000,pre_arb_2,pre_arb
+700669,"Graceffo, Gordon",Hitmen #14,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+664023,"Happ, Ian",Hitmen #14,OF,8.138,ACTIVE ROSTER,23722900,21350600,21350600,guaranteed,signed
+671739,"Harris, Michael",Hitmen #14,OF,4.000,ACTIVE ROSTER,11000000,11000000,11000000,guaranteed,signed
+690993,"Keith, Colt",Hitmen #14,2B,2.120,ACTIVE ROSTER,831600,956340,1628715,arbitration,arbitration
+672284,"Kelenic, Jarred",Hitmen #14,OF,2.047,ON OPTION,760000,874000,874000,pre_arb_2,pre_arb
+669923,"Kirby, George",Hitmen #14,RHP,4.106,ACTIVE ROSTER,12000000,18000000,18000000,guaranteed,signed
+663567,"Lambert, Peter",Hitmen #14,RHP,2.124,ACTIVE ROSTER,2280001,2622001,2646927,arbitration,arbitration
+656641,"Latz, Jacob",Hitmen #14,LHP,2.087,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+686797,"Lee, Brooks",Hitmen #14,SS,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+668904,"Lewis, Royce",Hitmen #14,3B,4.000,ACTIVE ROSTER,1534115,1601281,2038868,arbitration,arbitration
+681432,"Little, Luke",Hitmen #14,LHP,1.145,ASSIGNED OUTRIGHT,3159000,2843100,2843100,guaranteed,signed
+666159,"Manning, Matt",Hitmen #14,RHP,4.022,FOREIGN,5010000,4509000,4509000,guaranteed,signed
+608566,"Marquez, German",Hitmen #14,RHP,7.171,ACTIVE ROSTER,1791900,1612700,1612700,guaranteed,signed
+683627,"Molina, Anthony",Hitmen #14,RHP,1.000,ACTIVE ROSTER,810001,891001,891001,pre_arb_1,pre_arb
+670970,"Morejon, Adrian",Hitmen #14,LHP,5.024,ACTIVE ROSTER,3507497,6333086,5862408,arbitration,arbitration
+687263,"Neto, Zach",Hitmen #14,SS,3.154,ACTIVE ROSTER,2659541,8874680,8874680,guaranteed,signed
+683083,"Nunez, Nasim",Hitmen #14,SS,1.035,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+623465,"Phillips, Evan",Hitmen #14,RHP,4.137,ACTIVE ROSTER,2000000,2430000,2430000,guaranteed,signed
+677958,"Rocker, Kumar",Hitmen #14,RHP,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+593958,"Rodriguez, Eduardo",Hitmen #14,LHP,10.120,ACTIVE ROSTER,6360600,5724500,5724500,guaranteed,signed
+687363,"Scott, Victor",Hitmen #14,OF,1.050,ON OPTION,793800,873180,873180,pre_arb_1,pre_arb
+669701,"Smith, Josh",Hitmen #14,SS,3.010,ON OPTION,930350,1981719,1799081,arbitration,arbitration
+805427,"Sommers, Drew",Hitmen #14,LHP,0.090,ACTIVE ROSTER,1405000,1475250,1475250,pre_arb_0,pre_arb
+519317,"Stanton, Giancarlo",Hitmen #14,OF,16.017,7-DAY INJURED LIST,7093500,11349600,11349600,guaranteed,signed
+681190,"Vasquez, Randy",Hitmen #14,RHP,1.105,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+683734,"Vaughn, Andrew",Hitmen #14,1B,4.070,ACTIVE ROSTER,1612927,2146781,2393117,arbitration,arbitration
+691021,"Vukovich, A.J.",Hitmen #14,3B,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+573262,"Yastrzemski, Mike",Hitmen #14,OF,7.117,ACTIVE ROSTER,7278000,11644800,11644800,guaranteed,signed
+686948,"Baldwin, Drake",King #6,C,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+684049,"Bidois, Brandon",King #6,RHP,0.035,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+671212,"Boyle, Joe",King #6,RHP,1.147,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+676475,"Burleson, Alec",King #6,OF,4.000,ACTIVE ROSTER,2309039,2982920,3622685,arbitration,arbitration
+669134,"Campusano, Luis",King #6,C,4.001,ACTIVE ROSTER,1566102,2130658,2107409,arbitration,arbitration
+666974,"Cano, Yennier",King #6,RHP,3.152,ACTIVE ROSTER,1105455,1816815,1772279,arbitration,arbitration
+694192,"Chourio, Jackson",King #6,OF,2.021,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+661388,"Contreras, William",King #6,C,4.102,ACTIVE ROSTER,10800000,16200000,16200000,guaranteed,signed
+672442,"Cruz, Yovanny",King #6,RHP,0.021,ON OPTION,1379480,1448454,1448454,pre_arb_0,pre_arb
+672282,"Detmers, Reid",King #6,LHP,3.132,ACTIVE ROSTER,1923177,3175107,2915039,arbitration,arbitration
+801403,"Dollander, Chase",King #6,RHP,1.168,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+670102,"Francis, Bowden",King #6,RHP,3.105,END OF SEASON INJURED LIST,930350,1377764,1318491,arbitration,arbitration
+543243,"Gray, Sonny",King #6,RHP,12.111,ACTIVE ROSTER,20250000,22031300,22031300,guaranteed,signed
+676106,"Hancock, Emerson",King #6,RHP,2.117,END OF SEASON INJURED LIST,871200,1001880,1070952,arbitration,arbitration
+687396,"Headrick, Brent",King #6,LHP,2.008,ACTIVE ROSTER,849200,976580,976580,pre_arb_2,pre_arb
+677956,"Hinds, Rece",King #6,OF,0.014,ASSIGNED OUTRIGHT,1560001,1560001,1560001,pre_arb_0,pre_arb
+691781,"House, Brady",King #6,3B,0.098,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+666158,"Lux, Gavin",King #6,2B,5.056,END OF SEASON INJURED LIST,3164869,3772651,4592805,arbitration,arbitration
+682622,"Marte, Noelvi",King #6,UT,1.154,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+691723,"Mayo, Coby",King #6,3B,0.049,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+682989,"Mederos, Victor",King #6,RHP,0.069,ACTIVE ROSTER,1000000,1050000,1050000,pre_arb_0,pre_arb
+669062,"Miller, Erik",King #6,LHP,3.000,ACTIVE ROSTER,910800,1491959,1446025,arbitration,arbitration
+693312,"Nicolas, Kyle",King #6,RHP,1.099,ASSIGNED OUTRIGHT,831600,831600,831600,pre_arb_1,pre_arb
+676617,"O'Brien, Riley",King #6,RHP,2.126,ACTIVE ROSTER,1028500,1542233,1396382,arbitration,arbitration
+694037,"Palencia, Daniel",King #6,RHP,1.161,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+663878,"Pearson, Nate",King #6,RHP,2.015,ASSIGNED OUTRIGHT,889900,889900,889900,pre_arb_2,pre_arb
+678022,"Perkins, Jack",King #6,RHP,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+683175,"Phillips, Connor",King #6,RHP,0.063,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_0,pre_arb
+694397,"Raya, Marco",King #6,RHP,0.007,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_0,pre_arb
+687377,"Ribalta, Orlando",King #6,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+663586,"Riley, Austin",King #6,3B,7.082,ACTIVE ROSTER,6884437,6195993,6195993,guaranteed,signed
+682927,"Simon, Ronny",King #6,2B,0.000,ON OPTION,1499989,1574988,1574988,pre_arb_0,pre_arb
+665487,"Tatis, Fernando",King #6,OF,7.082,ACTIVE ROSTER,35437500,35437500,35437500,guaranteed,signed
+677906,"Teng, Kai-Wei",King #6,RHP,0.133,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+679529,"Torkelson, Spencer",King #6,1B,3.098,ACTIVE ROSTER,974050,1995162,2176739,arbitration,arbitration
+669707,"Triolo, Jared",King #6,3B,2.108,ON OPTION,831600,956340,956340,pre_arb_2,pre_arb
+682842,"Uribe, Abner",King #6,RHP,2.028,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+668723,"Vilade, Ryan",King #6,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+691023,"Walker, Jordan",King #6,OF,1.145,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+677960,"Weathers, Ryan",King #6,LHP,3.000,END OF SEASON INJURED LIST,930350,1561338,1613831,arbitration,arbitration
+668909,"Williams, Gavin",King #6,RHP,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+685464,"Winquest, Cade",King #6,RHP,0.027,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+677951,"Witt Jr., Bobby",King #6,SS,4.066,ACTIVE ROSTER,25840000,31560000,31560000,guaranteed,signed
+693433,"Woo, Bryan",King #6,RHP,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+676879,"Ashby, Aaron",Kodiaks #7,LHP,3.162,ACTIVE ROSTER,1950093,3296744,3129773,arbitration,arbitration
+668933,"Ashcraft, Graham",Kodiaks #7,RHP,3.102,ACTIVE ROSTER,930350,2216800,2132177,arbitration,arbitration
+669199,"Bachar, Lake",Kodiaks #7,RHP,1.167,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+641329,"Baker, Bryan",Kodiaks #7,RHP,3.057,ACTIVE ROSTER,1495001,2273788,2120597,arbitration,arbitration
+663698,"Bart, Joey",Kodiaks #7,C,3.148,ON OPTION,1654828,2326066,2534377,arbitration,arbitration
+676440,"Bibee, Tanner",Kodiaks #7,RHP,3.154,ACTIVE ROSTER,2708154,4594812,4379325,arbitration,arbitration
+668709,"Bleday, JJ",Kodiaks #7,OF,3.015,ACTIVE ROSTER,930350,1434254,1523038,arbitration,arbitration
+669743,"Call, Alex",Kodiaks #7,OF,3.035,ACTIVE ROSTER,1518000,1880238,2008621,arbitration,arbitration
+676508,"Casparius, Ben",Kodiaks #7,RHP,2.014,56-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+677944,"Cecconi, Slade",Kodiaks #7,RHP,2.135,ACTIVE ROSTER,930350,1523038,1481447,arbitration,arbitration
+665862,"Chisholm, Jazz",Kodiaks #7,UT,5.140,ACTIVE ROSTER,6840000,9120000,9120000,guaranteed,signed
+676391,"Clement, Ernie",Kodiaks #7,SS,3.125,ACTIVE ROSTER,5439500,8308097,8303448,arbitration,arbitration
+691718,"Crow-Armstrong, Pete",Kodiaks #7,OF,2.154,ACTIVE ROSTER,831600,4129304,3454116,arbitration,arbitration
+682829,"De La Cruz, Elly",Kodiaks #7,SS,2.168,ACTIVE ROSTER,831600,4167137,3516656,arbitration,arbitration
+702332,"Durbin, Caleb",Kodiaks #7,2B,1.161,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+685126,"Eisert, Brandon",Kodiaks #7,LHP,0.161,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+689254,"Fluharty, Mason",Kodiaks #7,LHP,1.101,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+594027,"Guerrero, Tyron",Kodiaks #7,RHP,2.077,ACTIVE ROSTER,1765433,2030248,2030248,pre_arb_2,pre_arb
+547180,"Harper, Bryce",Kodiaks #7,1B,14.102,ACTIVE ROSTER,17882625,21459200,21459200,guaranteed,signed
+690986,"Harrison, Kyle",Kodiaks #7,LHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+689414,"Hicks, Liam",Kodiaks #7,C,1.168,ACTIVE ROSTER,1447134,1591847,1591847,pre_arb_1,pre_arb
+702616,"Holliday, Jackson",Kodiaks #7,2B,1.145,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+681517,"Leahy, Kyle",Kodiaks #7,RHP,1.135,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+702303,"Martin, Riley",Kodiaks #7,LHP,0.146,56-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+673513,"Matsui, Yuki",Kodiaks #7,LHP,2.153,ACTIVE ROSTER,8861600,9135151,7717261,arbitration,arbitration
+669387,"Mlodzinski, Carmen",Kodiaks #7,RHP,2.059,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+663558,"Moran, Jovani",Kodiaks #7,LHP,2.021,ON OPTION,1105455,1271273,1271273,pre_arb_2,pre_arb
+667472,"Myers, Dane",Kodiaks #7,OF,2.126,ACTIVE ROSTER,831600,1664105,1176483,arbitration,arbitration
+663728,"Raleigh, Cal",Kodiaks #7,C,4.113,ACTIVE ROSTER,18233487,19600000,19600000,guaranteed,signed
+679032,"Rojas, Johan",Kodiaks #7,OF,1.089,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+663776,"Sandoval, Patrick",Kodiaks #7,LHP,6.014,ACTIVE ROSTER,2800000,4144000,4144000,guaranteed,signed
+681217,"Silseth, Chase",Kodiaks #7,RHP,2.102,ACTIVE ROSTER,760000,874000,874000,pre_arb_2,pre_arb
+694973,"Skenes, Paul",Kodiaks #7,RHP,2.112,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+621438,"Taylor, Tyrone",Kodiaks #7,OF,5.092,ACTIVE ROSTER,3338812,3897941,4246900,arbitration,arbitration
+686973,"Varland, Louie",Kodiaks #7,RHP,3.028,ACTIVE ROSTER,930350,3250000,1926994,arbitration,arbitration
+621493,"Ward, Taylor",Kodiaks #7,OF,5.156,ACTIVE ROSTER,8340213,11585712,11098110,arbitration,arbitration
+605540,"Woodruff, Brandon",Kodiaks #7,RHP,7.158,END OF SEASON INJURED LIST,26690000,24021000,24021000,guaranteed,signed
+808967,"Yamamoto, Yoshinobu",Kodiaks #7,RHP,3.000,ACTIVE ROSTER,35677100,32109400,32109400,guaranteed,signed
+666171,"Zeferjahn, Ryan",Kodiaks #7,RHP,1.139,ACTIVE ROSTER,831600,914760,914760,pre_arb_1,pre_arb
+669211,"Akin, Keegan",McFlys #22,LHP,5.123,END OF SEASON INJURED LIST,1998217,2614473,2832470,arbitration,arbitration
+691951,"Aldegheri, Samuel",McFlys #22,LHP,0.035,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+671106,"Allen, Logan",McFlys #22,LHP,3.084,ACTIVE ROSTER,930350,2331669,2062297,arbitration,arbitration
+605135,"Bassitt, Chris",McFlys #22,RHP,10.145,ACTIVE ROSTER,7651045,9181300,9181300,guaranteed,signed
+605141,"Betts, Mookie",McFlys #22,SS,11.119,ACTIVE ROSTER,21674340,34678900,34678900,guaranteed,signed
+701675,"Church, Nathan",McFlys #22,OF,1.035,ACTIVE ROSTER,2381401,2619541,2619541,pre_arb_1,pre_arb
+682729,"Clase, Jonatan",McFlys #22,OF,0.042,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+686560,"Collyer, Gavin",McFlys #22,RHP,0.118,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+670036,"Festa, Matt",McFlys #22,RHP,1.139,ACTIVE ROSTER,1658182,1824000,1824000,pre_arb_1,pre_arb
+669724,"Hanifee, Brenan",McFlys #22,RHP,0.160,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+802686,"Harris, Hayden",McFlys #22,LHP,0.000,NON-ROSTER,785265,785265,785265,pre_arb_0,pre_arb
+664854,"Helsley, Ryan",McFlys #22,RHP,4.159,ACTIVE ROSTER,3129999,4096206,4211020,arbitration,arbitration
+681715,"Hernandez, Heriberto",McFlys #22,OF,1.091,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+606192,"Hernandez, Teoscar",McFlys #22,OF,8.128,ACTIVE ROSTER,21788400,21352600,21352600,guaranteed,signed
+680684,"Hoglund, Gunnar",McFlys #22,RHP,1.030,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+676428,"Hurter, Brant",McFlys #22,LHP,2.042,7-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+663697,"India, Jonathan",McFlys #22,2B,5.101,END OF SEASON INJURED LIST,3112820,3069096,3518044,arbitration,arbitration
+695600,"Jensen, Carter",McFlys #22,C,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+669369,"Johnson, Bryce",McFlys #22,OF,1.035,ON OPTION,765055,841561,841561,pre_arb_1,pre_arb
+675916,"Karinchak, James",McFlys #22,RHP,5.023,ACTIVE ROSTER,765053,1956939,1847465,arbitration,arbitration
+656638,"Lange, Alex",McFlys #22,RHP,4.095,ACTIVE ROSTER,1340870,2282454,2073117,arbitration,arbitration
+694728,"Matthews, Brice",McFlys #22,SS,0.139,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+676755,"Mattson, Isaac",McFlys #22,RHP,0.119,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+663556,"McClanahan, Shane",McFlys #22,LHP,4.133,ON OPTION,1386806,2099774,2305390,arbitration,arbitration
+693686,"Miles, Spencer",McFlys #22,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+694819,"Misiorowski, Jacob",McFlys #22,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+656775,"Mullins, Cedric",McFlys #22,OF,7.040,ACTIVE ROSTER,12288000,14762378,14762378,guaranteed,signed
+696519,"Natera, Samy",McFlys #22,LHP,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+687223,"Palmquist, Carson",McFlys #22,LHP,0.125,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+686469,"Pasquantino, Vinnie",McFlys #22,1B,4.071,ACTIVE ROSTER,1704913,6768000,6768000,guaranteed,signed
+640462,"Puk, A.J.",McFlys #22,LHP,5.028,7-DAY INJURED LIST,2410893,3365659,3430306,arbitration,arbitration
+607074,"Rodon, Carlos",McFlys #22,LHP,10.115,ACTIVE ROSTER,14556700,18987000,18987000,guaranteed,signed
+676664,"Sears, J.P.",McFlys #22,LHP,2.090,ACTIVE ROSTER,1017750,1170413,1170413,pre_arb_2,pre_arb
+681882,"Selby, Colin",McFlys #22,RHP,1.063,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+701358,"Smith, Cam",McFlys #22,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+623437,"Topa, Justin",McFlys #22,RHP,4.129,ACTIVE ROSTER,1538331,2797913,2594004,arbitration,arbitration
+664353,"Urquidy, Jose",McFlys #22,RHP,5.142,ACTIVE ROSTER,1105455,2361168,2235130,arbitration,arbitration
+678218,"Valenzuela, Brandon",McFlys #22,C,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+621097,"Waguespack, Jacob",McFlys #22,RHP,0.069,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+670183,"Acton, Garrett",Orphans #11,RHP,1.104,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+805123,"Blubaugh, A.J.",Orphans #11,RHP,0.132,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+676282,"Cantillo, Joey",Orphans #11,LHP,2.000,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+671213,"Casas, Triston",Orphans #11,1B,4.000,7-DAY INJURED LIST,6680000,7020000,7020000,guaranteed,signed
+664076,"Cleavinger, Garrett",Orphans #11,LHP,4.104,ACTIVE ROSTER,1628042,2895805,2642874,arbitration,arbitration
+669364,"Edwards, Xavier",Orphans #11,IF,2.105,ON OPTION,831600,956340,956340,pre_arb_2,pre_arb
+683155,"Estes, Joey",Orphans #11,RHP,0.054,NON-ROSTER,777000,780000,780000,pre_arb_0,pre_arb
+656413,"Fairchild, Stuart",Orphans #11,OF,0.040,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+670770,"Friedl, TJ",Orphans #11,OF,4.077,ACTIVE ROSTER,3100290,4671594,5103124,arbitration,arbitration
+683769,"Gaddis, Hunter",Orphans #11,RHP,3.025,ACTIVE ROSTER,930350,1953417,1924339,arbitration,arbitration
+668881,"Greene, Hunter",Orphans #11,RHP,4.000,ACTIVE ROSTER,9512600,8561300,8561300,guaranteed,signed
+682985,"Greene, Riley",Orphans #11,OF,3.056,ACTIVE ROSTER,930350,2376835,2776279,arbitration,arbitration
+664299,"Javier, Cristian",Orphans #11,RHP,5.147,ACTIVE ROSTER,6240000,8320000,8320000,guaranteed,signed
+672386,"Kirk, Alejandro",Orphans #11,C,4.106,ACTIVE ROSTER,8500000,8500000,8500000,guaranteed,signed
+691783,"Lawlar, Jordan",Orphans #11,SS,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+643410,"Leiter, Mark",Orphans #11,RHP,5.148,ACTIVE ROSTER,2656206,3750000,3936310,arbitration,arbitration
+596019,"Lindor, Francisco",Orphans #11,SS,11.065,ACTIVE ROSTER,30226600,31979700,31979700,guaranteed,signed
+668885,"Martin, Austin",Orphans #11,UT,1.133,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+669221,"Murphy, Sean",Orphans #11,C,5.144,ACTIVE ROSTER,10479646,13155561,13347327,arbitration,arbitration
+681857,"Olson, Reese",Orphans #11,RHP,3.119,ACTIVE ROSTER,930350,2566699,2367790,arbitration,arbitration
+668804,"Reynolds, Bryan",Orphans #11,OF,7.037,ACTIVE ROSTER,13263300,13263300,13263300,guaranteed,signed
+519242,"Sale, Chris",Orphans #11,LHP,15.075,ACTIVE ROSTER,15398000,15398000,15398000,guaranteed,signed
+660821,"Sanchez, Jesus",Orphans #11,OF,5.107,ACTIVE ROSTER,2714329,2730847,2982979,arbitration,arbitration
+672279,"Siani, Michael",Orphans #11,OF,0.040,NON-ROSTER,777000,780000,780000,pre_arb_0,pre_arb
+669373,"Skubal, Tarik",Orphans #11,LHP,5.116,ACTIVE ROSTER,8880000,11840000,11840000,guaranteed,signed
+642100,"Speier, Gabe",Orphans #11,LHP,3.098,ACTIVE ROSTER,1056564,,2304701,arbitration,arbitration
+544150,"Suarez, Albert",Orphans #11,RHP,3.059,ACTIVE ROSTER,760000,1617038,1599822,arbitration,arbitration
+664954,"Sullivan, Brett",Orphans #11,C,2.016,ACTIVE ROSTER,760000,874000,874000,pre_arb_2,pre_arb
+642121,"Sulser, Cole",Orphans #11,RHP,3.169,ON OPTION,1350000,2155894,1996177,arbitration,arbitration
+676684,"Vest, Will",Orphans #11,RHP,5.010,ACTIVE ROSTER,3601399,6071577,5734376,arbitration,arbitration
+668901,"Vientos, Mark",Orphans #11,3B,3.017,ACTIVE ROSTER,930350,1701617,1491597,arbitration,arbitration
+670764,"Walls, Taylor",Orphans #11,IF,5.056,ACTIVE ROSTER,2563161,3317657,3553563,arbitration,arbitration
+671096,"Abbott, Andrew",Perwar #4,LHP,3.077,ACTIVE ROSTER,930350,3503126,3739305,arbitration,arbitration
+622491,"Castillo, Luis",Perwar #4,RHP,8.167,ACTIVE ROSTER,13675000,13675000,13675000,guaranteed,signed
+673237,"Diaz, Yainer",Perwar #4,C,3.091,ACTIVE ROSTER,930350,1764303,2003758,arbitration,arbitration
+669438,"Englert, Mason",Perwar #4,RHP,0.118,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+641555,"Escarra, J.C.",Perwar #4,C,2.000,ACTIVE ROSTER,1100084,1265097,1265097,pre_arb_2,pre_arb
+641584,"Fraley, Jake",Perwar #4,OF,5.039,7-DAY INJURED LIST,2272988,2407300,2664441,arbitration,arbitration
+680737,"Helman, Michael",Perwar #4,OF,0.125,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+682120,"Herrin, Tim",Perwar #4,LHP,3.085,ACTIVE ROSTER,930350,1435190,1334566,arbitration,arbitration
+605288,"Houser, Adrian",Perwar #4,RHP,7.130,ACTIVE ROSTER,3250000,3900000,3900000,guaranteed,signed
+669236,"Jackson, Jeremiah",Perwar #4,SS,1.042,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+677870,"Jimenez, Leo",Perwar #4,SS,1.056,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+687531,"Kempner, William",Perwar #4,RHP,0.132,ACTIVE ROSTER,760001,798001,798001,pre_arb_0,pre_arb
+657649,"Koenig, Jared",Perwar #4,LHP,2.105,7-DAY INJURED LIST,1076900,1238435,1238435,pre_arb_2,pre_arb
+679845,"Loftin, Nick",Perwar #4,UT,1.135,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+800049,"Mazur, Adam",Perwar #4,RHP,1.028,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+686790,"McDonald, Trevor",Perwar #4,RHP,0.125,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+682847,"Ortiz, Luis",Perwar #4,RHP,0.130,RESTRICTED LIST,793800,833490,833490,pre_arb_0,pre_arb
+666711,"Peguero, Joel",Perwar #4,RHP,1.000,7-DAY INJURED LIST,1385000,1523500,1523500,pre_arb_1,pre_arb
+593871,"Polanco, Jorge",Perwar #4,2B,9.153,ACTIVE ROSTER,17780000,28448000,28448000,guaranteed,signed
+665923,"Ruiz, Esteury",Perwar #4,OF,3.083,ACTIVE ROSTER,1150001,1688928,1365971,arbitration,arbitration
+680474,"Schuemann, Max",Perwar #4,2B,2.113,ACTIVE ROSTER,1184007,1361608,1361608,pre_arb_2,pre_arb
+693855,"Seymour, Ian",Perwar #4,LHP,1.077,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+656976,"Smith, Pavin",Perwar #4,1B,4.024,ACTIVE ROSTER,1690192,2215353,2669132,arbitration,arbitration
+669704,"Strowd, Kade",Perwar #4,RHP,1.037,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+694374,"Tawa, Tim",Perwar #4,2B,1.105,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+657041,"Thomas, Lane",Perwar #4,OF,5.077,ACTIVE ROSTER,5460000,5460000,5460000,guaranteed,signed
+670955,"Uceta, Edwin",Perwar #4,RHP,2.008,7-DAY INJURED LIST,1732500,1992375,1992375,pre_arb_2,pre_arb
+602104,"Urias, Ramon",Perwar #4,2B,4.144,7-DAY INJURED LIST,1900000,2140909,2654367,arbitration,arbitration
+678024,"Vasil, Mike",Perwar #4,RHP,1.028,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+687888,"Walter, Brandon",Perwar #4,LHP,1.000,7-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+622268,"Walton, Donovan",Perwar #4,3B,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+657097,"Webb, Jacob",Perwar #4,RHP,5.161,ACTIVE ROSTER,2082330,3356491,3155394,arbitration,arbitration
+669711,"Weissert, Greg",Perwar #4,RHP,1.128,ACTIVE ROSTER,1016400,1118040,1118040,pre_arb_1,pre_arb
+664991,"Wolfram, Grant",Perwar #4,LHP,0.160,ACTIVE ROSTER,1126235,1182547,1182547,pre_arb_0,pre_arb
+676724,"Young, Jared",Perwar #4,UT,1.062,ACTIVE ROSTER,847875,932663,932663,pre_arb_1,pre_arb
+642239,"Zastryzny, Rob",Perwar #4,LHP,1.063,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+660670,"Acuna, Ronald",Quails #16,OF,7.111,ACTIVE ROSTER,12335700,12335700,12335700,guaranteed,signed
+674841,"Alvarez, Andrew",Quails #16,LHP,0.139,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+683146,"Baty, Brett",Quails #16,3B,1.057,ON OPTION,849200,934120,934120,pre_arb_1,pre_arb
+666182,"Bichette, Bo",Quails #16,INF,6.170,ACTIVE ROSTER,15840000,19800000,19800000,guaranteed,signed
+665833,"Cruz, Oneil",Quails #16,OF,4.078,ACTIVE ROSTER,6360000,9540000,9540000,guaranteed,signed
+676263,"Dreyer, Jack",Quails #16,LHP,0.153,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+675660,"Drohan, Shane",Quails #16,LHP,0.153,ACTIVE ROSTER,3040000,3192000,3192000,pre_arb_0,pre_arb
+665877,"Fermin, Jose",Quails #16,SS,1.028,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+804668,"Flores, Rafael",Quails #16,C,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+681047,"Franklin, Christian",Quails #16,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+607192,"Glasnow, Tyler",Quails #16,RHP,9.068,ACTIVE ROSTER,10000000,15900000,15900000,guaranteed,signed
+669084,"Hall, DL",Quails #16,LHP,3.028,ACTIVE ROSTER,930350,1592730,1539574,arbitration,arbitration
+690984,"Halpin, Petey",Quails #16,OF,0.007,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+666152,"Hamilton, David",Quails #16,SS,2.057,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+682274,"Hiraldo, Yaramil",Quails #16,RHP,0.126,ON OPTION,829091,870546,870546,pre_arb_0,pre_arb
+592450,"Judge, Aaron",Quails #16,OF,9.138,ACTIVE ROSTER,42773500,45339900,45339900,guaranteed,signed
+666397,"Julien, Edouard",Quails #16,2B,2.168,ACTIVE ROSTER,930350,1540168,955520,arbitration,arbitration
+694361,"Klein, Will",Quails #16,RHP,1.059,ON OPTION,787500,866250,866250,pre_arb_1,pre_arb
+701762,"Kurtz, Nick",Quails #16,1B,1.070,7-DAY INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+695445,"Lee, Chase",Quails #16,RHP,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+663604,"Lockridge, Brandon",Quails #16,OF,0.161,ON OPTION,1934546,2031273,2031273,pre_arb_0,pre_arb
+666200,"Luzardo, Jesus",Quails #16,LHP,5.129,ACTIVE ROSTER,6840000,9120000,9120000,guaranteed,signed
+805367,"Meidroth, Chase",Quails #16,3B,0.118,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+669003,"Mitchell, Garrett",Quails #16,OF,2.107,ACTIVE ROSTER,871200,1001880,1001880,pre_arb_2,pre_arb
+660271,"Ohtani, Shohei",Quails #16,TWP,6.117,ACTIVE ROSTER,41613000,45774300,45774300,guaranteed,signed
+681546,"Outman, James",Quails #16,OF,2.150,ACTIVE ROSTER,931700,1525182,900586,arbitration,arbitration
+678882,"Rafaela, Ceddanne",Quails #16,OF,2.109,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+699134,"Rodriguez, Bradgley",Quails #16,RHP,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+682848,"Rodriguez, Endy",Quails #16,C,1.107,7-DAY INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+683679,"Rodriguez, Jesus",Quails #16,C,0.049,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+678495,"Rodriguez, Randy",Quails #16,RHP,2.063,END OF SEASON INJURED LIST,1606001,1846901,1846901,pre_arb_2,pre_arb
+669477,"Schmitt, Casey",Quails #16,3B,3.038,7-DAY INJURED LIST,930350,1695279,1231716,arbitration,arbitration
+656945,"Scott, Tanner",Quails #16,LHP,7.040,ACTIVE ROSTER,4304723,3874300,3874300,guaranteed,signed
+669257,"Smith, Will D.",Quails #16,C,7.040,ACTIVE ROSTER,13832900,13832900,13832900,guaranteed,signed
+605483,"Snell, Blake",Quails #16,LHP,8.156,ACTIVE ROSTER,32819100,29537200,29537200,guaranteed,signed
+663886,"Stephenson, Tyler",Quails #16,C,5.084,ACTIVE ROSTER,3770763,4516197,5589725,arbitration,arbitration
+554430,"Wheeler, Zack",Quails #16,RHP,12.150,ACTIVE ROSTER,15000000,22390500,22390500,guaranteed,signed
+691026,"Winn, Masyn",Quails #16,SS,2.052,ON OPTION,831600,956340,956340,pre_arb_2,pre_arb
+680736,"Wrobleski, Justin",Quails #16,LHP,0.140,7-DAY INJURED LIST,777000,854700,815850,pre_arb_0,pre_arb
+672582,"Zerpa, Angel",Quails #16,LHP,1.131,END OF SEASON INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+594798,"deGrom, Jacob",Quails #16,RHP,11.078,ACTIVE ROSTER,28966300,26272400,26272400,guaranteed,signed
+677942,"Alexander, Blaze",Rats #8,UT,2.007,ACTIVE ROSTER,849200,976580,976580,pre_arb_2,pre_arb
+641302,"Alexander, Tyler",Rats #8,LHP,4.130,ACTIVE ROSTER,1837468,3473872,3065024,arbitration,arbitration
+681982,"Anderson, Grant",Rats #8,RHP,2.105,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+621383,"Banks, Tanner",Rats #8,LHP,2.080,ON OPTION,831600,956340,956340,pre_arb_2,pre_arb
+674003,"Bradford, Cody",Rats #8,LHP,3.035,ACTIVE ROSTER,930350,1679408,1572738,arbitration,arbitration
+656302,"Cease, Dylan",Rats #8,RHP,6.131,ACTIVE ROSTER,16960000,21200000,21200000,guaranteed,signed
+518585,"Cruz, Fernando",Rats #8,RHP,3.095,ACTIVE ROSTER,1140800,2119395,1986040,arbitration,arbitration
+813349,"Early, Connelly",Rats #8,LHP,0.125,56-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+681751,"Estrada, Lazaro",Rats #8,RHP,0.083,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+657571,"Ferguson, Caleb",Rats #8,LHP,7.033,ACTIVE ROSTER,760000,950000,950000,guaranteed,signed
+663853,"Gonzalez, Romy",Rats #8,IF,2.085,ON OPTION,831600,956340,956340,pre_arb_2,pre_arb
+660813,"Graterol, Brusdar",Rats #8,RHP,5.032,56-DAY INJURED LIST,2025000,2565000,3039026,arbitration,arbitration
+687473,"Gusto, Ryan",Rats #8,RHP,1.023,ACTIVE ROSTER,2765001,3041501,3041501,pre_arb_1,pre_arb
+678692,"Henriquez, Ronny",Rats #8,RHP,1.161,END OF SEASON INJURED LIST,841051,925156,925156,pre_arb_1,pre_arb
+671056,"Herrera, Ivan",Rats #8,C,3.000,ACTIVE ROSTER,930350,7040000,7040000,guaranteed,signed
+677955,"Hill, Jaden",Rats #8,RHP,1.016,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+663538,"Hoerner, Nico",Rats #8,2B,5.161,ACTIVE ROSTER,11855810,24960000,24960000,guaranteed,signed
+686751,"Johnson, Seth",Rats #8,RHP,0.075,ON OPTION,793800,833490,833490,pre_arb_0,pre_arb
+641745,"Keller, Brad",Rats #8,RHP,5.137,END OF SEASON INJURED LIST,1851701,3863098,3335600,arbitration,arbitration
+579328,"Kikuchi, Yusei",Rats #8,LHP,8.000,ACTIVE ROSTER,20188500,18169700,18169700,guaranteed,signed
+657656,"Laureano, Ramon",Rats #8,OF,5.116,END OF SEASON INJURED LIST,3557090,4721610,5701165,arbitration,arbitration
+683004,"Leiter, Jack",Rats #8,RHP,1.098,56-DAY INJURED LIST,777000,854700,854700,pre_arb_1,pre_arb
+695734,"Lile, Daylen",Rats #8,OF,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+695418,"Lord, Brad",Rats #8,RHP,1.119,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+683090,"Lugo, Matt",Rats #8,UT,0.056,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+592518,"Machado, Manny",Rats #8,3B,12.083,ACTIVE ROSTER,21870200,24739600,24739600,guaranteed,signed
+700932,"Manzardo, Kyle",Rats #8,1B,2.042,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+669016,"Marsh, Brandon",Rats #8,OF,4.169,ACTIVE ROSTER,4533561,6167197,6330656,arbitration,arbitration
+663436,"Martin, Davis",Rats #8,RHP,2.000,ACTIVE ROSTER,924000,1062600,1062600,pre_arb_2,pre_arb
+678009,"Meadows, Parker",Rats #8,OF,2.109,56-DAY INJURED LIST,831600,956340,956340,pre_arb_2,pre_arb
+676694,"Meyers, Jake",Rats #8,OF,4.108,ACTIVE ROSTER,2039933,2834697,3058655,arbitration,arbitration
+686452,"Millas, Drew",Rats #8,C,0.097,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+594580,"Moll, Sam",Rats #8,LHP,3.160,ACTIVE ROSTER,760000,1427408,1398219,arbitration,arbitration
+672456,"Montero, Keider",Rats #8,RHP,1.159,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+688158,"Morgan, David",Rats #8,RHP,1.101,ON OPTION,1828163,2010979,2010979,pre_arb_1,pre_arb
+679358,"Orze, Eric",Rats #8,RHP,1.010,ON OPTION,1209092,1330001,1330001,pre_arb_1,pre_arb
+691587,"Perez, Eury",Rats #8,RHP,1.112,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+682990,"Priester, Quinn",Rats #8,RHP,2.000,END OF SEASON INJURED LIST,814000,936100,936100,pre_arb_2,pre_arb
+682663,"Ramirez, Agustin",Rats #8,C,1.142,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+642086,"Smith, Dominic",Rats #8,1B,5.165,ACTIVE ROSTER,760000,1485186,1371719,arbitration,arbitration
+686730,"Spiers, Carson",Rats #8,RHP,1.166,56-DAY INJURED LIST,1575000,1732500,1732500,pre_arb_1,pre_arb
+695238,"Wagner, Will",Rats #8,2B,1.022,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+814439,"Waldschmidt, Ryan",Rats #8,OF,0.097,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+696136,"Wicks, Jordan",Rats #8,LHP,0.123,ON OPTION,793800,833490,833490,pre_arb_0,pre_arb
+642215,"Wilson, Weston",Rats #8,3B,1.029,ON OPTION,760000,836000,836000,pre_arb_1,pre_arb
+642715,"Adames, Willy",Ropes #19,SS,7.054,ACTIVE ROSTER,8591600,8591600,8591600,guaranteed,signed
+607455,"Banda, Anthony",Ropes #19,LHP,3.118,7-DAY INJURED LIST,760000,1405550,1325311,arbitration,arbitration
+687637,"Beavers, Dylan",Ropes #19,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+687597,"Beck, Jordan",Ropes #19,OF,1.128,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+641355,"Bellinger, Cody",Ropes #19,OF,9.152,ACTIVE ROSTER,16785278,20981600,20981600,guaranteed,signed
+623211,"Brazoban, Huascar",Ropes #19,RHP,3.092,ACTIVE ROSTER,930350,1628420,1610175,arbitration,arbitration
+663460,"Bubic, Kris",Ropes #19,LHP,6.036,56-DAY INJURED LIST,5762813,,,,free_agent
+693821,"Elder, Bryce",Ropes #19,RHP,3.058,ACTIVE ROSTER,974050,1950941,1840387,arbitration,arbitration
+621053,"Ferguson, Tyler",Ropes #19,RHP,0.049,ON OPTION,829999,871499,871499,pre_arb_0,pre_arb
+665926,"Gimenez, Andres",Ropes #19,2B,5.081,ACTIVE ROSTER,6000000,7192469,7139495,arbitration,arbitration
+678020,"Halvorsen, Seth",Ropes #19,RHP,1.153,ACTIVE ROSTER,831600,914760,914760,pre_arb_1,pre_arb
+669371,"Henry, Cole",Ropes #19,RHP,0.105,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+663542,"Hudson, Bryan",Ropes #19,LHP,2.153,ACTIVE ROSTER,760000,1267312,1094891,arbitration,arbitration
+628452,"Iglesias, Raisel",Ropes #19,RHP,11.154,ACTIVE ROSTER,4806750,6008400,6008400,guaranteed,signed
+687911,"King, Bryan",Ropes #19,LHP,2.014,ACTIVE ROSTER,877800,1009470,1009470,pre_arb_2,pre_arb
+666139,"Lowe, Josh",Ropes #19,OF,4.061,ACTIVE ROSTER,1604143,1486873,1863403,arbitration,arbitration
+607625,"Lugo, Seth",Ropes #19,RHP,10.078,ACTIVE ROSTER,17024000,15321600,15321600,guaranteed,signed
+677595,"Mauricio, Ronny",Ropes #19,SS,2.070,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+669160,"May, Dustin",Ropes #19,RHP,7.047,ACTIVE ROSTER,4789600,4789600,4789600,guaranteed,signed
+676272,"Miller, Bobby",Ropes #19,RHP,0.007,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+607043,"Nimmo, Brandon",Ropes #19,OF,10.147,ACTIVE ROSTER,22323600,20091200,20091200,guaranteed,signed
+807747,"Nishida, Rikuu",Ropes #19,OF,0.035,ON OPTION,1700001,1785001,1785001,pre_arb_0,pre_arb
+672960,"Okamoto, Kazuma",Ropes #19,3B,1.000,ACTIVE ROSTER,17785278,21342300,21342300,guaranteed,signed
+682818,"Pinango, Yohendrick",Ropes #19,OF,0.091,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+650968,"Pozo, Yohel",Ropes #19,C,1.140,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+666142,"Ragans, Cole",Ropes #19,LHP,3.116,7-DAY INJURED LIST,930350,3725540,2874618,arbitration,arbitration
+668939,"Rutschman, Adley",Ropes #19,C,4.000,ACTIVE ROSTER,2525483,2725065,3439136,arbitration,arbitration
+695001,"Santa, Alimber",Ropes #19,RHP,0.118,ACTIVE ROSTER,786102,825407,825407,pre_arb_0,pre_arb
+679977,"Song, Noah",Ropes #19,RHP,1.007,ON OPTION,814000,895400,895400,pre_arb_1,pre_arb
+647336,"Soroka, Mike",Ropes #19,RHP,6.166,ACTIVE ROSTER,2278600,2278600,2278600,guaranteed,signed
+694918,"Tidwell, Blade",Ropes #19,RHP,0.035,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+663656,"Tucker, Kyle",Ropes #19,OF,7.000,ACTIVE ROSTER,13838900,13838900,13838900,guaranteed,signed
+680767,"Vodnik, Victor",Ropes #19,RHP,2.147,ACTIVE ROSTER,831600,1394044,1311848,arbitration,arbitration
+666215,"Whitley, Forrest",Ropes #19,RHP,0.117,FOREIGN,810600,851130,851130,pre_arb_0,pre_arb
+642376,"Yan, Jefry",Ropes #19,LHP,0.041,ACTIVE ROSTER,950001,997501,997501,pre_arb_0,pre_arb
+682928,"Abrams, CJ",Speedsters #3,SS,3.000,ACTIVE ROSTER,12850000,11565000,11565000,guaranteed,signed
+623454,"Anderson, Drew",Speedsters #3,RHP,2.000,ACTIVE ROSTER,5770000,7212500,6635500,pre_arb_2,pre_arb
+686930,"Barnett, Mason",Speedsters #3,RHP,0.063,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+681066,"Bush, Ky",Speedsters #3,LHP,1.000,56-DAY INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+695506,"Caglianone, Jac",Speedsters #3,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+814430,"Callahan, Brett",Speedsters #3,OF,0.034,ACTIVE ROSTER,975001,1072501,1023751,pre_arb_0,pre_arb
+694249,"Carrigg, Cole",Speedsters #3,OF,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+806068,"Emerson, Colt",Speedsters #3,SS,0.132,56-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+805999,"Ewing, A.J.",Speedsters #3,OF,0.132,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+663559,"Falter, Bailey",Speedsters #3,LHP,3.052,ASSIGNED OUTRIGHT,1497356,2393447,2297868,arbitration,arbitration
+676439,"Feduccia, Hunter",Speedsters #3,C,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+663743,"Fortes, Nick",Speedsters #3,C,4.109,ACTIVE ROSTER,3738960,4832086,5318825,arbitration,arbitration
+805299,"Garcia, Brandyn",Speedsters #3,LHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+676395,"Garcia, Robert",Speedsters #3,LHP,2.168,ACTIVE ROSTER,982300,1802988,1619236,arbitration,arbitration
+680869,"Gelof, Zack",Speedsters #3,3B,3.000,ACTIVE ROSTER,910800,1350840,1392935,arbitration,arbitration
+680686,"Gray, Josiah",Speedsters #3,RHP,4.085,56-DAY INJURED LIST,1355942,2082181,2236102,arbitration,arbitration
+656484,"Gray, Tristan",Speedsters #3,3B,0.167,ACTIVE ROSTER,1623470,1704644,1704644,pre_arb_0,pre_arb
+665489,"Guerrero Jr., Vladimir",Speedsters #3,1B,6.096,ACTIVE ROSTER,24000000,30000000,30000000,guaranteed,signed
+663687,"Harris, Hogan",Speedsters #3,LHP,2.008,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+641743,"Kay, Anthony",Speedsters #3,LHP,2.050,ACTIVE ROSTER,8300000,7470000,9545000,pre_arb_2,pre_arb
+677008,"Kjerstad, Heston",Speedsters #3,OF,1.001,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+695667,"Kudrna, Ben",Speedsters #3,RHP,0.007,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+694388,"Loperfido, Joey",Speedsters #3,OF,1.150,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+671936,"Macko, Adam",Speedsters #3,LHP,0.042,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+691785,"Mayer, Marcelo",Speedsters #3,SS,0.125,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+675512,"Melton, Troy",Speedsters #3,RHP,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+666661,"Morillo, Juan",Speedsters #3,RHP,1.093,ACTIVE ROSTER,1525011,1677512,1677512,pre_arb_1,pre_arb
+669194,"Nelson, Ryne",Speedsters #3,RHP,4.029,ACTIVE ROSTER,2604404,4883407,4638638,arbitration,arbitration
+700337,"Quero, Edgar",Speedsters #3,C,1.087,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+670990,"Ramirez, Yohan",Speedsters #3,RHP,1.086,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+592662,"Ray, Robbie",Speedsters #3,LHP,11.065,ACTIVE ROSTER,13250000,13500000,13500000,guaranteed,signed
+694358,"Roby, Tekoah",Speedsters #3,RHP,1.000,END OF SEASON INJURED LIST,760000,836000,836000,pre_arb_1,pre_arb
+808963,"Sasaki, Roki",Speedsters #3,RHP,2.000,ACTIVE ROSTER,39240000,36493200,36493200,guaranteed,signed
+682177,"Schneemann, Daniel",Speedsters #3,UT,2.059,ASSIGNED OUTRIGHT,3729000,3729000,3729000,pre_arb_2,pre_arb
+669947,"Scholtens, Jesse",Speedsters #3,RHP,1.167,ACTIVE ROSTER,1200001,1320001,1320001,pre_arb_1,pre_arb
+663767,"Shugart, Chase",Speedsters #3,RHP,0.146,ACTIVE ROSTER,850001,892501,892501,pre_arb_0,pre_arb
+667755,"Soriano, Jose",Speedsters #3,RHP,3.105,ACTIVE ROSTER,1193700,3463636,3172628,arbitration,arbitration
+608372,"Sugano, Tomoyuki",Speedsters #3,RHP,1.167,ACTIVE ROSTER,2400001,2640001,2640001,pre_arb_1,pre_arb
+677950,"Thomas, Alek",Speedsters #3,OF,3.148,ON OPTION,1635521,2270142,2538080,arbitration,arbitration
+804267,"Thornton, Zac",Speedsters #3,LHP,0.069,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+663494,"Torres, Bryan",Speedsters #3,OF,0.118,ACTIVE ROSTER,4000124,4200130,4200130,pre_arb_0,pre_arb
+668930,"Turang, Brice",Speedsters #3,2B,3.123,ACTIVE ROSTER,974050,3286797,2932337,arbitration,arbitration
+680802,"Weiss, Ryan",Speedsters #3,RHP,0.042,ASSIGNED OUTRIGHT,7450000,9312500,7450000,pre_arb_0,pre_arb
+669330,"Wells, Tyler",Speedsters #3,RHP,5.135,ACTIVE ROSTER,962000,1202500,2204531,arbitration,arbitration
+686894,"Wiemer, Joey",Speedsters #3,OF,1.080,ASSIGNED OUTRIGHT,772000,780000,780000,pre_arb_1,pre_arb
+677961,"Wilcox, Cole",Speedsters #3,RHP,0.118,7-DAY INJURED LIST,777000,815850,815850,pre_arb_0,pre_arb
+695578,"Wood, James",Speedsters #3,OF,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+621237,"Alvarado, Jose",Starks #20,LHP,9.013,ACTIVE ROSTER,2700000,2430000,2430000,guaranteed,signed
+605137,"Bell, Josh",Starks #20,1B,10.085,ACTIVE ROSTER,6729000,8411300,8411300,guaranteed,signed
+608324,"Bregman, Alex",Starks #20,3B,9.026,ACTIVE ROSTER,24516000,29419200,29419200,guaranteed,signed
+669394,"Burger, Jake",Starks #20,1B,3.168,ACTIVE ROSTER,1208459,1440038,1640587,arbitration,arbitration
+681347,"Burrows, Mike",Starks #20,RHP,0.160,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+681481,"Carpenter, Kerry",Starks #20,OF,3.169,ACTIVE ROSTER,2043100,2717006,2938826,arbitration,arbitration
+680779,"Davis, Henry",Starks #20,C,1.158,ACTIVE ROSTER,810600,891660,891660,pre_arb_1,pre_arb
+699823,"Davis, Tyler",Starks #20,RHP,0.098,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_0,pre_arb
+676356,"DeLuca, Jonny",Starks #20,OF,2.000,ACTIVE ROSTER,814000,936100,936100,pre_arb_2,pre_arb
+671109,"Eder, Jake",Starks #20,LHP,0.019,NON-ROSTER,760000,780000,780000,pre_arb_0,pre_arb
+680755,"Fisher, Braydon",Starks #20,RHP,1.073,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+661563,"Gil, Luis",Starks #20,RHP,2.159,ON OPTION,1635621,2196584,2431344,arbitration,arbitration
+656537,"Hill, Derek",Starks #20,OF,2.010,NON-ROSTER,760000,780000,780000,pre_arb_2,pre_arb
+687462,"Horwitz, Spencer",Starks #20,1B,2.098,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+656557,"Houck, Tanner",Starks #20,RHP,5.151,56-DAY INJURED LIST,1794800,1785800,1785800,guaranteed,signed
+628451,"Ibanez, Andy",Starks #20,2B,5.120,ACTIVE ROSTER,1040000,1468000,1386946,arbitration,arbitration
+664728,"Isbel, Kyle",Starks #20,OF,5.060,ACTIVE ROSTER,2850010,2981202,3396652,arbitration,arbitration
+445276,"Jansen, Kenley",Starks #20,RHP,15.037,ACTIVE ROSTER,1467000,1935600,1935600,guaranteed,signed
+663568,"Kolek, Stephen",Starks #20,RHP,2.068,ACTIVE ROSTER,1480050,1702058,1702058,pre_arb_2,pre_arb
+681320,"Lavender, Nate",Starks #20,LHP,0.041,ACTIVE ROSTER,1024124,1075330,1075330,pre_arb_0,pre_arb
+664040,"Lowe, Brandon",Starks #20,2B,8.026,ACTIVE ROSTER,14035500,12632000,12632000,guaranteed,signed
+701162,"Malgeri, Ben",Starks #20,OF,0.041,ACTIVE ROSTER,928000,974400,974400,pre_arb_0,pre_arb
+679525,"Marsh, Alec",Starks #20,RHP,1.119,NON-ROSTER,831600,831600,831600,pre_arb_1,pre_arb
+628708,"Marte, Yunior",Starks #20,RHP,1.105,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_1,pre_arb
+664983,"McCarthy, Jake",Starks #20,OF,4.063,ACTIVE ROSTER,3540785,4214813,4935030,arbitration,arbitration
+656731,"Megill, Tylor",Starks #20,RHP,5.058,END OF SEASON INJURED LIST,5055594,7725932,7315754,arbitration,arbitration
+695657,"Montgomery, Colson",Starks #20,SS,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+666310,"Naylor, Bo",Starks #20,C,1.077,ON OPTION,849200,934120,934120,pre_arb_1,pre_arb
+641941,"Pagan, Emilio",Starks #20,RHP,8.031,ACTIVE ROSTER,1895900,1706300,1706300,guaranteed,signed
+700249,"Povich, Cade",Starks #20,LHP,1.135,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+697812,"Rock, Joe",Starks #20,LHP,0.139,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+642708,"Rosario, Amed",Starks #20,3B,9.001,ACTIVE ROSTER,1857400,2450800,2450800,guaranteed,signed
+702273,"Schultz, Noah",Starks #20,LHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+673540,"Senga, Kodai",Starks #20,RHP,4.000,ACTIVE ROSTER,16767000,18960088,15164174,arbitration,arbitration
+681343,"Smith, Shane",Starks #20,LHP,1.055,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+677588,"Tena, Jose",Starks #20,SS,1.000,ON OPTION,814000,895400,895400,pre_arb_1,pre_arb
+678662,"Tovar, Ezequiel",Starks #20,SS,3.137,ON OPTION,1732159,2155776,2430148,arbitration,arbitration
+664285,"Valdez, Framber",Starks #20,LHP,7.103,ACTIVE ROSTER,18225000,18225000,18225000,guaranteed,signed
+670242,"Wallner, Matt",Starks #20,OF,2.000,ON OPTION,849200,976580,976580,pre_arb_2,pre_arb
+681810,"Warren, Austin",Starks #20,RHP,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+701542,"Warren, Will",Starks #20,RHP,1.133,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+677800,"Abreu, Wilyer",TOOTBLANs #10,OF,2.000,ON OPTION,831600,914760,956340,pre_arb_2,pre_arb
+666176,"Adell, Jo",TOOTBLANs #10,OF,2.119,ON OPTION,930350,1069903,1851798,arbitration,arbitration
+682626,"Alvarez, Francisco",TOOTBLANs #10,C,2.064,ON OPTION,930350,1069903,1069903,pre_arb_2,pre_arb
+678489,"Barrosa, Jorge",TOOTBLANs #10,OF,0.055,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+687749,"Bowen, Jase",TOOTBLANs #10,OF,0.111,ACTIVE ROSTER,1000001,1050001,1050001,pre_arb_0,pre_arb
+683737,"Busch, Michael",TOOTBLANs #10,1B,3.000,ACTIVE ROSTER,910800,6600000,6600000,guaranteed,signed
+683357,"Caissie, Owen",TOOTBLANs #10,OF,0.014,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+701852,"Cavanaugh, Drew",TOOTBLANs #10,C,0.000,ON OPTION,1050001,1102501,1102501,pre_arb_0,pre_arb
+665052,"Conine, Griffin",TOOTBLANs #10,OF,1.161,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+681676,"Fernandez, Ryan",TOOTBLANs #10,RHP,1.161,ACTIVE ROSTER,824001,906401,906401,pre_arb_1,pre_arb
+681508,"Gasper, Mickey",TOOTBLANs #10,C,1.063,ACTIVE ROSTER,1648201,1813021,1813021,pre_arb_1,pre_arb
+656550,"Holmes, Grant",TOOTBLANs #10,RHP,2.115,ON OPTION,910800,1047420,1047420,pre_arb_2,pre_arb
+666134,"Jones, Nolan",TOOTBLANs #10,OF,4.076,ACTIVE ROSTER,760000,950000,889112,arbitration,arbitration
+800600,"Kent, Jackson",TOOTBLANs #10,LHP,0.000,ON OPTION,1513805,1589495,1589495,pre_arb_0,pre_arb
+680757,"Kwan, Steven",TOOTBLANs #10,OF,5.000,ACTIVE ROSTER,7498809,10833994,10235844,arbitration,arbitration
+641778,"Lauer, Eric",TOOTBLANs #10,LHP,7.015,ACTIVE ROSTER,1923000,2403800,2403800,guaranteed,signed
+663993,"Lowe, Nate",TOOTBLANs #10,1B,5.149,ACTIVE ROSTER,7680000,10240000,10240000,guaranteed,signed
+682617,"Luciano, Marco",TOOTBLANs #10,OF,0.034,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+664770,"Lukes, Nathan",TOOTBLANs #10,OF,1.167,ACTIVE ROSTER,814000,895400,895400,pre_arb_1,pre_arb
+686681,"Massey, Michael",TOOTBLANs #10,2B,2.074,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+683748,"Mesa Jr., Victor",TOOTBLANs #10,OF,0.116,ACTIVE ROSTER,4567891,4796286,4796286,pre_arb_0,pre_arb
+605400,"Nola, Aaron",TOOTBLANs #10,RHP,11.139,ACTIVE ROSTER,21775000,21775000,21775000,guaranteed,signed
+689296,"Nunez, Anthony",TOOTBLANs #10,RHP,0.111,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+641933,"O'Neill, Tyler",TOOTBLANs #10,OF,7.089,ACTIVE ROSTER,13225600,13225600,13225600,guaranteed,signed
+671218,"Ramos, Heliot",TOOTBLANs #10,OF,2.003,ON OPTION,1446500,1663475,1663475,pre_arb_2,pre_arb
+694025,"Reyes, Felix",TOOTBLANs #10,OF,0.153,ACTIVE ROSTER,1311112,1376668,1376668,pre_arb_0,pre_arb
+690022,"Ritter, Ryan",TOOTBLANs #10,SS,1.079,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+668670,"Rogers, Jake",TOOTBLANs #10,C,5.148,ACTIVE ROSTER,760000,1098899,1343444,arbitration,arbitration
+667670,"Rooker, Brent",TOOTBLANs #10,OF,4.017,ON OPTION,4428590,5796038,6578769,arbitration,arbitration
+672820,"Sosa, Lenyn",TOOTBLANs #10,IF,2.100,ACTIVE ROSTER,1919280,2207172,2207172,pre_arb_2,pre_arb
+669392,"Taylor, Samad",TOOTBLANs #10,2B,0.104,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+680573,"Woods Richardson, Simeon",TOOTBLANs #10,RHP,2.018,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+682634,"Alcantara, Kevin",Tobacconists #15,OF,1.049,ACTIVE ROSTER,793800,873180,873180,pre_arb_1,pre_arb
+592122,"Austin, Tyler",Tobacconists #15,1B,2.160,END OF SEASON INJURED LIST,2000000,2500000,2500000,arbitration,sheet
+694212,"Basallo, Samuel",Tobacconists #15,C,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+669620,"Basso, Brady",Tobacconists #15,LHP,1.055,ACTIVE ROSTER,831600,914760,914760,pre_arb_1,pre_arb
+663941,"Beck, Tristan",Tobacconists #15,RHP,1.015,ON OPTION,777000,854700,854700,pre_arb_1,pre_arb
+670280,"Bednar, David",Tobacconists #15,RHP,6.050,ACTIVE ROSTER,7020000,8775000,8775000,guaranteed,signed
+703607,"Bolte, Henry",Tobacconists #15,OF,0.132,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+621111,"Buehler, Walker",Tobacconists #15,RHP,5.161,ACTIVE ROSTER,5265000,7020000,7020000,guaranteed,signed
+672744,"Canario, Alexander",Tobacconists #15,OF,2.000,FOREIGN,930350,1069903,1069903,pre_arb_2,pre_arb
+686563,"Cannon, Jonathan",Tobacconists #15,RHP,1.133,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+676917,"Cavalli, Cade",Tobacconists #15,RHP,1.070,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+686555,"Collins, Isaac",Tobacconists #15,OF,1.168,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+621043,"Correa, Carlos",Tobacconists #15,SS,11.065,END OF SEASON INJURED LIST,21445400,19300900,19300900,guaranteed,signed
+660853,"De Los Santos, Enyel",Tobacconists #15,RHP,4.039,ACTIVE ROSTER,1274689,2404117,2208993,arbitration,arbitration
+820862,"Fermin, Jose",Tobacconists #15,RHP,1.121,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+690976,"Freeland, Alex",Tobacconists #15,SS,0.167,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+656464,"Ginkel, Kevin",Tobacconists #15,RHP,5.005,ACTIVE ROSTER,2616328,3710513,3693196,arbitration,arbitration
+656492,"Griffin, Foster",Tobacconists #15,LHP,2.059,ACTIVE ROSTER,6250000,6250000,6250000,guaranteed,signed
+623474,"Herget, Jimmy",Tobacconists #15,RHP,1.150,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+687231,"Hernaiz, Darell",Tobacconists #15,SS,0.146,ACTIVE ROSTER,777000,815850,815850,pre_arb_0,pre_arb
+669165,"Hurt, Kyle",Tobacconists #15,RHP,2.006,ACTIVE ROSTER,760000,874000,874000,pre_arb_2,pre_arb
+701678,"Lee, Hao-Yu",Tobacconists #15,2B,0.083,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+808982,"Lee, Jung Hoo",Tobacconists #15,OF,3.000,ACTIVE ROSTER,25536000,25536000,25536000,guaranteed,signed
+668984,"Legumina, Casey",Tobacconists #15,RHP,1.009,ACTIVE ROSTER,1000000,1100000,1100000,pre_arb_1,pre_arb
+805300,"Marsee, Jakob",Tobacconists #15,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+682243,"Miller, Bryce",Tobacconists #15,RHP,3.147,ACTIVE ROSTER,1717299,2842778,2463861,arbitration,arbitration
+672515,"Moreno, Gabriel",Tobacconists #15,C,3.049,ACTIVE ROSTER,930350,5504000,5504000,guaranteed,signed
+808959,"Murakami, Munetaka",Tobacconists #15,1B,1.000,ACTIVE ROSTER,17000000,19210000,19210000,guaranteed,signed
+605397,"Musgrove, Joe",Tobacconists #15,RHP,9.138,ACTIVE ROSTER,16500000,15850000,15850000,guaranteed,signed
+669467,"Pallante, Andre",Tobacconists #15,RHP,3.124,7-DAY INJURED LIST,930350,1952093,1979137,arbitration,arbitration
+677592,"Pereira, Everson",Tobacconists #15,OF,2.022,7-DAY INJURED LIST,814000,936100,936100,pre_arb_2,pre_arb
+687570,"Prielipp, Connor",Tobacconists #15,LHP,0.153,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+670231,"Rave, John",Tobacconists #15,OF,0.041,ACTIVE ROSTER,800001,840001,840001,pre_arb_0,pre_arb
+669308,"Reynolds, Sean",Tobacconists #15,RHP,0.007,FOREIGN,793800,833490,833490,pre_arb_0,pre_arb
+694384,"Schanuel, Nolan",Tobacconists #15,1B,3.000,ACTIVE ROSTER,910800,1742439,1759510,arbitration,arbitration
+807713,"Shaw, Matt",Tobacconists #15,3B,1.159,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+660761,"Suarez, Jose",Tobacconists #15,LHP,3.160,ACTIVE ROSTER,760000,1516678,1386287,arbitration,arbitration
+666211,"Trammell, Taylor",Tobacconists #15,OF,2.092,ACTIVE ROSTER,960124,1104143,1104143,pre_arb_2,pre_arb
+678246,"Vargas, Miguel",Tobacconists #15,3B,3.112,ACTIVE ROSTER,974050,2009549,892544,arbitration,arbitration
+681402,"Varland, Gus",Tobacconists #15,RHP,0.105,ON OPTION,1150001,1207501,1207501,pre_arb_0,pre_arb
+805779,"Wilson, Jacob",Tobacconists #15,SS,2.000,7-DAY INJURED LIST,814000,936100,936100,pre_arb_2,pre_arb
+669398,"Workman, Gage",Tobacconists #15,3B,0.014,ON OPTION,1325601,1391881,1391881,pre_arb_0,pre_arb
+694377,"Yorke, Nick",Tobacconists #15,2B,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+680916,"Aleman, Franco",Valkyries #2,RHP,0.000,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+670541,"Alvarez, Yordan",Valkyries #2,OF,7.082,ACTIVE ROSTER,10093300,10093300,10093300,guaranteed,signed
+622088,"Antone, Tejay",Valkyries #2,RHP,4.126,ASSIGNED OUTRIGHT,760000,1951528,1636144,arbitration,arbitration
+681293,"Arrighetti, Spencer",Valkyries #2,RHP,1.071,ON OPTION,793800,873180,873180,pre_arb_1,pre_arb
+641343,"Bauers, Jake",Valkyries #2,1B,5.122,ACTIVE ROSTER,1772605,2411573,2533473,arbitration,arbitration
+669622,"Bender, Anthony",Valkyries #2,RHP,4.070,56-DAY INJURED LIST,1469401,2482354,2410922,arbitration,arbitration
+592155,"Booser, Cam",Valkyries #2,LHP,1.112,ACTIVE ROSTER,801001,881101,881101,pre_arb_1,pre_arb
+680694,"Bradish, Kyle",Valkyries #2,RHP,4.127,ACTIVE ROSTER,2328213,3861032,3657553,arbitration,arbitration
+641401,"Brogdon, Connor",Valkyries #2,RHP,3.028,ASSIGNED OUTRIGHT,760000,1427587,1209922,arbitration,arbitration
+575929,"Contreras, Willson",Valkyries #2,1B,10.000,ACTIVE ROSTER,20314800,23158900,23158900,guaranteed,signed
+683000,"Cornelio, Riley",Valkyries #2,RHP,1.000,ON OPTION,760000,836000,836000,pre_arb_1,pre_arb
+800050,"DeLauter, Chase",Valkyries #2,OF,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+689266,"Dodd, Dylan",Valkyries #2,LHP,1.065,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+680977,"Donovan, Brendan",Valkyries #2,UT,4.050,7-DAY INJURED LIST,2349335,3610985,3759981,arbitration,arbitration
+666808,"Doval, Camilo",Valkyries #2,RHP,4.071,ON OPTION,1553205,2662096,2533489,arbitration,arbitration
+643289,"Dubon, Mauricio",Valkyries #2,UT,5.151,ACTIVE ROSTER,6158742,8081654,8569062,arbitration,arbitration
+669242,"Edman, Tommy",Valkyries #2,UT,7.089,ACTIVE ROSTER,17325000,17325000,17325000,guaranteed,signed
+608650,"Enns, Dietrich",Valkyries #2,LHP,0.000,ASSIGNED OUTRIGHT,1381850,1381850,1381850,pre_arb_0,pre_arb
+666023,"Fermin, Freddy",Valkyries #2,C,3.073,ON OPTION,1956150,2341238,2590720,arbitration,arbitration
+678606,"Ferrer, Jose A.",Valkyries #2,LHP,1.145,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+804606,"Griffin, Konnor",Valkyries #2,SS,1.000,ACTIVE ROSTER,760000,836000,836000,pre_arb_1,pre_arb
+701656,"Henderson, Logan",Valkyries #2,RHP,0.055,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+670059,"Holderman, Colin",Valkyries #2,RHP,4.083,ACTIVE ROSTER,1300001,1867900,2050060,arbitration,arbitration
+680777,"Jeffers, Ryan",Valkyries #2,C,4.078,ACTIVE ROSTER,1939755,2443186,2974779,arbitration,arbitration
+676083,"Junk, Janson",Valkyries #2,RHP,1.168,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+663893,"Little, Brendon",Valkyries #2,LHP,1.106,ASSIGNED OUTRIGHT,831600,831600,831600,pre_arb_1,pre_arb
+642528,"Loaisiga, Jonathan",Valkyries #2,RHP,5.147,ACTIVE ROSTER,760000,1725828,1807492,arbitration,arbitration
+606466,"Marte, Ketel",Valkyries #2,2B,10.076,ACTIVE ROSTER,39330000,35397000,35397000,guaranteed,signed
+595345,"Okert, Steven",Valkyries #2,LHP,4.164,7-DAY INJURED LIST,925000,2544505,2367570,arbitration,arbitration
+656848,"Petersen, Michael",Valkyries #2,RHP,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+677594,"Rodriguez, Julio",Valkyries #2,OF,5.000,ACTIVE ROSTER,16869900,15182900,15182900,guaranteed,signed
+657746,"Ryan, Joe",Valkyries #2,RHP,4.092,ACTIVE ROSTER,3402872,6517043,6402316,arbitration,arbitration
+650911,"Sanchez, Cristopher",Valkyries #2,LHP,3.070,ACTIVE ROSTER,2791050,7774092,8201856,arbitration,arbitration
+681895,"Sisk, Evan",Valkyries #2,LHP,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+671922,"Smith, Cade",Valkyries #2,RHP,2.140,ACTIVE ROSTER,843700,2608781,3082566,arbitration,arbitration
+642397,"Soto, Gregory",Valkyries #2,LHP,5.161,ACTIVE ROSTER,1450000,1812500,2747894,arbitration,arbitration
+668715,"Steer, Spencer",Valkyries #2,1B,3.076,56-DAY INJURED LIST,930350,1505208,1721082,arbitration,arbitration
+664702,"Straw, Myles",Valkyries #2,OF,5.090,ACTIVE ROSTER,1932313,2528788,2899503,arbitration,arbitration
+691019,"Teel, Kyle",Valkyries #2,C,0.140,ON OPTION,777000,815850,815850,pre_arb_0,pre_arb
+669326,"Teodosio, Bryce",Valkyries #2,OF,0.000,ASSIGNED OUTRIGHT,760000,780000,780000,pre_arb_0,pre_arb
+801139,"Tolle, Payton",Valkyries #2,LHP,1.028,ACTIVE ROSTER,777000,815850,854700,pre_arb_1,pre_arb
+810938,"Williamson, Ben",Valkyries #2,3B,0.098,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+645261,"Alcantara, Sandy",Villagers #24,RHP,7.075,ACTIVE ROSTER,18816000,18816000,18816000,guaranteed,signed
+678394,"Bello, Brayan",Villagers #24,RHP,3.093,ACTIVE ROSTER,930350,2547317,2503505,arbitration,arbitration
+593428,"Bogaerts, Xander",Villagers #24,SS,12.135,ACTIVE ROSTER,40293700,36264300,36264300,guaranteed,signed
+682998,"Carroll, Corbin",Villagers #24,OF,3.109,ACTIVE ROSTER,974050,5337647,5593016,arbitration,arbitration
+695508,"Cauley, Cameron",Villagers #24,SS,0.062,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+683409,"Chivilli, Angel",Villagers #24,RHP,1.132,ACTIVE ROSTER,831600,914760,914760,pre_arb_1,pre_arb
+676710,"Crawford, Kutter",Villagers #24,RHP,4.168,56-DAY INJURED LIST,4147828,5044280,5086853,arbitration,arbitration
+686217,"Frelick, Sal",Villagers #24,OF,2.168,ACTIVE ROSTER,831600,3036530,2719849,arbitration,arbitration
+690978,"Fulton, Dax",Villagers #24,LHP,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+668678,"Gallen, Zac",Villagers #24,RHP,6.000,7-DAY INJURED LIST,11880000,18900000,18900000,guaranteed,signed
+672782,"Gomez, Yoendrys",Villagers #24,RHP,2.030,ACTIVE ROSTER,831600,956340,956340,pre_arb_2,pre_arb
+693304,"Gonzales, Nick",Villagers #24,INF,2.135,ACTIVE ROSTER,930350,1710059,1499070,arbitration,arbitration
+663647,"Hayes, Ke'Bryan",Villagers #24,3B,6.000,ACTIVE ROSTER,8125000,8125000,8125000,guaranteed,signed
+677161,"Kelly, Zack",Villagers #24,RHP,3.000,56-DAY INJURED LIST,930350,1727221,1539607,arbitration,arbitration
+665152,"Kremer, Dean",Villagers #24,RHP,4.085,ACTIVE ROSTER,2715353,5273566,4944323,arbitration,arbitration
+811965,"Kuroda-Grauer, Joshua",Villagers #24,SS,0.069,7-DAY INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
+669127,"Langeliers, Shea",Villagers #24,C,3.161,END OF SEASON INJURED LIST,3309381,5744800,5706103,arbitration,arbitration
+686676,"Lee, Korey",Villagers #24,C,1.110,ON OPTION,871200,958320,958320,pre_arb_1,pre_arb
+672640,"Lopez, Otto",Villagers #24,SS,3.000,ACTIVE ROSTER,910800,2148270,1876775,arbitration,arbitration
+625643,"Lopez, Reynaldo",Villagers #24,RHP,7.077,7-DAY INJURED LIST,7700000,7700000,7700000,guaranteed,signed
+687273,"Mathews, Quinn",Villagers #24,LHP,0.055,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+682641,"Matos, Luis",Villagers #24,OF,1.140,ON OPTION,831600,914760,914760,pre_arb_1,pre_arb
+683232,"Mears, Nick",Villagers #24,RHP,3.150,56-DAY INJURED LIST,1358792,2102811,2069641,arbitration,arbitration
+669004,"Melendez, MJ",Villagers #24,OF,3.070,ON OPTION,1750000,2187500,2800772,arbitration,arbitration
+682254,"Montgomery, Mason",Villagers #24,LHP,0.160,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+663624,"Mountcastle, Ryan",Villagers #24,1B,6.077,56-DAY INJURED LIST,9900000,12375000,12375000,guaranteed,signed
+677053,"Nardi, Andrew",Villagers #24,LHP,4.000,END OF SEASON INJURED LIST,1375566,2060847,2166785,arbitration,arbitration
+681393,"Norby, Connor",Villagers #24,3B,1.142,ACTIVE ROSTER,777000,854700,854700,pre_arb_1,pre_arb
+691620,"Quero, Jeferson",Villagers #24,C,0.021,ON OPTION,760000,798000,798000,pre_arb_0,pre_arb
+670042,"Raley, Luke",Villagers #24,OF,4.129,ACTIVE ROSTER,1394730,1335169,1956873,arbitration,arbitration
+695684,"Rodriguez-Cruz, Elmer",Villagers #24,RHP,0.041,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+668941,"Romero, JoJo",Villagers #24,LHP,5.090,ACTIVE ROSTER,2466305,4159274,3690917,arbitration,arbitration
+695336,"Saggese, Thomas",Villagers #24,SS,0.146,ACTIVE ROSTER,760000,798000,798000,pre_arb_0,pre_arb
+663485,"Sands, Cole",Villagers #24,RHP,3.000,ON OPTION,930350,1848183,1904806,arbitration,arbitration
+623149,"Sewald, Paul",Villagers #24,RHP,6.071,ACTIVE ROSTER,760000,950000,950000,guaranteed,signed
+686218,"Sheehan, Emmet",Villagers #24,RHP,3.028,ACTIVE ROSTER,851000,2397319,2206480,arbitration,arbitration
+663903,"Singer, Brady",Villagers #24,RHP,4.137,ACTIVE ROSTER,5128157,8566631,8243392,arbitration,arbitration
+686580,"Slaten, Justin",Villagers #24,RHP,2.168,ACTIVE ROSTER,2830300,3517430,3493746,arbitration,arbitration
+669065,"Stowers, Kyle",Villagers #24,OF,3.077,ACTIVE ROSTER,930350,2459791,2416980,arbitration,arbitration
+665750,"Taveras, Leody",Villagers #24,OF,4.102,ACTIVE ROSTER,1292466,1352721,1780376,arbitration,arbitration
+682227,"Williamson, Brandon",Villagers #24,LHP,3.000,56-DAY INJURED LIST,910800,1579107,1650419,arbitration,arbitration
+668390,"Winn, Cole",Villagers #24,RHP,0.153,END OF SEASON INJURED LIST,760000,798000,798000,pre_arb_0,pre_arb
