@@ -1,6 +1,6 @@
 #!/bin/bash
 # Every 60 seconds, run the jobs that are due in the admin.
-# The npl-scheduled-jobs App Platform worker runs this script.
+# The npl-reload App Platform worker runs this script.
 
 while [ 1 ];
 do

@@ -235,6 +235,16 @@ class CommandHelpUnitTests(SimpleTestCase):
         self.assertIn("&quot;load_fg_stats&quot;: &quot;&quot;", html)
 
 
+SEEDED_COMMANDS = ("reload_sheets", "live_update")
+
+
+def hold_seeded_jobs():
+    """The roster and stat jobs are due on the hour. Hold them so a tick test does not run them."""
+    models.ScheduledJob.objects.filter(command__in=SEEDED_COMMANDS).update(
+        next_run=timezone.now() + timedelta(days=30)
+    )
+
+
 def due_job(**overrides):
     fields = dict(
         name="Job",
@@ -252,6 +262,9 @@ def due_job(**overrides):
 
 
 class ScheduledJobIntegrationTests(TestCase):
+    def setUp(self):
+        hold_seeded_jobs()
+
     def test_a_due_job_runs_and_a_future_job_waits(self):
         due = due_job(name="Due")
         waiting = due_job(name="Waiting", next_run=timezone.now() + timedelta(hours=2))
@@ -414,8 +427,32 @@ class ScheduledJobIntegrationTests(TestCase):
         self.assertGreater(job.next_run, timezone.now() - timedelta(minutes=1))
 
 
+class SeededRosterJobTests(TestCase):
+    def test_the_roster_workbook_reload_is_an_hourly_job(self):
+        job = models.ScheduledJob.objects.get(name="Reload roster workbook")
+        self.assertEqual(job.command, "reload_sheets")
+        self.assertEqual(job.args, "")
+        self.assertEqual(job.mode, models.ScheduledJob.RECURRING)
+        self.assertEqual(job.cron, "0 * * * *")
+        self.assertTrue(job.enabled)
+        self.assertFalse(job.is_running)
+        local = timezone.localtime(job.next_run)
+        self.assertEqual(zone_key(local), "US/Eastern")
+        self.assertEqual((local.minute, local.second), (0, 0))
+        self.assertGreater(job.next_run, timezone.now() - timedelta(minutes=1))
+
+    def test_the_live_stat_update_is_an_hourly_job(self):
+        job = models.ScheduledJob.objects.get(name="Live stat update")
+        self.assertEqual(job.command, "live_update")
+        self.assertEqual(job.cron, "0 * * * *")
+        self.assertEqual(job.mode, models.ScheduledJob.RECURRING)
+        self.assertTrue(job.enabled)
+        self.assertFalse(job.is_running)
+
+
 class ScheduledJobE2ETests(TestCase):
     def setUp(self):
+        hold_seeded_jobs()
         self.user = User.objects.create_superuser(email="commish@example.com", password="password")
         self.client.force_login(self.user)
 
@@ -526,6 +563,33 @@ class ScheduledJobE2ETests(TestCase):
         self.assertLessEqual(idle.next_run, timezone.now())
         self.assertTrue(running.is_running)
         self.assertEqual(running.next_run, before)
+
+    def test_run_on_the_next_tick_runs_an_idle_one_off(self):
+        when = timezone.now() + timedelta(days=2)
+        job = models.ScheduledJob.objects.create(
+            name="Once",
+            command="shell",
+            args="-c \"print('ONCE-TICK')\"",
+            mode=models.ScheduledJob.ONCE,
+            run_at=when,
+            next_run=when,
+            enabled=False,
+        )
+        response = self.client.post(
+            reverse("admin:npl_scheduledjob_changelist"),
+            {
+                "action": "queue_for_next_tick",
+                "_selected_action": [str(job.pk)],
+            },
+            follow=True,
+        )
+        self.assertEqual(response.status_code, 200)
+        run_due_jobs()
+        job.refresh_from_db()
+        run = job.runs.get()
+        self.assertEqual(run.status, models.JobRun.SUCCESS)
+        self.assertIn("ONCE-TICK", run.stdout)
+        self.assertFalse(job.enabled)
 
     def _command_widget(self, response):
         content = response.content.decode()
