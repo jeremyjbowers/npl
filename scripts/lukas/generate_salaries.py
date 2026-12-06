@@ -336,7 +336,6 @@ def main():
     figures = [player["service"] for player in players]
     band = sorted(figure for figure in figures if 2 <= figure < 3)
     super_two = band[min(int(len(band) * 78 / 100), len(band) - 1)] if band else None
-    print(f"2026 mean ${mean_salary:,.0f}, Super Two {super_two}")
 
     arb_hitters = []
     arb_pitchers = []
