@@ -58,7 +58,7 @@ def unseed_scheduled_jobs(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("npl", "0071_site_admin"),
+        ("npl", "0070_exact_2027_salary_cap"),
     ]
 
     operations = [
