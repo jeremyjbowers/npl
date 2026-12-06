@@ -9,8 +9,13 @@ from npl import models, utils
 from npl.transactions.catalog import get_kind, normalize_sheet_type, sheet_asset_type
 from npl.transactions.clubs import franchise_number
 
-DEFAULT_YEARS = (2026, 2025)
 SKIP_TYPES = {"", "transaction", "ss"}
+
+
+def default_archive_years():
+    """The league year and the year before it. ``reload_sheets`` loads these."""
+    year = int(settings.LEAGUE_YEAR)
+    return (year, year - 1)
 
 
 def _cell(row, index):
@@ -79,8 +84,9 @@ def parse_transaction_row(row):
 
 class Command(BaseCommand):
     help = (
-        "Load archived transactions from the 2026 and 2025 transaction sheets. "
-        "Optional argument: --year, which can be repeated. The default is 2026 and 2025."
+        "Load archived transactions from the league-year sheet and the year before. "
+        "Optional argument: --year, which can be repeated. "
+        "The default is the league year and the previous year."
     )
 
     def add_arguments(self, parser):
@@ -89,11 +95,11 @@ class Command(BaseCommand):
             action="append",
             type=int,
             dest="years",
-            help="Sheet year to load. Repeat for more than one. Default: 2026 and 2025.",
+            help="Sheet year to load. Repeat for more than one. Default: the league year and the year before.",
         )
 
     def handle(self, *args, **options):
-        years = options["years"] or list(DEFAULT_YEARS)
+        years = options["years"] or list(default_archive_years())
         deleted, _ = models.Transaction.objects.filter(is_archive_transaction=True).delete()
         if deleted:
             self.stdout.write(f"Removed {deleted} previously archived transactions.")
