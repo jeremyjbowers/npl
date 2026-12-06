@@ -567,7 +567,8 @@ class WaiverRequestForm(BaseTransactionForm):
             ('release', 'If cleared, release'),
         ],
         widget=forms.Select(attrs={'class': 'select'}),
-        label="5+ service time"
+        label="5+ service time",
+        help_text="A player with five or more years will not accept an outright assignment. Release him or send him through Triple-A.",
     )
     
     purpose = forms.CharField(

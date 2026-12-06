@@ -85,12 +85,19 @@ LEAGUE_MINIMUMS = {
     2027: 780_000,
 }
 
-# International bonus pool the league wires into cash reserves each year.
+# Opening cash and the international pool, from last year's straight
+# winning percentage. Three tiers of eight. The worst eight get the first
+# amount. Cash and the IFA pool are the same number. Playoff place is not
+# used. assign_cash_and_ifa writes them once, when the year opens.
 IFA_ALLOTMENT = {
     "bottom": 5_750_000,
     "middle": 5_250_000,
     "top": 4_750_000,
 }
+
+# Arbitration salaries stay open for appeal for two weeks. The raise script
+# is still coming; this is only the window Lukas set.
+APPEAL_WINDOW_DAYS = 14
 
 PROJECTION_LABELS = {
     "SALARY CAP": "salary_cap",

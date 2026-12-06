@@ -406,7 +406,7 @@ class ContractAdmin(admin.ModelAdmin):
 class PlayerAdmin(admin.ModelAdmin):
     model = Player
     list_display = ['last_name', 'first_name', 'position', 'team', 'mlb_org', 'mlb_id', 'scoresheet_id']
-    list_filter = ['team', 'mlb_org', 'position']
+    list_filter = ['team', 'mlb_org', 'position', 'five_plus_service']
     search_fields = ['name', 'team__full_name', 'mlb_org', 'scoresheet_id']
 
 
