@@ -128,6 +128,7 @@ class LogTextUnitTests(SimpleTestCase):
 
 # Arguments a commissioner types, in order. An empty list means the command takes none.
 COMMAND_HELP_ARGUMENTS = {
+    "activate_injured_list": ["--confirm"],
     "archive_download_fg_stats": ["season"],
     "archive_update_stats_from_fg_stats": ["season"],
     "backfill_trades": ["--dry-run"],
