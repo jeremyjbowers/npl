@@ -145,6 +145,16 @@ def money_moves(code, team, assets, contract_terms=None):
         bonus = _signing_cap_hit(assets, contract_terms)
         if bonus and team is not None:
             moves.append((team.id, "ifa", -bonus))
+    # Purchasing a minor-league contract brings that salary onto the cap.
+    # He is already on the club, so this is the first time the salary counts.
+    if code == "purchase_contract" and team is not None:
+        for asset in assets:
+            player = asset.get("player")
+            if player is None:
+                continue
+            salary = _current_salary(player, team)
+            if salary:
+                moves.append((team.id, "cap", -salary))
     # A release and an amnesty both take the salary off the books. Amnesty
     # does not add a penalty on top of voiding the contract. A nontender
     # absolves the salary the same way: the obligation returns to cap space,

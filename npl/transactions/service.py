@@ -1,8 +1,9 @@
 """Create and resolve transaction proposals.
 
 Web forms, the JSON API, and MCP tools all call these functions.
-Executing a proposal writes the historical Transaction ledger. It does not
-move players, contracts, or draft picks; directors still apply roster effects.
+Executing a proposal writes the historical Transaction ledger. An approved
+purchase puts the player on the 40-man and takes his salary off the cap.
+Other roster moves stay with the directors.
 """
 
 import datetime
@@ -503,6 +504,9 @@ def execute_proposal(user, proposal):
         asset.save(update_fields=["executed_transaction", "last_modified"])
 
     _open_stint(proposal, when)
+    from npl.transactions.purchases import apply_purchase
+
+    apply_purchase(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])

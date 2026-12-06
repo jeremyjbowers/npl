@@ -552,10 +552,16 @@ def _review_proposal(request, proposal):
         except TransactionError as exc:
             messages.error(request, str(exc))
         else:
-            messages.success(
-                request,
-                "Posted to the transaction log. The roster move is still yours to apply.",
-            )
+            if proposal.kind == "purchase_contract":
+                messages.success(
+                    request,
+                    "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
+                )
+            else:
+                messages.success(
+                    request,
+                    "Posted to the transaction log. The roster move is still yours to apply.",
+                )
     else:
         messages.error(request, "Choose a review action.")
 

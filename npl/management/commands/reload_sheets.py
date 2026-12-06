@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
+from npl.transactions.purchases import manifest_executed_purchases
 
 
 STEPS = (
@@ -33,6 +34,9 @@ class Command(BaseCommand):
             except Exception:
                 failed.append(name)
                 traceback.print_exc()
+        # The sheet is the roster the club filed before this purchase. Put
+        # approved purchases back on the 40-man and take the salary off the cap.
+        manifest_executed_purchases()
         if failed:
             raise CommandError(
                 "These steps failed, and the rest still ran: " + ", ".join(failed) + "."

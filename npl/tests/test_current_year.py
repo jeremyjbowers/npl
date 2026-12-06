@@ -38,8 +38,11 @@ class CurrentYearColumnTests(SimpleTestCase):
         self.assertEqual(current_summary(parsed, settings.LEAGUE_YEAR)["payroll"], 200)
 
     def test_reload_sheets_reads_the_team_tabs(self):
-        with patch("npl.management.commands.reload_sheets.call_command") as mocked:
+        with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
+            "npl.management.commands.reload_sheets.manifest_executed_purchases"
+        ) as manifest:
             Command().handle()
+        manifest.assert_called_once_with()
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
             [
@@ -56,9 +59,12 @@ class CurrentYearColumnTests(SimpleTestCase):
             if name == "initial_load_teams":
                 raise CommandError("League matching query does not exist.")
 
-        with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked:
+        with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
+            "npl.management.commands.reload_sheets.manifest_executed_purchases"
+        ) as manifest:
             with self.assertRaises(CommandError) as raised:
                 Command().handle()
+        manifest.assert_called_once_with()
         self.assertIn("initial_load_teams", str(raised.exception))
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
