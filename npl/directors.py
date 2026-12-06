@@ -3,6 +3,9 @@
 Login emails come from the Team Owners sheet. Staff status opens the director
 pages. The proposal permissions are what let that same person open Review
 proposals and flag a filing. A director is not made a superuser.
+
+Site admins are Django superusers. That flag is separate from director staff
+and is set only for the emails in SITE_ADMIN_EMAILS.
 """
 
 from django.apps import apps
@@ -17,6 +20,11 @@ DIRECTOR_EMAILS = (
     "lvlahos343@gmail.com",
     "chrisfargis@gmail.com",
     "baldrige@gmail.com",
+    "jeremyjbowers@gmail.com",
+)
+
+# Django superusers: is_staff and is_superuser.
+SITE_ADMIN_EMAILS = (
     "jeremyjbowers@gmail.com",
 )
 
@@ -49,6 +57,35 @@ def grant_director_staff():
                 user.is_staff = True
                 user.save(update_fields=["is_staff"])
             user.user_permissions.add(*permissions)
+            updated.append(user.email)
+    return updated, missing
+
+
+def grant_site_admins():
+    """Mark each site admin as a Django superuser.
+
+    Returns ``(updated emails, missing emails)``. An address with no login
+    account is left missing. This does not create an account, change a
+    password, or touch any other login.
+    """
+    User = get_user_model()
+    updated = []
+    missing = []
+    for email in SITE_ADMIN_EMAILS:
+        accounts = list(User.objects.filter(email__iexact=email))
+        if not accounts:
+            missing.append(email)
+            continue
+        for user in accounts:
+            fields = []
+            if not user.is_staff:
+                user.is_staff = True
+                fields.append("is_staff")
+            if not user.is_superuser:
+                user.is_superuser = True
+                fields.append("is_superuser")
+            if fields:
+                user.save(update_fields=fields)
             updated.append(user.email)
     return updated, missing
 
