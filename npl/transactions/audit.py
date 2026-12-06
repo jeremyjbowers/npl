@@ -1,6 +1,7 @@
 """Checks for every defined transaction type, and for the league sheet.
 
-The 2025 and 2026 transaction tabs are the logs on the league workbook.
+The saved snapshot is the 2025 and 2026 transaction tabs. The table also
+shows the years ``reload_sheets`` reads, which follow the league year.
 Earlier seasons are not on that sheet. ``director_audit`` files each type,
 posts a ledger row, and rolls the whole run back so a director can read
 the result without changing a roster.
@@ -17,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from npl import models
-from npl.management.commands.initial_load_transactions import parse_transaction_row
+from npl.management.commands.initial_load_transactions import default_archive_years, parse_transaction_row
 from npl.transactions.catalog import (
     ASSET_LABELS,
     CATEGORIES,
@@ -143,6 +144,42 @@ def _check(name, group, passed, detail, code=""):
     return {"name": name, "group": group, "code": code, "passed": passed, "detail": detail}
 
 
+def sheet_years(corpus):
+    """Years to show: the saved snapshot, plus the years a reload reads now.
+
+    A year reload reads that is not in the snapshot is still a column. Its
+    cells stay blank instead of pretending the sheet had zero rows.
+    """
+    recognized = (corpus.get("source") or {}).get("recognized_rows") or {}
+    snapshot = {str(year) for year in recognized}
+    shown = set(snapshot)
+    shown.update(str(year) for year in default_archive_years())
+    years = sorted(shown, key=int)
+    return years, snapshot
+
+
+def _year_cells(counts, years, snapshot):
+    counts = counts or {}
+    cells = []
+    for year in years:
+        if year in snapshot:
+            cells.append({"year": year, "count": int(counts.get(year) or 0), "known": True})
+        else:
+            cells.append({"year": year, "count": None, "known": False})
+    return cells
+
+
+def _join(items, conjunction="and"):
+    items = [str(item) for item in items]
+    if not items:
+        return ""
+    if len(items) == 1:
+        return items[0]
+    if len(items) == 2:
+        return f"{items[0]} {conjunction} {items[1]}"
+    return ", ".join(items[:-1]) + f", {conjunction} " + items[-1]
+
+
 def _expect(condition, message):
     if not condition:
         raise AuditFailure(message)
@@ -178,32 +215,33 @@ def sheet_report():
         )
     )
 
+    years, snapshot = sheet_years(corpus)
+    snapshot_phrase = _join(sorted(snapshot, key=int))
     unmapped = corpus.get("unmapped_labels") or []
     checks.append(
         _check(
             "unmapped",
             "sheet",
             not unmapped,
-            "Every dated label on the 2025 and 2026 tabs maps to a defined type."
+            f"Every dated label on the {snapshot_phrase} tabs maps to a defined type."
             if not unmapped
             else "Unmapped sheet labels: " + ", ".join(unmapped) + ".",
         )
     )
 
     recognized = (corpus.get("source") or {}).get("recognized_rows") or {}
-    counted = {"2025": 0, "2026": 0}
+    counted = {year: 0 for year in snapshot}
     for row in corpus.get("labels") or []:
-        for year in ("2025", "2026"):
+        for year in snapshot:
             counted[year] += int((row.get("counts") or {}).get(year) or 0)
-    count_ok = counted["2025"] == int(recognized.get("2025") or -1) and counted["2026"] == int(
-        recognized.get("2026") or -1
-    )
+    count_ok = all(counted[year] == int(recognized.get(year) or -1) for year in snapshot)
+    count_detail = _join(f"{year} has {counted[year]}" for year in sorted(snapshot, key=int))
     checks.append(
         _check(
             "counts",
             "sheet",
             count_ok,
-            f"2025 has {counted['2025']} dated transactions and 2026 has {counted['2026']}."
+            f"{count_detail}."
             if count_ok
             else "The per-label counts do not add up to the tab totals.",
         )
@@ -233,6 +271,7 @@ def sheet_report():
                 "type_label": KINDS.get(row.get("code") or "", {}).get("label", ""),
                 "count_2025": int(row["counts"].get("2025") or 0),
                 "count_2026": int(row["counts"].get("2026") or 0),
+                "year_counts": _year_cells(row.get("counts"), years, snapshot),
                 "example": _example_text(cells),
                 "passed": passed,
                 "detail": detail,
@@ -264,6 +303,7 @@ def sheet_report():
                 "qualifier": row.get("qualifier") or "",
                 "count_2025": int(row["counts"].get("2025") or 0),
                 "count_2026": int(row["counts"].get("2026") or 0),
+                "year_counts": _year_cells(row.get("counts"), years, snapshot),
                 "example": _example_text((row.get("example") or {}).get("cells") or []),
                 "cells": (row.get("example") or {}).get("cells") or [],
                 "passed": not problems,
@@ -271,7 +311,14 @@ def sheet_report():
             }
         )
 
-    return {"corpus": corpus, "checks": checks, "labels": label_rows, "pieces": piece_rows}
+    return {
+        "corpus": corpus,
+        "checks": checks,
+        "labels": label_rows,
+        "pieces": piece_rows,
+        "years": years,
+        "snapshot": sorted(snapshot, key=int),
+    }
 
 
 def _example_text(cells):
@@ -303,14 +350,18 @@ def _combine(sheet, filings):
         if not row["passed"]:
             label_problems.setdefault(row["code"], []).append(f"{row['label']}: {row['detail']}")
 
+    years = sheet["years"]
+    snapshot = sheet["snapshot"]
     counts = {}
     names = {}
     for row in sheet["labels"]:
-        bucket = counts.setdefault(row["code"], {"2025": 0, "2026": 0})
-        bucket["2025"] += row["count_2025"]
-        bucket["2026"] += row["count_2026"]
+        bucket = counts.setdefault(row["code"], {})
+        for cell in row["year_counts"]:
+            if cell["known"]:
+                bucket[cell["year"]] = bucket.get(cell["year"], 0) + cell["count"]
         names.setdefault(row["code"], []).append(row["label"])
 
+    absent = f"Not in the {_join(snapshot, 'or')} transaction logs"
     kinds = []
     for code, kind in KINDS.items():
         filing = by_name.get(f"filing:{code}")
@@ -319,16 +370,17 @@ def _combine(sheet, filings):
         if code in label_problems:
             detail = detail + " " + " ".join(label_problems[code])
         sheet_names = names.get(code) or []
-        tally = counts.get(code) or {"2025": 0, "2026": 0}
+        tally = counts.get(code) or {}
         kinds.append(
             {
                 "code": code,
                 "label": kind["label"],
                 "category": kind["category"].replace("_", " ").title(),
                 "filer": "Club" if kind["manager_can_initiate"] else "Directors",
-                "count_2025": tally["2025"],
-                "count_2026": tally["2026"],
-                "sheet_names": ", ".join(sheet_names) if sheet_names else "Not in the 2025 or 2026 transaction logs",
+                "count_2025": tally.get("2025", 0),
+                "count_2026": tally.get("2026", 0),
+                "year_counts": _year_cells(tally, years, set(snapshot)),
+                "sheet_names": ", ".join(sheet_names) if sheet_names else absent,
                 "passed": passed,
                 "detail": detail,
             }
@@ -347,6 +399,13 @@ def _combine(sheet, filings):
     failed = [item for item in checks if not item["passed"]]
     # Kind and piece rows repeat filing results. The summary counts each check once.
     recognized = (sheet["corpus"].get("source") or {}).get("recognized_rows") or {}
+    known = [f"{int(recognized.get(year) or 0)} dated rows in {year}" for year in snapshot]
+    missing = [year for year in years if year not in set(snapshot)]
+    recognized_sentence = _join(known) + " mapped to a defined type."
+    if len(missing) == 1:
+        recognized_sentence += f" {missing[0]} is not in this snapshot."
+    elif missing:
+        recognized_sentence += f" {_join(missing)} are not in this snapshot."
     ran = timezone.now().astimezone(EASTERN)
     return {
         "audit_ran_at": ran.strftime("%B %-d, %Y, %-I:%M %p ET"),
@@ -356,6 +415,10 @@ def _combine(sheet, filings):
         "audit_kinds": kinds,
         "audit_labels": sheet["labels"],
         "audit_pieces": pieces,
+        "audit_years": years,
+        "audit_tabs_phrase": _join(f"{year} Transactions" for year in years),
+        "audit_snapshot_phrase": _join(snapshot),
+        "audit_recognized_sentence": recognized_sentence,
         "audit_recognized_2025": int(recognized.get("2025") or 0),
         "audit_recognized_2026": int(recognized.get("2026") or 0),
         "checks": checks,

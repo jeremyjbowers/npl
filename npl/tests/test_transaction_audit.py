@@ -108,6 +108,8 @@ class DirectorAuditTests(TestCase):
         self.assertContains(page, "Option to AAA")
         self.assertContains(page, "Option to Minors")
         self.assertContains(page, "$750,000")
+        self.assertContains(page, "2025 Transactions, 2026 Transactions, and 2027 Transactions")
+        self.assertContains(page, "2027 is not in this snapshot")
         self.assertContains(page, "does not include transaction logs from earlier seasons")
         self.assertContains(page, " ET")
         self.assertNotContains(page, ">Fail<")
