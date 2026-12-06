@@ -5,6 +5,7 @@ from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
+from django.core.management.base import CommandError
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 
@@ -50,6 +51,26 @@ class CurrentYearColumnTests(SimpleTestCase):
             ],
         )
 
+    def test_a_failed_team_load_still_reads_the_roster_sheet(self):
+        def run(name, *args, **kwargs):
+            if name == "initial_load_teams":
+                raise CommandError("League matching query does not exist.")
+
+        with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked:
+            with self.assertRaises(CommandError) as raised:
+                Command().handle()
+        self.assertIn("initial_load_teams", str(raised.exception))
+        self.assertEqual(
+            [call.args[0] for call in mocked.call_args_list],
+            [
+                "load_mlb_rosters",
+                "initial_load_teams",
+                "initial_load_npl_roster_sheet",
+                "initial_load_contracts",
+                "initial_load_transactions",
+            ],
+        )
+
 
 class CurrentYearBooksTests(TestCase):
     def test_contract_window_and_books_use_2027(self):
@@ -82,3 +103,30 @@ class CurrentYearBooksTests(TestCase):
         self.assertEqual(team.mlb_payroll, 200)
         self.assertEqual(team.contract_salary, 20)
         self.assertEqual(team.cap_space, 4)
+
+
+class AssignTeamsTests(TestCase):
+    def test_a_colon_note_does_not_drop_the_division(self):
+        from npl.management.commands.initial_load_teams import Command as Teams
+
+        league = models.League.objects.create(name="AL")
+        division = models.Division.objects.create(name="East", league=league)
+        team = models.Team.objects.create(
+            full_name="Baltimore Orioles", short_name="Orioles", abbreviation="BAL"
+        )
+        rows = [[""] for _ in range(38)]
+        rows.extend(
+            [
+                ["AL: East"],
+                ["Notes: moved a row"],
+                ["Baltimore Orioles"],
+            ]
+        )
+        with patch(
+            "npl.management.commands.initial_load_teams.utils.get_sheet",
+            return_value=rows,
+        ):
+            Teams().assign_teams()
+        team.refresh_from_db()
+        self.assertEqual(team.league_id, league.id)
+        self.assertEqual(team.division_id, division.id)

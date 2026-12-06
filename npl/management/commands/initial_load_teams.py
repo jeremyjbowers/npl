@@ -123,23 +123,41 @@ class Command(BaseCommand):
         league = None
 
         for row in rows:
-            if self.get_league_division(row):
-                league, division = self.get_league_division(row)
-                
-            if self.get_team(row):
-                team = self.get_team(row)
+            # Only an AL or NL header moves the current division.
+            # Another colon row, such as a note, must not replace it.
+            if self.is_division(row):
+                found = self.get_league_division(row)
+                if found:
+                    league, division = found
+                continue
 
+            team = self.get_team(row)
+            if not team:
+                continue
+            if not league or not division:
+                self.stderr.write(f"No division yet for {team}.")
+                continue
+            try:
                 league_obj = models.League.objects.get(name=league)
                 division_obj = models.Division.objects.get(name=division)
                 team_obj = models.Team.objects.get(full_name=team)
+            except models.League.DoesNotExist:
+                self.stderr.write(f"No league named {league} for {team}.")
+                continue
+            except models.Division.DoesNotExist:
+                self.stderr.write(f"No division named {division} for {team}.")
+                continue
+            except models.Team.DoesNotExist:
+                self.stderr.write(f"No club named {team}.")
+                continue
 
-                team_obj.league = league_obj
-                team_obj.division = division_obj
+            team_obj.league = league_obj
+            team_obj.division = division_obj
 
-                division_obj.league = league_obj
+            division_obj.league = league_obj
 
-                team_obj.save()
-                division_obj.save()
+            team_obj.save()
+            division_obj.save()
 
     def handle(self, *args, **options):
         key = utils.get_sheet(settings.ROSTER_SHEET_ID, "Key!A:H", value_cutoff=None) or []
