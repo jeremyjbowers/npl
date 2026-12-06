@@ -5,12 +5,12 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
-from npl.directors import grant_director_staff
+from npl.directors import grant_director_staff, grant_site_admins
 
 
 class Command(BaseCommand):
     help = (
-        "Migrate, grant director staff, collect static files, and resave every player. "
+        "Migrate, grant director staff, grant site admins, collect static files, and resave every player. "
         "Takes no arguments."
     )
 
@@ -19,6 +19,11 @@ class Command(BaseCommand):
         updated, missing = grant_director_staff()
         if updated:
             self.stdout.write("Director staff: " + ", ".join(updated))
+        if missing:
+            self.stdout.write(self.style.WARNING("No login account yet for: " + ", ".join(missing)))
+        updated, missing = grant_site_admins()
+        if updated:
+            self.stdout.write("Site admins: " + ", ".join(updated))
         if missing:
             self.stdout.write(self.style.WARNING("No login account yet for: " + ", ".join(missing)))
         # The bucket copy can be older in content and newer by timestamp.
