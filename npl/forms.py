@@ -560,20 +560,23 @@ class NonTenderForm(BaseTransactionForm):
     NPL Rules 8.4.2, 5.1, 5.3, and 7.1. A guaranteed year after this season
     is an extension and cannot be nontendered. A one-year deal for the
     season that just ended can, while he has under six years of service.
-    There is no cap or cash cost.
+    A player renewed on the foreign list is still tenderable. There is no
+    cap or cash cost.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setup_player_field(
             label="Player",
-            help_text="Arbitration or pre-arbitration player on the 40-man or assigned outright. A guaranteed year after this season cannot be nontendered.",
+            help_text="Arbitration or pre-arbitration player on the 40-man, assigned outright, or on the foreign list. A renewed foreign-list salary can still be nontendered. A guaranteed year after this season cannot.",
         )
 
     def get_player_queryset(self):
         if self.user_team:
+            # A foreign-list renewal is still a one-year tender. The list
+            # takes him off the 40-man, and that must not hide the filing.
             return Player.objects.filter(team=self.user_team, active=True).filter(
-                Q(roster_40man=True) | Q(roster_outrighted=True)
+                Q(roster_40man=True) | Q(roster_outrighted=True) | Q(roster_foreign=True)
             )
         return Player.objects.none()
 
