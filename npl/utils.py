@@ -81,7 +81,7 @@ def build_context(request, *, with_teams=True, with_owners=False):
 
     context["all_teams"] = []
     if with_teams:
-        teams = models.Team.objects.select_related("league", "division").order_by(
+        teams = models.Team.objects.filter(active=True).select_related("league", "division").order_by(
             "league__name", "division__name", "abbreviation", "short_name"
         )
         if with_owners:

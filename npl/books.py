@@ -7,6 +7,7 @@ from django.conf import settings
 from npl import models
 from npl.service_time import mark_five_plus
 from npl.sheetload import current_summary, league_minimum
+from npl.transactions.clubs import current_team, franchise_number
 
 
 def _blank(text):
@@ -205,7 +206,10 @@ def apply_key_sheet(parsed):
     season.save()
 
     for row in parsed.get("teams") or []:
-        team = models.Team.objects.filter(full_name=row["full_name"]).first()
+        number = franchise_number(row["full_name"])
+        team = current_team(number) if number else None
+        if team is None:
+            team = models.Team.objects.filter(full_name=row["full_name"]).first()
         if team is None:
             short_name = row["full_name"].split()[-1].strip()
             team = models.Team.objects.filter(short_name=short_name).first()
