@@ -978,6 +978,12 @@ class PlayerStatSeason(BaseModel):
     role = models.CharField(max_length=255, blank=True, default="")
     role_type = models.CharField(max_length=255, blank=True, default="")
     roster_status = models.CharField(max_length=255, blank=True, default="")
+    current_mlb_roster_status = models.CharField(
+        max_length=255,
+        blank=True,
+        default="",
+        help_text="MLB depth-chart roster status from ULMG. The player roster line prefers this over the FanGraphs roster status.",
+    )
     mlb_org = models.CharField(max_length=255, blank=True, default="")
     is_mlb40man = models.BooleanField(default=False)
 

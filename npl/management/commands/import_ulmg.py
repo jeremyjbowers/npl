@@ -1,4 +1,4 @@
-"""Read roster status, level, and season stats from the ULMG database into NPL."""
+"""Read MLB status, projections, fielding, and season stats from ULMG into NPL."""
 
 from django.core.management.base import BaseCommand, CommandError
 
@@ -7,8 +7,11 @@ from npl.ulmg_import import database_url, fetch_rows, import_rows
 
 class Command(BaseCommand):
     help = (
-        "Copy ULMG player stat seasons onto matching NPL players. "
-        "Roster status and affiliate level are also written on the player. "
+        "Copy ULMG stat seasons onto NPL players matched by MLB id. "
+        "Includes Steamer and OOPSY projections and FanGraphs fielding. "
+        "The current MLB roster line is written on the player, and blank "
+        "player details are filled when ULMG has them. College, high school, "
+        "NPB, and KBO players with no MLB id are not created or updated. "
         "Optional arguments, in order: --dry-run, --years."
     )
 
@@ -47,6 +50,7 @@ class Command(BaseCommand):
             f"Unmatched: {summary['skipped']}\n"
             f"Status rows: {summary['status']}\n"
             f"Stat lines: {summary['stat_lines']}\n"
+            f"Projection seasons: {summary['projections']}\n"
             f"{season_verb}: {summary['seasons_created']}\n"
             f"{refresh_verb}: {summary['seasons_refreshed']}\n"
             f"{player_verb}: {summary['updated']}"

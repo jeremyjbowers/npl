@@ -1,11 +1,15 @@
-"""Copy roster status, affiliate level, and season stats from ULMG into NPL.
+"""Copy MLB status, projections, fielding, and season stats from ULMG into NPL.
 
-Each ULMG PlayerStatSeason becomes an NPL PlayerStatSeason. The current roster
-line is also copied onto the player so the roster tables can show it. This
-module reads ULMG once. It does not create players and it does not query ULMG
-while a page is rendering.
+Players match on MLB id only. ULMG is an open universe, so a college, high
+school, NPB, or KBO player with no MLB id is not created and is not written
+onto anyone here. Steamer and OOPSY rows (ULMG classifications 7-steamer and
+8-oopsy) become their own seasons. FanGraphs fielding rows stay on the MLB
+season so NPL can build defensive ratings. Blank player details are filled
+when ULMG has them. This module reads ULMG once. It does not query ULMG while
+a page is rendering.
 """
 
+import datetime
 import json
 import os
 
@@ -29,8 +33,28 @@ STATUS_FIELDS = (
     "has_appeared_in_majors",
 )
 
+# Filled only when the NPL player is blank and the ULMG player has a value.
+BLANK_TEXT_FIELDS = (
+    ("first_name", "first_name", 255),
+    ("last_name", "last_name", 255),
+    ("bp_id", "bp_id", 255),
+    ("bref_id", "bref_id", 255),
+)
+
 MINORS_LEVELS = {"AAA", "AA", "A+", "A", "A-"}
 ROOKIE_LEVELS = {"RK", "RK2", "SS", "ROOKIE", "R"}
+DEFENSE_POSITIONS = {"C", "1B", "2B", "3B", "SS", "LF", "CF", "RF"}
+
+# ULMG PlayerStatSeason classifications. 6-ulmg is that league's sim, not MLB.
+PROJECTION_TYPES = {
+    "7-steamer": "steamer",
+    "8-oopsy": "oopsy",
+}
+PROJECTION_LEVELS = {
+    "steamer": "Steamer",
+    "oopsy": "OOPSY",
+}
+SIM_CLASSIFICATIONS = {"6-ulmg"}
 
 FETCH_SQL = """
     SELECT
@@ -40,6 +64,13 @@ FETCH_SQL = """
         p.current_mlb_org AS current_mlb_org,
         p.bats AS bats,
         p.throws AS throws,
+        p.birthdate AS birthdate,
+        p.position AS player_position,
+        p.bp_id AS bp_id,
+        p.bref_id AS bref_id,
+        p.first_name AS first_name,
+        p.last_name AS last_name,
+        p.raw_age AS raw_age,
         s.season AS season,
         s.classification AS classification,
         s.level AS level,
@@ -48,6 +79,7 @@ FETCH_SQL = """
         s.fielding_stats AS fielding_stats,
         s.split_stats AS split_stats,
         s.roster_status AS roster_status,
+        s.current_mlb_roster_status AS current_mlb_roster_status,
         s.role AS role,
         s.role_type AS role_type,
         s.mlb_org AS mlb_org,
@@ -55,14 +87,14 @@ FETCH_SQL = """
         s.is_injured AS is_injured,
         s.is_starter AS is_starter,
         s.is_bench AS is_bench,
+        s.is_bullpen AS is_bullpen,
         s.injury_description AS injury_description
     FROM ulmg_playerstatseason s
     JOIN ulmg_player p ON p.id = s.player_id
     WHERE s.is_career IS NOT TRUE
-      AND (
-            TRIM(p.mlbam_id) = ANY(%s)
-         OR TRIM(p.fg_id) = ANY(%s)
-      )
+      AND COALESCE(s.classification, '') <> '6-ulmg'
+      AND TRIM(p.mlbam_id) <> ''
+      AND TRIM(p.mlbam_id) = ANY(%s)
     ORDER BY s.season NULLS LAST, s.id
 """
 
@@ -127,24 +159,40 @@ def _line_identity(row, blob, side):
     }
 
 
+def classification_key(value):
+    return (value or "").strip().lower()
+
+
+def is_projection(classification):
+    return classification_key(classification) in PROJECTION_TYPES
+
+
+def is_sim(classification):
+    return classification_key(classification) in SIM_CLASSIFICATIONS
+
+
 def stat_type(classification):
-    text = (classification or "").lower()
+    text = classification_key(classification)
+    if text in PROJECTION_TYPES:
+        return PROJECTION_TYPES[text]
     if text.startswith("1-") or text in {"mlb", "majors"}:
         return "majors"
     if "npb" in text:
         return "npb"
     if "kbo" in text:
         return "kbo"
-    if "college" in text or "ncaa" in text:
+    if "college" in text or "ncaa" in text or "high school" in text or text in {"us hs", "hs"}:
         return "college"
     return "minors"
 
 
 def level_label(classification, row_level, blob):
+    kind = stat_type(classification)
+    if kind in PROJECTION_LEVELS:
+        return PROJECTION_LEVELS[kind]
     raw = row_level or pick(blob, "level", "aLevel", "alevel")
     if raw:
         return str(raw).strip()
-    kind = stat_type(classification)
     if kind == "majors":
         return "MLB"
     if kind == "npb":
@@ -157,6 +205,7 @@ def level_label(classification, row_level, blob):
 
 
 def roster_status_for(row):
+    """FanGraphs roster status, or a level label when ULMG left the status blank."""
     status = (row.get("roster_status") or "").strip()
     if status:
         return status
@@ -170,6 +219,18 @@ def roster_status_for(row):
     return None
 
 
+def mlb_status_for(row):
+    """The status to show on the NPL player.
+
+    ULMG's depth-chart status is the newer MLB roster line. FanGraphs roster
+    status fills in when that column is empty.
+    """
+    current = (row.get("current_mlb_roster_status") or "").strip()
+    if current:
+        return current
+    return roster_status_for(row)
+
+
 def _whole(value):
     return utils.to_int(value, default=0) or 0
 
@@ -178,6 +239,22 @@ def _optional_count(value):
     if value in (None, ""):
         return None
     return utils.to_int(value, default=0) or 0
+
+
+def _count(value, projection):
+    """Played lines stay whole numbers. Projections keep one decimal."""
+    if not projection:
+        return _whole(value)
+    number = utils.to_float(value)
+    if number is None:
+        return 0
+    return round(number, 1)
+
+
+def _count_or_none(value, projection):
+    if value in (None, ""):
+        return None
+    return _count(value, projection)
 
 
 def _keep(payload):
@@ -193,7 +270,8 @@ def hitting_line(row):
     blob = as_json(row.get("hit_stats"))
     if not blob:
         return None
-    plate_appearances = _whole(pick(blob, "pa", "PA", "plate_appearances"))
+    projection = is_projection(row.get("classification"))
+    plate_appearances = _count(pick(blob, "pa", "PA", "plate_appearances"), projection)
     if plate_appearances < 1:
         return None
     year = row.get("season")
@@ -204,23 +282,24 @@ def hitting_line(row):
         **identity,
         "side": "hit",
         "plate_appearances": plate_appearances,
-        "ab": _whole(pick(blob, "ab", "AB")),
-        "hits": _whole(pick(blob, "h", "H")),
-        "2b": _whole(pick(blob, "2b", "2B")),
-        "3b": _whole(pick(blob, "3b", "3B")),
-        "hr": _whole(pick(blob, "hr", "HR")),
-        "hbp": _optional_count(pick(blob, "hbp", "HBP")),
-        "so": _optional_count(pick(blob, "so", "SO")),
-        "bb": _optional_count(pick(blob, "bb", "BB")),
-        "gb": _optional_count(pick(blob, "gb", "GB")),
-        "fb": _optional_count(pick(blob, "fb", "FB")),
-        "ld": _optional_count(pick(blob, "ld", "LD")),
-        "sb": _whole(pick(blob, "sb", "SB")),
-        "cs": _optional_count(pick(blob, "cs", "CS")),
+        "ab": _count(pick(blob, "ab", "AB"), projection),
+        "hits": _count(pick(blob, "h", "H"), projection),
+        "2b": _count(pick(blob, "2b", "2B"), projection),
+        "3b": _count(pick(blob, "3b", "3B"), projection),
+        "hr": _count(pick(blob, "hr", "HR"), projection),
+        "hbp": _count_or_none(pick(blob, "hbp", "HBP"), projection),
+        "so": _count_or_none(pick(blob, "so", "SO"), projection),
+        "bb": _count_or_none(pick(blob, "bb", "BB"), projection),
+        "gb": _count_or_none(pick(blob, "gb", "GB"), projection),
+        "fb": _count_or_none(pick(blob, "fb", "FB"), projection),
+        "ld": _count_or_none(pick(blob, "ld", "LD"), projection),
+        "sb": _count(pick(blob, "sb", "SB"), projection),
+        "cs": _count_or_none(pick(blob, "cs", "CS"), projection),
         "spd": _rate(pick(blob, "spd", "Spd")),
-        "runs": _whole(pick(blob, "r", "R")),
-        "rbi": _whole(pick(blob, "rbi", "RBI")),
-        "wrc_plus": _optional_count(pick(blob, "wrc_plus", "wRC+", "wrc+")),
+        "runs": _count(pick(blob, "r", "R"), projection),
+        "rbi": _count(pick(blob, "rbi", "RBI"), projection),
+        "wrc_plus": _count_or_none(pick(blob, "wrc_plus", "wRC+", "wrc+"), projection),
+        "war": _rate(pick(blob, "war", "WAR")),
         "avg": _rate(pick(blob, "avg", "AVG")),
         "xavg": _rate(pick(blob, "xavg", "xAVG")),
         "obp": _rate(pick(blob, "obp", "OBP")),
@@ -239,7 +318,8 @@ def pitching_line(row):
     blob = as_json(row.get("pitch_stats"))
     if not blob:
         return None
-    games = _whole(pick(blob, "g", "G"))
+    projection = is_projection(row.get("classification"))
+    games = _count(pick(blob, "g", "G"), projection)
     innings = _rate(pick(blob, "ip", "IP")) or 0
     if games < 1 and innings <= 0:
         return None
@@ -251,15 +331,17 @@ def pitching_line(row):
         **identity,
         "side": "pitch",
         "g": games,
-        "gs": _whole(pick(blob, "gs", "GS")),
-        "w": _optional_count(pick(blob, "w", "W")),
-        "l": _optional_count(pick(blob, "l", "L")),
-        "sv": _optional_count(pick(blob, "sv", "SV")),
-        "k": _whole(pick(blob, "so", "SO", "k")),
-        "bb": _whole(pick(blob, "bb", "BB")),
-        "ha": _whole(pick(blob, "h", "H")),
-        "hra": _whole(pick(blob, "hr", "HR")),
+        "gs": _count(pick(blob, "gs", "GS"), projection),
+        "w": _count_or_none(pick(blob, "w", "W"), projection),
+        "l": _count_or_none(pick(blob, "l", "L"), projection),
+        "sv": _count_or_none(pick(blob, "sv", "SV"), projection),
+        "k": _count(pick(blob, "so", "SO", "k"), projection),
+        "bb": _count(pick(blob, "bb", "BB"), projection),
+        "ha": _count(pick(blob, "h", "H"), projection),
+        "hra": _count(pick(blob, "hr", "HR"), projection),
         "ip": innings,
+        "war": _rate(pick(blob, "war", "WAR")),
+        "whip": _rate(pick(blob, "whip", "WHIP")),
         "tbf": _optional_count(pick(blob, "tbf", "TBF")),
         "hbp": _optional_count(pick(blob, "hbp", "HBP")),
         "pitches": _optional_count(pick(blob, "pitches", "Pitches")),
@@ -300,10 +382,22 @@ def stat_lines(rows):
     return lines
 
 
+def _carries_status(row):
+    """Played seasons can set the roster line. Projections and the ULMG sim cannot."""
+    if is_projection(row.get("classification")) or is_sim(row.get("classification")):
+        return False
+    return bool(
+        mlb_status_for(row)
+        or (row.get("level") or "").strip()
+        or (row.get("role") or "").strip()
+        or row.get("is_bullpen")
+    )
+
+
 def current_status_row(rows):
     candidates = []
     for row in rows:
-        if roster_status_for(row) or (row.get("level") or "").strip() or (row.get("role") or "").strip():
+        if _carries_status(row):
             candidates.append(row)
     if not candidates:
         return None
@@ -322,7 +416,7 @@ def current_status_row(rows):
 def _role_flags(row):
     role_type = (row.get("role_type") or "").lower()
     role = (row.get("role") or "").lower()
-    status = (row.get("roster_status") or "").upper()
+    status = (row.get("current_mlb_roster_status") or row.get("roster_status") or "").upper()
     return {
         "fg_is_starter": bool(row.get("is_starter")) or role_type in {"mlb-sp", "mlb-sl"} or role in {"sp", "starter", "rotation"},
         "fg_is_bench": bool(row.get("is_bench")) or role_type == "mlb-bn" or role == "bench",
@@ -346,6 +440,7 @@ SEASON_UPDATE_FIELDS = (
     "role",
     "role_type",
     "roster_status",
+    "current_mlb_roster_status",
     "mlb_org",
     "is_mlb40man",
 )
@@ -360,14 +455,74 @@ def json_or_none(value):
     return blob or None
 
 
+def as_date(value):
+    if value in (None, ""):
+        return None
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    text = str(value).strip()[:10]
+    try:
+        return datetime.date.fromisoformat(text)
+    except ValueError:
+        return None
+
+
+def _missing(value):
+    if value is None:
+        return True
+    if isinstance(value, str) and not value.strip():
+        return True
+    return False
+
+
+def normalize_fielding(value):
+    """FanGraphs fielding keyed by position, with the inn and frp names defense ratings read.
+
+    ULMG stores a dict of leaderboard rows. Headers may arrive as Inn/FRP or inn/frp.
+    A list of rows is keyed by Pos. Positions outside the defensive card are kept so
+    the raw leaderboard is not thrown away; the rating builder ignores them.
+    """
+    if isinstance(value, list):
+        blob = {}
+        for row in value:
+            if not isinstance(row, dict):
+                continue
+            position = pick(row, "pos", "Pos", "position", "Position")
+            if position:
+                blob[str(position).strip()] = row
+    elif isinstance(value, dict):
+        blob = value
+    else:
+        blob = as_json(value)
+    if not blob:
+        return None
+    normalized = {}
+    for position, row in blob.items():
+        if not isinstance(row, dict):
+            continue
+        stored = {}
+        for key, item in row.items():
+            if key is None:
+                continue
+            stored[str(key).strip().lower()] = item
+        label = str(position).strip()
+        if label.upper() in DEFENSE_POSITIONS:
+            label = label.upper()
+        normalized[label] = stored
+    return normalized or None
+
+
 def season_from_row(player, row):
     """Build an unsaved PlayerStatSeason. Returns None when the year is missing."""
-    if not row.get("season"):
+    if not row.get("season") or is_sim(row.get("classification")):
         return None
     classification = _text(row.get("classification"))
     level = _text(row.get("level"))
     flags = _role_flags(row)
     roster_status = roster_status_for(row) or ""
+    projection = is_projection(classification)
     return models.PlayerStatSeason(
         player=player,
         season=int(row["season"]),
@@ -376,20 +531,60 @@ def season_from_row(player, row):
         level=level,
         hit_stats=json_or_none(row.get("hit_stats")),
         pitch_stats=json_or_none(row.get("pitch_stats")),
-        fielding_stats=json_or_none(row.get("fielding_stats")),
+        fielding_stats=normalize_fielding(row.get("fielding_stats")),
         split_stats=json_or_none(row.get("split_stats")),
-        minors=classification.startswith("2-") or roster_status == "MINORS",
-        is_mlb=classification.startswith("1-") or level.upper() == "MLB",
+        minors=(not projection) and (classification.startswith("2-") or roster_status == "MINORS"),
+        is_mlb=(not projection) and (classification.startswith("1-") or level.upper() == "MLB"),
         injury_description=_text(row.get("injury_description")),
         role=_text(row.get("role")),
         role_type=_text(row.get("role_type")),
         roster_status=roster_status,
+        current_mlb_roster_status=_text(row.get("current_mlb_roster_status")),
         mlb_org=_text(row.get("mlb_org") or row.get("current_mlb_org")),
         is_starter=flags["fg_is_starter"],
         is_bench=flags["fg_is_bench"],
         is_injured=flags["fg_is_injured"],
         is_mlb40man=flags["fg_is_mlb40man"],
     )
+
+
+def _fill_blank(player, field, incoming, changed, limit=255):
+    if not _missing(getattr(player, field)):
+        return
+    if incoming in (None, ""):
+        return
+    if isinstance(incoming, str):
+        incoming = incoming.strip()
+        if not incoming:
+            return
+        incoming = incoming[:limit]
+    setattr(player, field, incoming)
+    changed.append(field)
+
+
+def _fill_missing_details(player, source, changed):
+    """Copy identity ULMG has when NPL left the field empty. Never replace a value."""
+    for field, key, limit in BLANK_TEXT_FIELDS:
+        _fill_blank(player, field, source.get(key), changed, limit)
+    if _missing(player.position):
+        incoming = (source.get("player_position") or "").strip()
+        if incoming:
+            player.position = incoming[:255]
+            changed.append("position")
+            before = player.simple_position
+            player.set_simple_position()
+            if player.simple_position != before and "simple_position" not in changed:
+                changed.append("simple_position")
+    if _missing(player.birthdate):
+        born = as_date(source.get("birthdate"))
+        if born:
+            player.birthdate = born
+            changed.append("birthdate")
+    if player.raw_age is None:
+        age = utils.to_int(source.get("raw_age"))
+        if age:
+            player.raw_age = age
+            changed.append("raw_age")
 
 
 def apply_player(player, rows, fg_ids_in_use):
@@ -403,7 +598,7 @@ def apply_player(player, rows, fg_ids_in_use):
 
     status = current_status_row(rows)
     if status:
-        roster_status = roster_status_for(status)
+        roster_status = mlb_status_for(status)
         if roster_status and roster_status != player.roster_status:
             player.roster_status = roster_status
             changed.append("roster_status")
@@ -416,6 +611,8 @@ def apply_player(player, rows, fg_ids_in_use):
         level = (status.get("level") or "").strip()
         role = (status.get("role") or "").strip()
         fg_role = level or role
+        if not fg_role and status.get("is_bullpen"):
+            fg_role = "Bullpen"
         if fg_role and fg_role != (player.fg_role or ""):
             player.fg_role = fg_role
             changed.append("fg_role")
@@ -435,28 +632,28 @@ def apply_player(player, rows, fg_ids_in_use):
                 setattr(player, field, value)
                 changed.append(field)
 
-    fg_id = clean_id(rows[0].get("fg_id") if rows else None)
+    source = rows[0] if rows else {}
+    fg_id = clean_id(source.get("fg_id"))
     if fg_id and not player.fg_id and fg_id not in fg_ids_in_use:
         player.fg_id = fg_id
         fg_ids_in_use.add(fg_id)
         changed.append("fg_id")
 
     for field in ("bats", "throws"):
-        incoming = (rows[0].get(field) or "").strip() if rows else ""
+        incoming = (source.get(field) or "").strip()
         if incoming and not getattr(player, field):
             setattr(player, field, incoming[:3])
             changed.append(field)
 
+    _fill_missing_details(player, source, changed)
     return changed
 
 
-def match_player(row, by_mlb, by_fg):
+def match_player(row, by_mlb):
+    """NPL players match on MLB id. FanGraphs id is not a match key."""
     mlb_id = clean_id(row.get("mlbam_id"))
     if mlb_id and mlb_id in by_mlb:
         return by_mlb[mlb_id]
-    fg_id = clean_id(row.get("fg_id"))
-    if fg_id and fg_id in by_fg:
-        return by_fg[fg_id]
     return None
 
 
@@ -471,6 +668,7 @@ def import_rows(rows, dry_run=False):
         "skipped": 0,
         "seasons_created": 0,
         "seasons_refreshed": 0,
+        "projections": 0,
     }
     grouped = {}
     for row in rows:
@@ -479,19 +677,17 @@ def import_rows(rows, dry_run=False):
 
     players = list(models.Player.objects.all())
     by_mlb = {clean_id(player.mlb_id): player for player in players if clean_id(player.mlb_id)}
-    by_fg = {}
-    fg_ids_in_use = set()
-    for player in players:
-        fg_id = clean_id(player.fg_id)
-        if fg_id and fg_id not in by_fg:
-            by_fg[fg_id] = player
-            fg_ids_in_use.add(fg_id)
+    fg_ids_in_use = {clean_id(player.fg_id) for player in players if clean_id(player.fg_id)}
 
     pending = []
     update_fields = set()
     seasons = {}
     for group in grouped.values():
-        player = match_player(group[0], by_mlb, by_fg)
+        group = [row for row in group if not is_sim(row.get("classification"))]
+        if not group or not clean_id(group[0].get("mlbam_id")):
+            summary["skipped"] += 1
+            continue
+        player = match_player(group[0], by_mlb)
         if player is None:
             summary["skipped"] += 1
             continue
@@ -522,6 +718,7 @@ def import_rows(rows, dry_run=False):
         )
     summary["seasons_created"] = sum(1 for key in seasons if key not in existing)
     summary["seasons_refreshed"] = len(seasons) - summary["seasons_created"]
+    summary["projections"] = sum(1 for season in seasons.values() if is_projection(season.classification))
 
     if not dry_run:
         if seasons:
@@ -538,13 +735,15 @@ def import_rows(rows, dry_run=False):
 
 
 def fetch_rows(database_url, years=None):
-    """Read ULMG season rows for players NPL can match on MLB id or FanGraphs id."""
+    """Read ULMG season rows for NPL players, matched on MLB id only."""
     import dj_database_url
 
-    identities = list(models.Player.objects.values_list("mlb_id", "fg_id"))
-    mlb_ids = sorted({clean_id(mlb_id) for mlb_id, _fg_id in identities if clean_id(mlb_id)})
-    fg_ids = sorted({clean_id(fg_id) for _mlb_id, fg_id in identities if clean_id(fg_id)})
-    if not mlb_ids and not fg_ids:
+    mlb_ids = sorted({
+        clean_id(mlb_id)
+        for mlb_id in models.Player.objects.values_list("mlb_id", flat=True)
+        if clean_id(mlb_id)
+    })
+    if not mlb_ids:
         return []
 
     config = dj_database_url.parse(database_url, conn_max_age=0)
@@ -561,7 +760,7 @@ def fetch_rows(database_url, years=None):
     connections.databases["ulmg"] = config
 
     sql = FETCH_SQL
-    params = [mlb_ids or [""], fg_ids or [""]]
+    params = [mlb_ids]
     if years:
         sql = sql.replace(
             "ORDER BY",
