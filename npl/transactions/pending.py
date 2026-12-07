@@ -243,6 +243,14 @@ def forty_man_delta(code, team, assets):
             player = asset.get("player")
             if player is not None and player.roster_40man and player.team_id == team.id:
                 delta -= 1
+    # A restricted-list player may not have roster_40man set; nontender still removes him.
+    if code == "non_tender":
+        for asset in assets:
+            player = asset.get("player")
+            if player is None or player.team_id != team.id or player.roster_40man:
+                continue
+            if player.roster_restricted or player.roster_outrighted:
+                delta -= 1
     if code == "trade":
         for asset in assets:
             if asset.get("asset_type") != ASSET_PLAYER:
