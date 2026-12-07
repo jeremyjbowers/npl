@@ -13,6 +13,7 @@ from npl import models
 from npl.cron import matches, next_after, parse_cron
 from npl.scheduler import (
     DISPATCHER_COMMAND,
+    JOB_SUMMARY_MAX_CHARS,
     LOG_MAX_CHARS,
     LOG_RETENTION,
     available_commands,
@@ -399,6 +400,16 @@ class ScheduledJobIntegrationTests(TestCase):
         self.assertTrue(stdout.endswith("Z") or stdout.endswith("Z\n"))
         self.assertIn("truncated", stdout)
         self.assertGreater(stdout.count("Z"), 1000)
+
+    def test_a_failed_job_keeps_about_two_thousand_chars_on_the_summary(self):
+        job = due_job(name="Fails", args="-c \"raise RuntimeError('Y' * 5000)\"")
+        run_due_jobs()
+        job.refresh_from_db()
+        run = job.runs.get()
+        self.assertEqual(run.status, models.JobRun.FAILED)
+        self.assertLessEqual(len(run.error), LOG_MAX_CHARS)
+        self.assertLessEqual(len(job.last_error), JOB_SUMMARY_MAX_CHARS)
+        self.assertGreater(len(job.last_error), JOB_SUMMARY_MAX_CHARS - 400)
 
     def test_logs_older_than_the_retention_window_are_deleted(self):
         job = due_job(name="Quiet", enabled=False, next_run=timezone.now() + timedelta(days=1))
