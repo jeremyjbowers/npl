@@ -6,10 +6,13 @@ from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
 from npl.models import (
+    Contract,
+    ContractYear,
     DraftPick,
     DraftSession,
     Owner,
     Player,
+    Season,
     Team,
     Transaction,
     TransactionAsset,
@@ -625,9 +628,80 @@ class ProposalRulesAndHintsTests(TestCase):
         )
         self.client.force_login(self.user)
 
+    def test_a_non_tender_may_be_filed_while_over_the_forty_man_limit(self):
+        from npl.sheetload import ARBITRATION
+
+        Season.objects.create(year=2027, phase=Season.OFFSEASON, is_current=True)
+        Player.objects.bulk_create(
+            [
+                Player(
+                    mlb_id=str(310000 + i),
+                    name=f"Over {i}",
+                    first_name="Over",
+                    last_name=str(i),
+                    team=self.team,
+                    roster_40man=True,
+                )
+                for i in range(44)
+            ]
+        )
+        releasee = Player.objects.filter(team=self.team, roster_40man=True).first()
+        deal = Contract.objects.create(
+            player=releasee, team=self.team, total_years=1, total_amount=760_000
+        )
+        ContractYear.objects.create(
+            contract=deal, year=2027, amount=760_000, salary_class=ARBITRATION
+        )
+        proposal = create_proposal(
+            user=self.user,
+            team=self.team,
+            code="non_tender",
+            assets=[{"asset_type": "player", "player": releasee}],
+        )
+        self.assertEqual(proposal.kind, "non_tender")
+
+    def test_a_restricted_list_non_tender_may_be_filed_while_over_the_forty_man_limit(self):
+        from npl.sheetload import ARBITRATION
+
+        Season.objects.create(year=2027, phase=Season.OFFSEASON, is_current=True)
+        Player.objects.bulk_create(
+            [
+                Player(
+                    mlb_id=str(320000 + i),
+                    name=f"Hitmen {i}",
+                    first_name="Hitmen",
+                    last_name=str(i),
+                    team=self.team,
+                    roster_40man=True,
+                )
+                for i in range(43)
+            ]
+        )
+        clase = Player.objects.create(
+            mlb_id="661403",
+            name="Emmanuel Clase",
+            first_name="Emmanuel",
+            last_name="Clase",
+            team=self.team,
+            roster_40man=True,
+            roster_restricted=True,
+        )
+        deal = Contract.objects.create(
+            player=clase, team=self.team, total_years=1, total_amount=8_000_000
+        )
+        ContractYear.objects.create(
+            contract=deal, year=2027, amount=8_000_000, salary_class=ARBITRATION
+        )
+        proposal = create_proposal(
+            user=self.user,
+            team=self.team,
+            code="non_tender",
+            assets=[{"asset_type": "player", "player": clase}],
+        )
+        self.assertEqual(proposal.kind, "non_tender")
+
     def test_nontender_follows_the_rule_guide(self):
         from npl.forms import NonTenderForm
-        from npl.models import Contract, ContractYear, Season
         from npl.sheetload import ARBITRATION, GUARANTEED, PRE_ARB_0
         from npl.transactions.pending import money_moves
 
