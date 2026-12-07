@@ -52,8 +52,11 @@ def tool_manifest():
             "description": (
                 "File a move for your club. player is the mlb_id for a one-player move. "
                 "Omit team when the account owns one club. A trade needs counterparty_team. "
-                "Draft selections and auction bids are refused. The filing is a proposal "
-                "and does not move the player until the league office posts it."
+                "Draft selections and auction bids are refused. A nontender, option, "
+                "recall, release, injured-list placement, purchase, in-limbo assignment, "
+                "and restricted-list placement update the roster when filed. A trade, a "
+                "signing, and a waiver wait for the league office. An MLB signing does "
+                "not post on its own."
             ),
             "method": "POST",
             "path": "/api/v1/transactions/proposals/",

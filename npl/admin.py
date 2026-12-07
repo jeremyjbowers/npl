@@ -592,6 +592,7 @@ class TransactionProposalAdmin(admin.ModelAdmin):
                 request,
                 f"Posted {posted} proposal{'s' if posted != 1 else ''} to the transaction log. "
                 "An approved purchase puts the player on the roster and takes his salary off the cap. "
+                "An approved non-tender takes him off the club and returns his salary to cap space. "
                 "Other roster moves are still yours to apply.",
             )
         for line in skipped:

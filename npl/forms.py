@@ -13,6 +13,7 @@ from django.db.models import Q
 from npl.sheetload import OPTION_CLASSES
 from npl.transactions.catalog import ASSET_LABELS
 from npl.transactions.coverage import problems_for_trade
+from npl.transactions.rules import mlb_signing_closed_reason
 
 
 # What a manager can file from the site. Each headline on the menu links
@@ -168,7 +169,7 @@ class BaseTransactionForm(forms.Form):
         else:
             # Fallback for users without owner relationship
             self.fields['team'] = forms.ModelChoiceField(
-                queryset=Team.objects.all(),
+                queryset=Team.objects.filter(active=True),
                 widget=forms.Select(attrs={'class': 'select'}),
                 label="Team"
             )
@@ -647,7 +648,7 @@ class WaiverClaimForm(BaseTransactionForm):
         return Player.objects.filter(team__isnull=True, is_owned=False, active=True)
     
     claiming_from = forms.ModelChoiceField(
-        queryset=Team.objects.all(),
+        queryset=Team.objects.filter(active=True),
         widget=forms.Select(attrs={'class': 'select'}),
         label="Claiming From Team"
     )
@@ -763,15 +764,47 @@ class ForeignRetirementForm(BaseTransactionForm):
         return cleaned
 
 
+def _hide_closed_mlb_signing(form, field_name, closed_values):
+    """Drop an MLB-signing choice while the signing period is closed.
+
+    A direct post of the dropped value is still explained in ``clean``.
+    """
+    form.mlb_signing_closed = mlb_signing_closed_reason()
+    if not form.mlb_signing_closed:
+        return
+    field = form.fields[field_name]
+    field.choices = [choice for choice in field.choices if choice[0] not in closed_values]
+
+
+def _refuse_closed_mlb_signing(form, field_name, closed_values):
+    reason = getattr(form, "mlb_signing_closed", None)
+    if not reason or not form.data:
+        return
+    posted = form.data.get(form.add_prefix(field_name))
+    if posted is None:
+        posted = form.data.get(field_name, "")
+    if posted not in closed_values:
+        return
+    form._errors.pop(field_name, None)
+    raise forms.ValidationError(reason)
+
+
 class OffseasonTransactionForm(BaseTransactionForm):
     """Form for general offseason transactions"""
-    
+
+    _MLB_SIGNING_VALUES = {"signing", "other"}
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setup_player_field(
             label="Player Name",
             help_text="Select a player (filtering depends on transaction type)"
         )
+        _hide_closed_mlb_signing(self, "transaction_type", self._MLB_SIGNING_VALUES)
+
+    def clean(self):
+        _refuse_closed_mlb_signing(self, "transaction_type", self._MLB_SIGNING_VALUES)
+        return super().clean()
     
     def get_player_queryset(self):
         """For offseason transactions, allow both owned and unowned players"""
@@ -1036,6 +1069,11 @@ class SigningProposalForm(BaseTransactionForm):
             help_text="Choose an unowned player, or type a name if he is not in the database yet.",
         )
         self.fields['player'].required = False
+        _hide_closed_mlb_signing(self, "signing_kind", {"mlb_signing"})
+
+    def clean(self):
+        _refuse_closed_mlb_signing(self, "signing_kind", {"mlb_signing"})
+        return super().clean()
 
     def get_player_queryset(self):
         return Player.objects.filter(team__isnull=True, active=True)

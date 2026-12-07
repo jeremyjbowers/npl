@@ -746,14 +746,11 @@ class Player(BaseModel):
                     self.last_name = n.last + " " + n.suffix
 
     def set_options(self):
-        """
-        Options
-        """
-        if not self.options == 99:
-            if self.options > 3:
-                self.options = 3
-
-        if not self.options:
+        """A blank count is three years. Zero years left stays zero. Veterans stay at 99."""
+        if self.options is None:
+            self.options = 3
+            return
+        if self.options != 99 and self.options > 3:
             self.options = 3
 
     def set_player_level(self):

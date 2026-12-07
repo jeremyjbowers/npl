@@ -258,7 +258,7 @@ def roster_roundup():
             pending_reserve[team_id] += reserve_delta(proposal.kind, club, assets)
 
     rows = []
-    for team in models.Team.objects.all().order_by("short_name"):
+    for team in models.Team.objects.filter(active=True).order_by("short_name"):
         members = grouped.get(team.id, [])
         forty = sum(1 for player in members if counts_on_forty(player))
         reserve = sum(1 for player in members if counts_on_reserve(player))

@@ -8,7 +8,7 @@ from npl import models
 from npl.mcp_app import serializers
 from npl.rosters import build_sections, is_active_mlb
 from npl.transactions.catalog import normalize_sheet_type, sheet_asset_type
-from npl.transactions.clubs import FRANCHISES, franchise_number
+from npl.transactions.clubs import FRANCHISES, franchise_number, is_current_club
 from npl.transactions.impact import (
     FORTY_LIMIT,
     RESERVE_LIMIT,
@@ -127,7 +127,7 @@ def get_season_context(owner=None):
 
 def list_teams():
     teams = (
-        models.Team.objects.select_related("league", "division")
+        models.Team.objects.filter(active=True).select_related("league", "division")
         .prefetch_related("owners")
         .order_by("league__name", "division__name", "abbreviation", "short_name")
     )
@@ -221,6 +221,15 @@ def _club_labels(team):
     return labels
 
 
+def _club_rank(team, number):
+    """Active current nickname first, then any active club, then the oldest row."""
+    return (
+        0 if team.active and is_current_club(team, number) else 1,
+        0 if team.active else 1,
+        team.pk,
+    )
+
+
 class ClubDirectory:
     """Resolve a sheet label to the current club without a query per row."""
 
@@ -232,7 +241,10 @@ class ClubDirectory:
                 or franchise_number(team.short_name)
                 or franchise_number(team.full_name)
             )
-            if number and number not in self.by_number:
+            if not number:
+                continue
+            current = self.by_number.get(number)
+            if current is None or _club_rank(team, number) < _club_rank(current, number):
                 self.by_number[number] = team
 
     def resolve(self, team, raw):

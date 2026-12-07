@@ -13,6 +13,7 @@ from npl import models
 from npl.cron import matches, next_after, parse_cron
 from npl.scheduler import (
     DISPATCHER_COMMAND,
+    JOB_SUMMARY_MAX_CHARS,
     LOG_MAX_CHARS,
     LOG_RETENTION,
     available_commands,
@@ -128,16 +129,20 @@ class LogTextUnitTests(SimpleTestCase):
 
 # Arguments a commissioner types, in order. An empty list means the command takes none.
 COMMAND_HELP_ARGUMENTS = {
+    "accrue_service_time": ["--confirm"],
     "activate_injured_list": ["--confirm"],
     "archive_download_fg_stats": ["season"],
+    "assign_cash_and_ifa": ["--year"],
     "archive_update_stats_from_fg_stats": ["season"],
     "backfill_trades": ["--dry-run"],
     "backfill_transaction_players": ["--dry-run"],
     "build_week_cards": ["--season", "--week", "--team"],
+    "check_committed_transactions": ["--year", "--repair"],
     "create_owner_api_token": ["--email", "--name", "--label", "--scope", "--list-owners"],
     "create_weekly_auctions": ["--dry-run", "--max-players", "--min-bid"],
     "draft_buddy": [],
     "draft_helper": [],
+    "elect_veteran_free_agents": ["--confirm"],
     "find_open_ifa": [],
     "find_unowned_value": [],
     "fix_dupes": ["--trial"],
@@ -166,17 +171,22 @@ COMMAND_HELP_ARGUMENTS = {
     "load_mlb_rosters": [],
     "load_mlb_stats": [],
     "load_new_players": [],
+    "load_projected_salaries": ["--year", "--confirm"],
     "load_unowned_mlb": [],
     "mcp_serve": [],
     "post_deploy": [],
     "process_expired_auctions": ["--dry-run"],
+    "project_pre_arb_raises": ["--from-year", "--to-year", "--confirm"],
     "purge_sim": ["--season", "--week"],
     "purge_spam_users": ["--delete", "--include-protected"],
+    "reapply_executed_moves": [],
     "reload": [],
     "reload_sheets": [],
+    "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "simulate_week": ["--season", "--week"],
     "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],
+    "turn_over_rosters": ["--from-year", "--to-year", "--confirm"],
     "util_save_all_players": ["--dry-run"],
     "watch_league": ["--appearances", "--stats", "--limit", "--loop", "--sleep", "--dry-run"],
 }
@@ -399,6 +409,16 @@ class ScheduledJobIntegrationTests(TestCase):
         self.assertTrue(stdout.endswith("Z") or stdout.endswith("Z\n"))
         self.assertIn("truncated", stdout)
         self.assertGreater(stdout.count("Z"), 1000)
+
+    def test_a_failed_job_keeps_about_two_thousand_chars_on_the_summary(self):
+        job = due_job(name="Fails", args="-c \"raise RuntimeError('Y' * 5000)\"")
+        run_due_jobs()
+        job.refresh_from_db()
+        run = job.runs.get()
+        self.assertEqual(run.status, models.JobRun.FAILED)
+        self.assertLessEqual(len(run.error), LOG_MAX_CHARS)
+        self.assertLessEqual(len(job.last_error), JOB_SUMMARY_MAX_CHARS)
+        self.assertGreater(len(job.last_error), JOB_SUMMARY_MAX_CHARS - 400)
 
     def test_logs_older_than_the_retention_window_are_deleted(self):
         job = due_job(name="Quiet", enabled=False, next_run=timezone.now() + timedelta(days=1))

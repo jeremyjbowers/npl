@@ -1,8 +1,8 @@
 """An approved purchase puts the player on the club roster and onto the cap.
 
-The roster sheet does not know about a purchase until someone edits it.
-``reload_sheets`` loads that sheet, then calls ``manifest_executed_purchases``
-so an already-approved purchase is put back.
+Posting applies that effect immediately. ``manifest_executed_purchases``
+walks executed proposals to fix roster or cap drift; run it via
+``reapply_executed_moves`` when sheets are no longer reloaded hourly.
 """
 
 from django.conf import settings

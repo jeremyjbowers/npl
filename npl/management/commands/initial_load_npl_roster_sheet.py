@@ -65,7 +65,7 @@ class Command(BaseCommand):
         #     "Di Turi, Filippo": "806995",
         # }
 
-        for t in models.Team.objects.all():
+        for t in models.Team.objects.filter(active=True):
             if not t.tab_id:
                 continue
             sheet = utils.get_sheet(settings.ROSTER_SHEET_ID, f"{t.tab_id}!A:V", value_cutoff=None)

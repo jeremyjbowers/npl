@@ -1,8 +1,13 @@
-from django.test import TestCase
+from django.contrib.auth.models import AnonymousUser
+from django.http import Http404
+from django.test import RequestFactory, TestCase
 
-from npl.models import Team, Transaction
+from npl.mcp_app.services import ClubDirectory
+from npl.models import Contract, Owner, Player, Team, Transaction
 from npl.transactions.catalog import KINDS
-from npl.transactions.clubs import deal_label, franchise_number, tab_id_for
+from npl.transactions.clubs import deal_label, franchise_number, retire_duplicate_franchises, tab_id_for, team_for_label
+from npl.utils import build_context
+from npl.views import team_detail
 from npl.transactions.pending import DEPARTURE_KINDS, DEPARTURE_MARKS, FORTY_MAN_DROPS
 from npl.management.commands.initial_load_transactions import parse_transaction_row
 
@@ -37,6 +42,52 @@ class FranchiseNumberTests(TestCase):
         self.assertEqual(deal_label(stored), "Tobacconists #15")
         bare = Team(short_name="Tobacconists", full_name="Durham Tobacconists", tab_id="")
         self.assertEqual(deal_label(bare), "Tobacconists #15")
+
+
+class DuplicateFranchiseTests(TestCase):
+    def test_sickos_is_retired_and_rats_keeps_the_number(self):
+        rats = Team.objects.create(full_name="Rats", short_name="Rats", abbreviation="RAT", tab_id="Rats #8")
+        sickos = Team.objects.create(
+            full_name="Absolute Sickos", short_name="Sickos", abbreviation="SCK", tab_id="Rats #8"
+        )
+        bulldog = Team.objects.create(
+            full_name="Los Angeles Bulldog", short_name="Bulldog", abbreviation="DOG", tab_id="Bulldog #18"
+        )
+        owner = Owner.objects.create(name="Rats Owner")
+        sickos.owners.add(owner)
+        player = Player.objects.create(mlb_id="800008", name="Petty, Chase", team=sickos)
+        Contract.objects.create(player=player, team=sickos, total_years=1, total_amount=780000)
+
+        retired = retire_duplicate_franchises()
+
+        rats.refresh_from_db()
+        sickos.refresh_from_db()
+        bulldog.refresh_from_db()
+        player.refresh_from_db()
+        self.assertEqual([team.pk for team in retired], [sickos.pk])
+        self.assertTrue(rats.active)
+        self.assertEqual(rats.tab_id, "Rats #8")
+        self.assertFalse(sickos.active)
+        self.assertEqual(sickos.tab_id, "")
+        self.assertTrue(bulldog.active)
+        self.assertEqual(bulldog.tab_id, "Bulldog #18")
+        self.assertEqual(player.team_id, rats.id)
+        self.assertEqual(Contract.objects.get(player=player).team_id, rats.id)
+        self.assertTrue(rats.owners.filter(pk=owner.pk).exists())
+        self.assertFalse(sickos.owners.exists())
+        self.assertEqual(team_for_label("Absolute Sickos").pk, rats.pk)
+        self.assertEqual(team_for_label("Sickos").pk, rats.pk)
+        directory = ClubDirectory()
+        self.assertEqual(directory.resolve(None, "Sickos").pk, rats.pk)
+        self.assertEqual(directory.resolve(None, "Bulldog #18").pk, bulldog.pk)
+
+        request = RequestFactory().get("/")
+        request.user = AnonymousUser()
+        names = [team.short_name for team in build_context(request)["all_teams"]]
+        self.assertIn("Rats", names)
+        self.assertNotIn("Sickos", names)
+        with self.assertRaises(Http404):
+            team_detail(request, "Sickos")
 
 
 class TransactionSheetRowTests(TestCase):

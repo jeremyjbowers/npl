@@ -39,7 +39,7 @@ class CurrentYearColumnTests(SimpleTestCase):
 
     def test_reload_sheets_reads_the_team_tabs(self):
         with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_purchases"
+            "npl.management.commands.reload_sheets.manifest_executed_moves"
         ) as manifest:
             Command().handle()
         manifest.assert_called_once_with()
@@ -60,7 +60,7 @@ class CurrentYearColumnTests(SimpleTestCase):
                 raise CommandError("League matching query does not exist.")
 
         with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_purchases"
+            "npl.management.commands.reload_sheets.manifest_executed_moves"
         ) as manifest:
             with self.assertRaises(CommandError) as raised:
                 Command().handle()

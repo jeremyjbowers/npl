@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
-from npl.transactions.purchases import manifest_executed_purchases
+from npl.transactions.moves import manifest_executed_moves
 
 
 STEPS = (
@@ -34,9 +34,10 @@ class Command(BaseCommand):
             except Exception:
                 failed.append(name)
                 traceback.print_exc()
-        # The sheet is the roster the club filed before this purchase. Put
-        # approved purchases back on the 40-man and take the salary off the cap.
-        manifest_executed_purchases()
+        # The sheet load above writes the workbook back over the roster and
+        # the cap. Posted filings are the source of truth, oldest first, so
+        # a reload does not undo a move that already posted.
+        manifest_executed_moves()
         if failed:
             raise CommandError(
                 "These steps failed, and the rest still ran: " + ", ".join(failed) + "."

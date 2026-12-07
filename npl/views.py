@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.db import models as django_models
 
 import ujson as json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import pytz
 
 from npl import auctions, free_agents, models, rosters, utils
@@ -203,6 +203,7 @@ def team_detail(request, short_name):
     context["team"] = get_object_or_404(
         models.Team.objects.select_related("league", "division").prefetch_related("owners"),
         short_name__iexact=short_name,
+        active=True,
     )
     team = context["team"]
     context["owners"] = list(team.owners.all())
@@ -384,10 +385,14 @@ def transaction_form_step2(request):
                 if hasattr(form_data['team'], 'id'):
                     form_data['team'] = form_data['team'].id
             
-            # Convert any other model objects to their string representations
+            # Convert model objects, points, and dates so the JSON column can store them.
             for key, value in form_data.items():
                 if hasattr(value, '_meta'):  # It's a Django model instance
                     form_data[key] = str(value)
+                elif isinstance(value, Decimal):
+                    form_data[key] = str(value)
+                elif isinstance(value, date):
+                    form_data[key] = value.isoformat()
             
             submission = models.TransactionSubmission.objects.create(
                 user=request.user,
@@ -397,7 +402,16 @@ def transaction_form_step2(request):
                 processing_week=get_next_processing_week()
             )
             
-            if proposal.status == models.TransactionProposal.AWAITING:
+            if proposal.status == models.TransactionProposal.EXECUTED:
+                if proposal.kind in ("purchase_contract", "non_tender", "release"):
+                    posted = "The roster and the cap are updated."
+                else:
+                    posted = "The roster is updated."
+                messages.success(
+                    request,
+                    f"Proposal #{proposal.id} is posted. {posted} Reference #{submission.id}.",
+                )
+            elif proposal.status == models.TransactionProposal.AWAITING:
                 waiting = ", ".join(
                     party.team.short_name
                     for party in proposal.parties.filter(agreement_status=models.TransactionParty.PENDING)
@@ -556,6 +570,26 @@ def _review_proposal(request, proposal):
                 messages.success(
                     request,
                     "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
+                )
+            elif proposal.kind in ("non_tender", "release"):
+                messages.success(
+                    request,
+                    "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
+                )
+            elif proposal.kind in (
+                "il_7",
+                "il_56",
+                "il_eos",
+                "il_covid",
+                "il_move",
+                "option_minors",
+                "recall_option",
+                "in_limbo",
+                "restricted_place",
+            ):
+                messages.success(
+                    request,
+                    "Posted to the transaction log. The roster is updated.",
                 )
             else:
                 messages.success(

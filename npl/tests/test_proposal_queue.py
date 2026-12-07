@@ -55,7 +55,7 @@ class ProcessingWeekTests(TestCase):
                 proposal = create_proposal(
                     user=user,
                     team=team,
-                    code="release",
+                    code="retirement",
                     assets=[{"asset_type": "player", "player": player}],
                 )
         self.assertEqual(proposal.processing_week, datetime.date(2026, 11, 30))
@@ -92,7 +92,7 @@ class ProposalQueueTests(TestCase):
         proposal = create_proposal(
             user=self.owner_user,
             team=self.team,
-            code="release",
+            code="retirement",
             assets=[{"asset_type": "player", "player": player}],
         )
         proposal.processing_week = week
@@ -132,7 +132,7 @@ class ProposalQueueTests(TestCase):
         self.assertContains(page, "Transaction details")
         self.assertContains(page, ">Proposed<")
         self.assertContains(page, ">Executed<")
-        self.assertContains(page, ">Release<")
+        self.assertContains(page, ">Retirement<")
         self.assertContains(page, ">Trade<")
         self.assertNotContains(page, ">Open<")
         self.assertContains(page, 'value="2026-10-05"')

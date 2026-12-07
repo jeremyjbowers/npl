@@ -360,7 +360,11 @@ def _forty_man(team, code, assets, proposal_id):
                 for asset in proposal.assets.all()
             ],
         )
-    net = current + pending + forty_man_delta(code, team, assets)
+    delta = forty_man_delta(code, team, assets)
+    net = current + pending + delta
+    # Removals (non-tender, release, outright waiver) are how a club gets back to 40.
+    if delta < 0:
+        return []
     if net > 40:
         return [f"This would put {team.short_name} at {net} players on the 40-man. The limit is 40."]
     return []
@@ -603,6 +607,23 @@ def _service_years(player):
         return None
 
 
+def mlb_signing_closed_reason(phase=None):
+    """Why an MLB signing cannot be filed, or None when the signing period is open.
+
+    The period is the offseason phase. Directors set that phase. A calendar
+    date is not the switch, same as the injured list, an option, and a nontender.
+    """
+    if phase is None:
+        phase = models.Season.league_phase()
+    if phase == models.Season.OFFSEASON:
+        return None
+    label = dict(models.Season.PHASE_CHOICES).get(phase, phase).lower()
+    return (
+        f"MLB signings are closed during the {label}. "
+        "They can be filed once the league is in the offseason."
+    )
+
+
 def _calendar_rules(code, players, on_date):
     """Season phase is set by directors. Dates are not used for these gates."""
     del on_date
@@ -621,6 +642,10 @@ def _calendar_rules(code, players, on_date):
         problems.append("Players can be nontendered in the offseason only. NPL Rules 8.4.2.")
     if code == "decline_option" and phase != models.Season.OFFSEASON:
         problems.append("An option can be declined in the offseason only.")
+    if code == "mlb_signing":
+        closed = mlb_signing_closed_reason(phase)
+        if closed:
+            problems.append(closed)
     if code == "trade" and phase == models.Season.POSTSEASON:
         for player in players:
             if _major_league_contract(player):

@@ -16,6 +16,9 @@
     </header>
 
     <p class="note mb-4"><strong>Next deadline:</strong> {{ next_deadline|date:"l, F j, Y \a\t g:i A T" }}</p>
+    {% if form.mlb_signing_closed %}
+    <p class="note mb-4">{{ form.mlb_signing_closed }}</p>
+    {% endif %}
 
     <form method="post" class="space-y-4">
         {% csrf_token %}
