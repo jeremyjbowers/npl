@@ -52,13 +52,3 @@ for year in ['2024', '2023', '2022', '2021', '2019', '2018', '2017', '2016']:
 
 # with open('international_2025.json', 'w') as writefile:
 #     writefile.write(json.dumps(payload))
-
-with open('international_2025.json', 'r') as readfile:
-    players = json.loads(readfile.read())
-    fieldnames = players[0].keys()
-
-    with open('international_2025.csv', 'w') as writefile:
-        writer = csv.DictWriter(writefile, fieldnames=fieldnames)
-        writer.writeheader()
-        for p in players:
-            writer.writerow(p)
