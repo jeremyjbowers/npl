@@ -130,23 +130,104 @@ def franchise_sort_key(team):
     return (number is None, number or 0, deal_label(team))
 
 
+def _current_name(number):
+    return normalize_club(FRANCHISES[number][0])
+
+
+def is_current_club(team, number):
+    current = _current_name(number)
+    return (
+        normalize_club(getattr(team, "short_name", None)) == current
+        or normalize_club(getattr(team, "full_name", None)) == current
+    )
+
+
+def teams_for_franchise(number):
+    """Every Team row that still carries this franchise number or one of its names."""
+    from npl.models import Team
+
+    names = {normalize_club(name) for name in FRANCHISES[number]}
+    found = []
+    for team in Team.objects.all():
+        if (
+            franchise_number(team.tab_id) == number
+            or franchise_number(team.short_name) == number
+            or franchise_number(team.full_name) == number
+            or normalize_club(team.short_name) in names
+            or normalize_club(team.full_name) in names
+        ):
+            found.append(team)
+    return found
+
+
+def current_team(number):
+    """The live club for a franchise, when one is already stored under the current name."""
+    from npl.models import Team
+
+    current = FRANCHISES[number][0]
+    return (
+        Team.objects.filter(active=True)
+        .filter(Q(short_name__iexact=current) | Q(full_name__iexact=current))
+        .first()
+    )
+
+
+def retire_duplicate_franchises():
+    """Leave one live club per franchise number.
+
+    Historical names stay in the alias list so old transaction lines still
+    resolve. A second row, such as Sickos beside Rats, is not a live team:
+    its roster, contracts, and owners move to the current club, and the old
+    row drops off the site.
+    """
+    from npl.models import Contract, Player, Team
+
+    retired = []
+    for number in FRANCHISES:
+        clubs = teams_for_franchise(number)
+        keepers = [team for team in clubs if is_current_club(team, number)]
+        if not keepers:
+            continue
+        keeper = keepers[0]
+        if not keeper.active:
+            keeper.active = True
+            keeper.save(update_fields=["active", "last_modified"])
+        duplicates = [team for team in clubs if team.pk != keeper.pk]
+        if not duplicates:
+            continue
+        for team in duplicates:
+            Player.objects.filter(team=team).update(team=keeper)
+            Contract.objects.filter(team=team).update(team=keeper)
+            owners = list(team.owners.all())
+            if owners:
+                keeper.owners.add(*owners)
+                team.owners.clear()
+            if team.active or team.tab_id:
+                team.active = False
+                team.tab_id = ""
+                team.save(update_fields=["active", "tab_id", "last_modified"])
+            retired.append(team)
+    return retired
+
+
 def team_for_label(label):
-    """Match a historical or current name to the Team row for that franchise."""
+    """Match a historical or current name to the live Team row for that franchise."""
     from npl.models import Team
 
     number = franchise_number(label)
     if number is None:
         return None
-    suffix = f"#{number}"
-    team = Team.objects.filter(tab_id__endswith=suffix).first()
-    if team:
-        return team
-    names = {normalize_club(name) for name in FRANCHISES[number]}
-    names.add(normalize_club(FRANCHISES[number][0]))
-    for team in Team.objects.all():
-        if normalize_club(team.short_name) in names or normalize_club(team.full_name) in names:
+    live = []
+    for team in Team.objects.filter(active=True):
+        if franchise_number(team.tab_id) == number or is_current_club(team, number):
+            live.append(team)
+    for team in live:
+        if is_current_club(team, number):
             return team
-        if team.tab_id and team.tab_id.strip().endswith(suffix):
+    if live:
+        return live[0]
+    for team in Team.objects.all():
+        if franchise_number(team.tab_id) == number or is_current_club(team, number):
             return team
     return Team.objects.filter(
         Q(short_name__iexact=FRANCHISES[number][0]) | Q(full_name__iexact=FRANCHISES[number][0])

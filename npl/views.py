@@ -203,6 +203,7 @@ def team_detail(request, short_name):
     context["team"] = get_object_or_404(
         models.Team.objects.select_related("league", "division").prefetch_related("owners"),
         short_name__iexact=short_name,
+        active=True,
     )
     team = context["team"]
     context["owners"] = list(team.owners.all())
@@ -556,6 +557,11 @@ def _review_proposal(request, proposal):
                 messages.success(
                     request,
                     "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
+                )
+            elif proposal.kind == "non_tender":
+                messages.success(
+                    request,
+                    "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
                 )
             else:
                 messages.success(

@@ -25,7 +25,8 @@ from npl.cron import next_after
 logger = logging.getLogger(__name__)
 
 DISPATCHER_COMMAND = "run_scheduled_jobs"
-LOG_MAX_CHARS = 20_000
+LOG_MAX_CHARS = 2_000
+JOB_SUMMARY_MAX_CHARS = LOG_MAX_CHARS
 LOG_RETENTION = timedelta(days=7)
 STALE_MESSAGE = "Stopped: this run was still marked running when its time limit passed."
 
@@ -258,7 +259,7 @@ def _finish(job_id, run_id, ok, stdout, stderr, error):
         job.is_running = False
         job.last_finished = finished
         job.last_status = status
-        job.last_error = "" if ok else tail_text(error, limit=500)
+        job.last_error = "" if ok else tail_text(error, limit=JOB_SUMMARY_MAX_CHARS)
         if job.mode == models.ScheduledJob.ONCE:
             job.enabled = False
         else:
@@ -267,5 +268,5 @@ def _finish(job_id, run_id, ok, stdout, stderr, error):
             except ValueError as exc:
                 job.enabled = False
                 if not job.last_error:
-                    job.last_error = tail_text(str(exc), limit=500)
+                    job.last_error = tail_text(str(exc), limit=JOB_SUMMARY_MAX_CHARS)
         job.save()

@@ -161,7 +161,7 @@ class BaseTransactionForm(forms.Form):
         else:
             # Fallback for users without owner relationship
             self.fields['team'] = forms.ModelChoiceField(
-                queryset=Team.objects.all(),
+                queryset=Team.objects.filter(active=True),
                 widget=forms.Select(attrs={'class': 'select'}),
                 label="Team"
             )
@@ -598,7 +598,7 @@ class WaiverClaimForm(BaseTransactionForm):
         return Player.objects.filter(team__isnull=True, is_owned=False, active=True)
     
     claiming_from = forms.ModelChoiceField(
-        queryset=Team.objects.all(),
+        queryset=Team.objects.filter(active=True),
         widget=forms.Select(attrs={'class': 'select'}),
         label="Claiming From Team"
     )
