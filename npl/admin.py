@@ -573,7 +573,7 @@ class TransactionProposalAdmin(admin.ModelAdmin):
     list_display = ['review_link', 'kind', 'status', 'originating_team', 'submitted_by', 'is_flagged', 'fix_note', 'source', 'created']
     list_display_links = None
     list_filter = ['flagged', 'status', 'kind', 'source']
-    search_fields = ['kind', 'notes', 'flag_note', 'originating_team__short_name', 'submitted_by__email']
+    search_fields = ['kind', 'notes', 'flag_note', 'deny_note', 'originating_team__short_name', 'submitted_by__email']
     autocomplete_fields = ['originating_team', 'transaction_type']
     readonly_fields = ['submitted_by', 'flagged_by', 'flagged_at', 'executed_at', 'created']
     inlines = [TransactionPartyInline, TransactionAssetInline]
@@ -601,8 +601,8 @@ class TransactionProposalAdmin(admin.ModelAdmin):
         (
             "Director review",
             {
-                "description": "Flag a proposal that is improper and say what the club needs to change. The note shows on their submissions page and in the API.",
-                "fields": ("flagged", "flag_note", "flagged_by", "flagged_at"),
+                "description": "Flag a proposal that is improper and say what the club needs to change. The note shows on their submissions page and in the API. A denial note is optional and does not send the filing back.",
+                "fields": ("flagged", "flag_note", "deny_note", "flagged_by", "flagged_at"),
             },
         ),
     )

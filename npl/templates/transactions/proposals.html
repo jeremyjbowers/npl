@@ -105,6 +105,10 @@
                     <tr class="band">
                         <td colspan="6">Director note: {{ row.flag_note }}</td>
                     </tr>
+                    {% elif row.deny_note %}
+                    <tr class="band">
+                        <td colspan="6">Director note: {{ row.deny_note }}</td>
+                    </tr>
                     {% endif %}
                     {% endfor %}
                 </tbody>

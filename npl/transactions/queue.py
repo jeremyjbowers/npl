@@ -184,4 +184,5 @@ def _row(proposal, monday, status, kind):
         "parties": ", ".join(parties),
         "flagged": proposal.flagged,
         "flag_note": proposal.flag_note,
+        "deny_note": proposal.deny_note,
     }
