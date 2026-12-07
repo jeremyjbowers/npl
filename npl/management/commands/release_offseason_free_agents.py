@@ -2,7 +2,6 @@
 
 from decimal import Decimal
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
@@ -21,7 +20,7 @@ def release_candidates(year=None):
     or more. The Triple-A group that has been outrighted at 5.000 is not
     included: the sheet has no marker for a prior outright.
     """
-    year = int(settings.LEAGUE_YEAR if year is None else year)
+    year = models.LeagueSettings.year() if year is None else int(year)
     has_year = models.ContractYear.objects.filter(contract__player_id=OuterRef("pk"), year=year)
     players = models.Player.objects.select_related("team").annotate(has_league_year=Exists(has_year))
     veterans = {

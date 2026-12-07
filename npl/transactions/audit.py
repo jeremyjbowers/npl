@@ -13,7 +13,6 @@ import uuid
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.db import transaction
 from django.utils import timezone
@@ -25,6 +24,7 @@ from npl.transactions.catalog import (
     AUTO_POST,
     CATEGORIES,
     KINDS,
+    SIGNING_CODES,
     SHEET_ALIASES,
     normalize_sheet_type,
     sheet_asset_qualifier,
@@ -502,6 +502,9 @@ def _file_kind(ctx, code):
     season.refresh_from_db()
     season.phase = spec["phase"]
     season.save(update_fields=["phase", "last_modified"])
+    league = models.LeagueSettings.load()
+    league.mlb_signings_open = code in SIGNING_CODES
+    league.save(update_fields=["mlb_signings_open", "last_modified"])
 
     home = spec.get("home", "club")
     if spec.get("trade"):
@@ -534,7 +537,7 @@ def _file_kind(ctx, code):
         )
         models.ContractYear.objects.create(
             contract=deal,
-            year=int(settings.LEAGUE_YEAR),
+            year=models.LeagueSettings.year(),
             amount=4_000_000,
             salary_class="club_option",
         )

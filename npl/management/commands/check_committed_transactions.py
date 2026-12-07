@@ -1,6 +1,5 @@
 """Report committed purchases the roster and the cap do not show."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 
 from npl import models
@@ -40,7 +39,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        year = options["year"] if options["year"] is not None else int(settings.LEAGUE_YEAR)
+        year = options["year"] if options["year"] is not None else models.LeagueSettings.year()
         report = check_log(year)
         self._print_report(report)
         if not options["repair"]:

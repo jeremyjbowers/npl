@@ -5,8 +5,6 @@ describe the overlay: who would leave, and how cash, cap space, and IFA
 pool space would move.
 """
 
-from django.conf import settings
-
 from npl import models
 from npl.transactions.catalog import (
     ASSET_CAP,
@@ -101,7 +99,9 @@ def _current_salary(player, team):
     if not contract_id:
         return 0
     amount = (
-        models.ContractYear.objects.filter(contract_id=contract_id, year=int(settings.LEAGUE_YEAR))
+        models.ContractYear.objects.filter(
+            contract_id=contract_id, year=models.LeagueSettings.year()
+        )
         .values_list("amount", flat=True)
         .first()
     )
@@ -205,7 +205,7 @@ def _player_coverage_moves(asset):
             year = int(row.get("year"))
         except (TypeError, ValueError):
             continue
-        if year != int(settings.LEAGUE_YEAR):
+        if year != models.LeagueSettings.year():
             continue
         salary = int(row.get("salary") or 0)
         if not salary:

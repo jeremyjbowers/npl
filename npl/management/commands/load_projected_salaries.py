@@ -1,8 +1,8 @@
 """Load the once-a-year salary file. This is not a scheduled job."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from npl import models
 from npl.offseason.salary_file import apply_salaries, read_salaries
 
 
@@ -18,7 +18,7 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("--year", type=int, default=settings.LEAGUE_YEAR)
+        parser.add_argument("--year", type=int, default=None)
         parser.add_argument(
             "--confirm",
             action="store_true",
@@ -38,9 +38,10 @@ class Command(BaseCommand):
         if not options["confirm"]:
             self.stdout.write("Pass --confirm to write the projected salaries.")
             return
-        result = apply_salaries(rows, options["year"])
+        year = options["year"] if options["year"] is not None else models.LeagueSettings.year()
+        result = apply_salaries(rows, year)
         self.stdout.write(
-            f"Wrote {result['written']} contract year(s) for {options['year']}. "
+            f"Wrote {result['written']} contract year(s) for {year}. "
             f"Skipped {result['skipped']} blank row(s). "
             f"{result['missing_player']} player(s) are not in the database. "
             f"{result['missing_contract']} player(s) have no contract."

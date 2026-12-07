@@ -6,14 +6,12 @@ In the offseason, the club that receives him covers every year. A year can be
 split, and the dollars cannot go past that year's salary.
 """
 
-from django.conf import settings
-
 from npl import models
 from npl.transactions.catalog import ASSET_COVERAGE, ASSET_PLAYER
 
 
 def league_year():
-    return int(settings.LEAGUE_YEAR)
+    return models.LeagueSettings.year()
 
 
 def default_payer(year, from_team_id, to_team_id, phase):

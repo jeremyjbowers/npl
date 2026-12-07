@@ -76,7 +76,7 @@ class Command(BaseCommand):
             print(t)
 
             parsed = parse_team_sheet(sheet)
-            books = current_summary(parsed, settings.LEAGUE_YEAR)
+            books = current_summary(parsed, models.LeagueSettings.year())
             if books:
                 if books.get("payroll") is not None:
                     t.mlb_payroll = books["payroll"]
