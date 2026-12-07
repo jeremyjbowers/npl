@@ -6,7 +6,8 @@ from bs4 import BeautifulSoup
 
 import time
 
-for year in ['2024', '2023', '2022', '2021', '2019', '2018', '2017', '2016']
+for year in ['2024', '2023', '2022', '2021', '2019', '2018', '2017', '2016']:
+    pass
 
 
 # URL_BASE = f"https://www.spotrac.com/mlb/international/_year/"
