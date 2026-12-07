@@ -67,6 +67,10 @@
                 <tr class="band">
                     <td colspan="6">Director note: {{ proposal.flag_note }}</td>
                 </tr>
+                {% elif proposal.status == 'denied' and proposal.deny_note %}
+                <tr class="band">
+                    <td colspan="6">Director note: {{ proposal.deny_note }}</td>
+                </tr>
                 {% endif %}
                 {% endfor %}
             </tbody>

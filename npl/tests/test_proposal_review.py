@@ -69,6 +69,7 @@ class ProposalReviewTests(TestCase):
         self.assertContains(page, 'class="btn is-approve no-underline px-3 py-3 text-lg font-bold" name="action" value="post"')
         self.assertContains(page, 'class="btn is-return no-underline px-3 py-3 text-lg font-bold" name="action" value="flag"')
         self.assertContains(page, 'class="btn is-deny no-underline px-3 py-3 text-lg font-bold" name="action" value="deny"')
+        self.assertContains(page, "A denial can include one, and it stays on the filing.")
         self.assertContains(page, 'href="/admin/npl/transactionproposal/"')
         self.assertContains(page, "Review proposals")
         self.assertContains(page, 'href="/transactions/"')
@@ -233,27 +234,30 @@ class ProposalReviewTests(TestCase):
         self.proposal.refresh_from_db()
         self.assertEqual(self.proposal.status, TransactionProposal.PROPOSED)
         self.assertFalse(self.proposal.flagged)
+        self.assertEqual(self.proposal.deny_note, "")
 
         self.client.force_login(self.director)
+        note = "Cap room is already committed."
         denied = self.client.post(
             url,
-            {"action": "deny", "flag_note": "This note must not go back."},
+            {"action": "deny", "flag_note": note},
             follow=True,
         )
         self.assertContains(denied, "Denied.")
         self.assertNotContains(denied, "Returned to the club.")
         self.assertContains(denied, "This filing is denied.")
+        self.assertContains(denied, f"Director note: {note}")
         self.assertNotContains(denied, ">Approve<")
         self.assertNotContains(denied, "Return to team")
         self.assertNotContains(denied, ">Deny<")
         self.assertNotContains(denied, "Needs a fix")
-        self.assertNotContains(denied, "This note must not go back.")
         self.proposal.refresh_from_db()
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertEqual(self.proposal.status, TransactionProposal.DENIED)
         self.assertFalse(self.proposal.flagged)
         self.assertEqual(self.proposal.flag_note, "")
+        self.assertEqual(self.proposal.deny_note, note)
         self.assertEqual(Transaction.objects.filter(proposal=self.proposal).count(), 0)
         self.assertTrue(self.player.roster_40man)
         self.assertEqual(self.player.roster_status, "MLB")
@@ -274,12 +278,25 @@ class ProposalReviewTests(TestCase):
         listing = self.client.get(f"/transactions/proposals/?week={week}")
         self.assertContains(listing, ">Denied<")
         self.assertContains(listing, "status=denied")
+        self.assertContains(listing, f"Director note: {note}")
+        self.assertNotContains(listing, "Needs a fix")
 
         self.client.force_login(self.owner_user)
         club = self.client.get("/transactions/list/")
         self.assertContains(club, "Denied")
+        self.assertContains(club, f"Director note: {note}")
         self.assertNotContains(club, "Needs a fix")
-        self.assertNotContains(club, "This note must not go back.")
+        filing = self.client.get(url)
+        self.assertContains(filing, f"Director note: {note}")
+        self.assertNotContains(filing, "Needs a fix")
+        self.assertNotContains(filing, ">Deny<")
+        detail = self.client.get(f"/api/v1/transactions/proposals/{self.proposal.id}/")
+        self.assertEqual(detail.status_code, 200)
+        body = detail.json()
+        self.assertEqual(body["status"], "denied")
+        self.assertFalse(body["flagged"])
+        self.assertEqual(body["flag_note"], "")
+        self.assertEqual(body["deny_note"], note)
 
         returned = create_proposal(
             user=self.owner_user,
@@ -303,10 +320,12 @@ class ProposalReviewTests(TestCase):
         self.assertEqual(returned.status, TransactionProposal.DENIED)
         self.assertFalse(returned.flagged)
         self.assertEqual(returned.flag_note, "Fix the name.")
+        self.assertEqual(returned.deny_note, "")
         self.assertContains(closed, "This filing is denied.")
         self.assertNotContains(closed, "Returned to the club.")
         self.assertNotContains(closed, "Needs a fix")
         self.assertNotContains(closed, "Fix the name.")
+        self.assertNotContains(closed, "Director note:")
         self.assertEqual(Transaction.objects.filter(proposal=returned).count(), 0)
         self.assertTrue(self.player.roster_40man)
         self.assertEqual(self.team.cap_space, 4_000_000)
@@ -314,6 +333,40 @@ class ProposalReviewTests(TestCase):
         club = self.client.get("/transactions/list/")
         self.assertNotContains(club, "Needs a fix")
         self.assertNotContains(club, "Fix the name.")
+
+    def test_a_blank_deny_note_still_denies_and_stores_no_note(self):
+        self.client.force_login(self.director)
+        url = f"/transactions/proposals/{self.proposal.id}/"
+        missing = self.client.post(url, {"action": "deny"}, follow=True)
+        self.assertContains(missing, "This filing is denied.")
+        self.assertNotContains(missing, "Director note:")
+        self.assertNotContains(missing, "Needs a fix")
+        self.assertNotContains(missing, "Returned to the club.")
+        self.proposal.refresh_from_db()
+        self.assertEqual(self.proposal.status, TransactionProposal.DENIED)
+        self.assertFalse(self.proposal.flagged)
+        self.assertEqual(self.proposal.deny_note, "")
+        self.assertEqual(self.proposal.flag_note, "")
+        self.assertEqual(Transaction.objects.filter(proposal=self.proposal).count(), 0)
+
+        another = create_proposal(
+            user=self.owner_user,
+            team=self.team,
+            code="retirement",
+            assets=[{"asset_type": "player", "player": self.player}],
+        )
+        blank = self.client.post(
+            f"/transactions/proposals/{another.id}/",
+            {"action": "deny", "flag_note": "   "},
+            follow=True,
+        )
+        self.assertContains(blank, "This filing is denied.")
+        self.assertNotContains(blank, "Director note:")
+        another.refresh_from_db()
+        self.assertEqual(another.status, TransactionProposal.DENIED)
+        self.assertFalse(another.flagged)
+        self.assertEqual(another.deny_note, "")
+        self.assertEqual(Transaction.objects.filter(proposal=another).count(), 0)
 
     def test_a_note_that_only_restates_the_move_stays_off_the_page(self):
         self.proposal.notes = "Non-tender Named Player (RHP, COL)"

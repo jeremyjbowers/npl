@@ -585,11 +585,14 @@ def _review_proposal(request, proposal):
         ):
             messages.error(request, "This proposal is closed.")
             return
-        # Denied stays with the directors. It is not flagged, so the club
-        # does not get the filing back to edit and resubmit.
+        # Denied stays with the directors. A note is optional and stays on
+        # this filing. The filing is not flagged, so the club does not get
+        # it back to edit and resubmit.
+        note = (request.POST.get("flag_note") or "").strip()
         proposal.status = models.TransactionProposal.DENIED
         proposal.flagged = False
-        proposal.save(update_fields=["status", "flagged", "last_modified"])
+        proposal.deny_note = note
+        proposal.save(update_fields=["status", "flagged", "deny_note", "last_modified"])
         messages.success(request, "Denied.")
     elif action == "clear":
         proposal.flagged = False

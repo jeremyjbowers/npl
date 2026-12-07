@@ -86,6 +86,11 @@ class TransactionProposal(BaseModel):
         default="",
         help_text="What the club needs to fix. Shown to that club and to API clients.",
     )
+    deny_note = models.TextField(
+        blank=True,
+        default="",
+        help_text="Optional note recorded when a director denies the filing. It does not send the filing back to the club.",
+    )
     flagged_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.SET_NULL,
