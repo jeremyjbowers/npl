@@ -1,6 +1,7 @@
 import csv
 import datetime
 import itertools
+import logging
 from django.core.exceptions import ValidationError
 from django.http import HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
@@ -46,6 +47,8 @@ from npl.transactions.service import (
     teams_for_user,
     visible_proposals,
 )
+
+logger = logging.getLogger(__name__)
 
 def auction_bid_api(request, auctionid):
     now = datetime.now(pytz.timezone('US/Eastern'))
@@ -131,8 +134,9 @@ def auction_bid_api(request, auctionid):
         payload['your_bid'] = bid_amount
         payload['total_bids'] = models.MLBAuctionBid.objects.filter(auction=auction).count()
         
-    except Exception as e:
-        payload['message'] = f"Error submitting bid: {str(e)}"
+    except Exception:
+        logger.exception("Auction bid could not be saved")
+        payload["message"] = "The bid could not be saved."
 
     return JsonResponse(payload)
 

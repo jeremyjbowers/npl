@@ -80,8 +80,8 @@ def proposals(request):
     data = _body(request)
     try:
         allowed = club_can_file(data.get("code"))
-    except KeyError as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+    except KeyError:
+        return JsonResponse({"error": "Unknown transaction kind."}, status=400)
     if not allowed:
         return JsonResponse({"error": CLUB_FILING_REFUSAL}, status=400)
     if not data.get("assets") and data.get("player") not in (None, ""):
@@ -108,8 +108,11 @@ def proposals(request):
         )
     except service.TransactionError as exc:
         return JsonResponse({"error": str(exc)}, status=400)
-    except (KeyError, ValueError, models.Team.DoesNotExist, models.Player.DoesNotExist) as exc:
-        return JsonResponse({"error": str(exc)}, status=400)
+    except (KeyError, ValueError, models.Team.DoesNotExist, models.Player.DoesNotExist):
+        return JsonResponse(
+            {"error": "Check the date, clubs, and players on this filing."},
+            status=400,
+        )
     return JsonResponse(service.proposal_to_dict(proposal), status=201)
 
 
