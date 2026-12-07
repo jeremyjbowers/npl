@@ -19,7 +19,7 @@ from django.utils import timezone
 from django.db import models as django_models
 
 import ujson as json
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 import pytz
 
 from npl import auctions, free_agents, models, rosters, utils
@@ -385,10 +385,14 @@ def transaction_form_step2(request):
                 if hasattr(form_data['team'], 'id'):
                     form_data['team'] = form_data['team'].id
             
-            # Convert any other model objects to their string representations
+            # Convert model objects, points, and dates so the JSON column can store them.
             for key, value in form_data.items():
                 if hasattr(value, '_meta'):  # It's a Django model instance
                     form_data[key] = str(value)
+                elif isinstance(value, Decimal):
+                    form_data[key] = str(value)
+                elif isinstance(value, date):
+                    form_data[key] = value.isoformat()
             
             submission = models.TransactionSubmission.objects.create(
                 user=request.user,
