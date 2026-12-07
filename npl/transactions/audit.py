@@ -62,7 +62,14 @@ SETUP = {
     "il_56": {"phase": models.Season.REGULAR, "home": "club", "roster": {"roster_40man": True}, "fill_40": True},
     "il_eos": {"phase": models.Season.REGULAR, "home": "club", "roster": {"roster_40man": True}, "notes": CITATION},
     "il_covid": {"phase": models.Season.REGULAR, "home": "club", "roster": {"roster_40man": True}},
-    "il_move": {"phase": models.Season.REGULAR, "home": "club", "roster": {"roster_40man": True, "roster_7dayIL": True}},
+    "il_move": {
+        "phase": models.Season.REGULAR,
+        "home": "club",
+        "roster": {"roster_40man": True, "roster_7dayIL": True},
+        "fill_40": True,
+        "pre_il": True,
+        "il_destination": "56-day",
+    },
     "il_activate": {
         "phase": models.Season.REGULAR,
         "home": "club",
@@ -544,6 +551,9 @@ def _file_kind(ctx, code):
 
     expected_team_id = player.team_id
     terms = {"years": 1, "total": 720000} if spec.get("contract") or kind["requires_contract"] else None
+    if spec.get("il_destination"):
+        terms = dict(terms or {})
+        terms["il_destination"] = spec["il_destination"]
     if spec.get("trade"):
         assets = [
             {
@@ -606,6 +616,8 @@ def _file_kind(ctx, code):
         "il_7": " He is on the 7-day IL.",
         "il_56": " He is on the 56-day IL.",
         "il_eos": " He is on the end-of-season IL and off the 40-man.",
+        "il_move": " He is on the 56-day IL.",
+        "il_activate": " He is back on the active roster.",
         "restricted_place": " He is on the restricted list.",
     }.get(code, " No roster row was changed.")
     sentence += roster_note
@@ -631,8 +643,18 @@ def _side_effects(proposal, player, code):
     elif code == "il_activate":
         stint = player.il_stints.get()
         _expect(not stint.active_stint, "The injured-list stint stayed open.")
+        _expect(not player.roster_7dayIL, "Activation left the 7-day IL flag on.")
+        _expect(not player.roster_56dayIL, "Activation left the 56-day IL flag on.")
+        _expect(not player.roster_eosIL, "Activation left the end-of-season IL flag on.")
+        _expect(player.roster_40man, "Activation took him off the 40-man.")
     elif code == "il_move":
         _expect(not proposal.il_stints.exists(), "Moving a player between lists opened a new stint.")
+        stint = player.il_stints.get()
+        _expect(stint.length == "56", "The open stint was not moved to the 56-day IL.")
+        _expect(stint.active_stint, "The open stint was closed.")
+        _expect(player.roster_56dayIL, "The 56-day IL flag was not set.")
+        _expect(not player.roster_7dayIL, "The 7-day IL flag was left on.")
+        _expect(player.roster_40man, "The move took him off the 40-man.")
     elif code == "in_limbo":
         span = proposal.limbo.deadline - proposal.limbo.placed_on
         _expect(span == datetime.timedelta(days=7), "In limbo did not get a seven-day deadline.")

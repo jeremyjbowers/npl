@@ -45,9 +45,12 @@ def counts_on_reserve(player):
     return not (player.roster_eosIL or player.roster_foreign or player.roster_retired)
 
 
-def reserve_delta(code, team, assets):
+def reserve_delta(code, team, assets, contract_terms=None):
     """How this filing would change the club's 85-man count."""
+    from npl.transactions.pending import _listed_code
+
     delta = 0
+    listed = _listed_code(code, contract_terms)
     players = [
         asset.get("player")
         for asset in assets
@@ -56,10 +59,14 @@ def reserve_delta(code, team, assets):
     if code in RESERVE_ADDS:
         incoming = [player for player in players if player.team_id != team.id]
         delta += len(incoming) if players else 1
-    if code in RESERVE_DROPS:
+    if code in RESERVE_DROPS or listed == "il_eos":
         for player in players:
             if player.team_id == team.id and counts_on_reserve(player):
                 delta -= 1
+    if code == "il_activate" or (code == "il_move" and listed in {"il_7", "il_56", "il_covid"}):
+        for player in players:
+            if player.team_id == team.id and player.roster_eosIL:
+                delta += 1
     if code == "trade":
         for asset in assets:
             if asset.get("asset_type") != "player":
@@ -147,8 +154,8 @@ def impact_lines(code, team, assets, contract_terms=None):
                 lines.append(line)
         if club is None:
             continue
-        forty = forty_man_delta(code, club, assets or [])
-        reserve = reserve_delta(code, club, assets or [])
+        forty = forty_man_delta(code, club, assets or [], contract_terms)
+        reserve = reserve_delta(code, club, assets or [], contract_terms)
         if code in {"il_eos", "foreign_place"} and (forty or reserve):
             who = _player_label(assets or [], team_id)
             if code == "il_eos":
@@ -254,8 +261,12 @@ def roster_roundup():
             if team_id is None:
                 continue
             club = type("Club", (), {"id": team_id})()
-            pending_forty[team_id] += forty_man_delta(proposal.kind, club, assets)
-            pending_reserve[team_id] += reserve_delta(proposal.kind, club, assets)
+            pending_forty[team_id] += forty_man_delta(
+                proposal.kind, club, assets, proposal.contract_terms
+            )
+            pending_reserve[team_id] += reserve_delta(
+                proposal.kind, club, assets, proposal.contract_terms
+            )
 
     rows = []
     for team in models.Team.objects.filter(active=True).order_by("short_name"):

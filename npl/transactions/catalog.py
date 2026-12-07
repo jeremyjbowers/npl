@@ -210,7 +210,8 @@ FORM_TYPE_TO_CODE = {
 }
 
 # These post when the club files them. A director does not approve them.
-# Injured-list filings include a move between lists and a COVID placement.
+# Injured-list filings include a placement, a move between lists, a COVID
+# placement, and a return from the IL.
 AUTO_POST = frozenset({
     "non_tender",
     "il_7",
@@ -218,6 +219,7 @@ AUTO_POST = frozenset({
     "il_eos",
     "il_covid",
     "il_move",
+    "il_activate",
     "option_minors",
     "purchase_contract",
     "recall_option",
@@ -234,6 +236,31 @@ IL_FORM_TO_CODE = {
     "eos": "il_eos",
     "covid": "il_covid",
     "moving": "il_move",
+    "activate": "il_activate",
+}
+
+# The list a move lands on. The form stores this; it is not typed into the notes.
+IL_DESTINATIONS = ("7-day", "56-day", "eos", "covid")
+
+IL_DESTINATION_CODE = {
+    "7-day": "il_7",
+    "56-day": "il_56",
+    "eos": "il_eos",
+    "covid": "il_covid",
+}
+
+IL_DESTINATION_LABELS = {
+    "7-day": "7-day IL",
+    "56-day": "56-day IL",
+    "eos": "End-of-season IL",
+    "covid": "COVID IL",
+}
+
+IL_DESTINATION_LENGTH = {
+    "7-day": "7",
+    "56-day": "56",
+    "eos": "eos",
+    "covid": "covid",
 }
 
 # Restricted-list tab. Counts against the 40-man, accrues service, accrues salary.

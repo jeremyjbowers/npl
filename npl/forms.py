@@ -67,7 +67,7 @@ TRANSACTION_MENU = (
             {
                 "code": "injured_list",
                 "label": "Injured List",
-                "hint": "7-day, 56-day, end of season, COVID, or a move between those lists. End-of-season IL needs a link explaining why he will not return.",
+                "hint": "Place him on the 7-day, 56-day, end-of-season, or COVID IL, move him to another list, or activate him to return. A move chooses the list on the form. End-of-season IL needs a link explaining why he will not return.",
             },
             {
                 "code": "option_minors",
@@ -284,22 +284,30 @@ class BaseTransactionForm(forms.Form):
 class InjuredListForm(BaseTransactionForm):
     """Form for injured list transactions"""
     IL_TYPE_CHOICES = [
-        ('7-day', '7-Day IL'),
-        ('56-day', '56-Day IL'),
-        ('eos', 'End of Season IL'),
+        ('7-day', 'Place on 7-day IL'),
+        ('56-day', 'Place on 56-day IL'),
+        ('eos', 'Place on end-of-season IL'),
+        ('covid', 'Place on COVID IL'),
+        ('moving', 'Move to another IL'),
+        ('activate', 'Activate / return from the IL'),
+    ]
+    IL_DESTINATION_CHOICES = [
+        ('', 'Select the list…'),
+        ('7-day', '7-day IL'),
+        ('56-day', '56-day IL'),
+        ('eos', 'End-of-season IL'),
         ('covid', 'COVID IL'),
-        ('moving', 'Move between IL types'),
     ]
     
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setup_player_field(
             label="Player Name", 
-            help_text="Select a player from your team to place on injured list"
+            help_text="A player on your 40-man, or already on the 7-day, 56-day, or end-of-season IL."
         )
     
     def get_player_queryset(self):
-        """Only players on the MLB roster or already on IL can be placed on/moved between IL"""
+        """Only players on the MLB roster or already on IL can be placed on, moved, or returned."""
         if self.user_team:
             return Player.objects.filter(
                 team=self.user_team, 
@@ -315,7 +323,16 @@ class InjuredListForm(BaseTransactionForm):
     il_type = forms.ChoiceField(
         choices=IL_TYPE_CHOICES,
         widget=forms.Select(attrs={'class': 'select'}),
-        label="Type of Injured List"
+        label="Injured-list change",
+        help_text="Place him on a list, move him to another list, or activate him to return from the IL.",
+    )
+
+    il_destination = forms.ChoiceField(
+        required=False,
+        choices=IL_DESTINATION_CHOICES,
+        widget=forms.Select(attrs={'class': 'select'}),
+        label="Move to",
+        help_text="Required when you choose Move to another IL. Pick the list here. Do not write 7-day to 56-day in the notes.",
     )
     
     injury_description = forms.CharField(
@@ -337,17 +354,46 @@ class InjuredListForm(BaseTransactionForm):
             "placeholder": "https://",
         }),
         label="Source URL",
-        help_text="Required for the end-of-season IL. Link to why this player will not return this season.",
+        help_text="Required for the end-of-season IL, including a move onto that list. Link to why this player will not return this season.",
     )
 
     def clean(self):
         cleaned = super().clean()
-        if cleaned.get("il_type") == "eos" and not cleaned.get("source_url"):
+        il_type = cleaned.get("il_type")
+        destination = cleaned.get("il_destination") or ""
+        player = cleaned.get("player")
+        needs_eos_link = il_type == "eos" or (il_type == "moving" and destination == "eos")
+        if needs_eos_link and not cleaned.get("source_url"):
             self.add_error(
                 "source_url",
                 "End-of-season IL needs a URL explaining why this player will not return this season.",
             )
+        if il_type == "moving" and not destination:
+            self.add_error(
+                "il_destination",
+                "Choose the injured list he is moving to.",
+            )
+        if isinstance(player, Player):
+            current = _current_il(player)
+            if il_type == "moving" and destination and current == destination:
+                self.add_error("il_destination", f"{player.name} is already on that injured list.")
+            if il_type in {"7-day", "56-day", "eos"} and current == il_type:
+                self.add_error("il_type", f"{player.name} is already on that injured list.")
+            if il_type == "activate" and not current:
+                self.add_error("player", f"{player.name} is not on an injured list.")
+            if il_type == "moving" and not current:
+                self.add_error("player", f"{player.name} is not on an injured list to move.")
         return cleaned
+
+
+def _current_il(player):
+    if player.roster_7dayIL:
+        return "7-day"
+    if player.roster_56dayIL:
+        return "56-day"
+    if player.roster_eosIL:
+        return "eos"
+    return ""
 
 
 class OptionToMinorsForm(BaseTransactionForm):

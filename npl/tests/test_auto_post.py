@@ -248,21 +248,15 @@ class AutoPostTests(TestCase):
         self.assertEqual(self.player.options, 0)
         self.assertEqual(self.player.team_id, self.team.id)
 
-    def test_covid_and_a_list_move_post_without_a_new_section(self):
+    def test_covid_posts_on_the_40_man_without_a_new_section(self):
         covid = self._file("il_covid")
         self.assertEqual(covid.status, TransactionProposal.EXECUTED)
         self.assertEqual(covid.il_stints.get().length, "covid")
         self.player.refresh_from_db()
         self.assertFalse(self.player.roster_7dayIL)
+        self.assertFalse(self.player.roster_56dayIL)
+        self.assertFalse(self.player.roster_eosIL)
         self.assertTrue(self.player.roster_40man)
-
-        self.player.roster_7dayIL = True
-        self.player.save(update_fields=["roster_7dayIL"])
-        moved = self._file("il_move")
-        self.assertEqual(moved.status, TransactionProposal.EXECUTED)
-        self.assertFalse(moved.il_stints.exists())
-        self.player.refresh_from_db()
-        self.assertTrue(self.player.roster_7dayIL)
         self.team.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP)
 
