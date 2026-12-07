@@ -16,9 +16,9 @@ the same way, which is how a released or retired player still gets a bio.
     python manage.py sync_mlb_players --mlb-ids 592450,660271
 """
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from npl import models
 from npl.management.commands.load_mlb_rosters import fetch_teams, mlb_get
 from npl.mlb_bios import AFFILIATED_SPORTS, index_teams, merge_people, sync_bios
 from npl.mlbwatch import PEOPLE_CHUNK, _fetch_map
@@ -36,7 +36,7 @@ class Command(BaseCommand):
             "--season",
             type=int,
             default=None,
-            help="Season the roster lists are read for. Defaults to LEAGUE_YEAR.",
+            help="Season the roster lists are read for. Defaults to the league year.",
         )
         parser.add_argument(
             "--dry-run",
@@ -61,7 +61,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        season = options["season"] or getattr(settings, "LEAGUE_YEAR", 2027)
+        season = options["season"] or models.LeagueSettings.year()
         only_ids = [piece.strip() for piece in (options["mlb_ids"] or "").split(",") if piece.strip()]
         dry_run = options["dry_run"]
         if dry_run:

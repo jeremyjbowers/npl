@@ -30,6 +30,7 @@ from npl.models import (
     PlayerNomination,
     TeamSeason,
     Season,
+    LeagueSettings,
     SalaryCap,
     ClubLedgerEntry,
     League,
@@ -443,7 +444,7 @@ class SeasonAdmin(admin.ModelAdmin):
         (
             "Where the league is",
             {
-                "description": "The rules use three phases: offseason, regular season, and postseason. Check Current on the season directors are running, then advance in that order and back to the offseason. Spring training, roster freezes, Winter Meetings, and the October quiet period are dates inside those phases, not separate settings. Set postseason when the July 31 trade deadline passes; major-league contracts cannot be traded until you move back to the offseason.",
+                "description": "The rules use three phases: offseason, regular season, and postseason. Check Current on the season directors are running, then advance in that order and back to the offseason. Spring training, roster freezes, Winter Meetings, and the October quiet period are dates inside those phases, not separate settings. Set postseason when the July 31 trade deadline passes; major-league contracts cannot be traded until you move back to the offseason. MLB signings, contract purchases, qualifying offers, and the holiday bidding pause are League settings. The offseason phase does not open them.",
                 "fields": ("year", "phase", "is_current"),
             },
         ),
@@ -473,6 +474,44 @@ class SeasonAdmin(admin.ModelAdmin):
             season.advance()
             advanced += 1
         self.message_user(request, f"Advanced {advanced} season{'s' if advanced != 1 else ''}.")
+
+
+@admin.register(LeagueSettings)
+class LeagueSettingsAdmin(admin.ModelAdmin):
+    """The year and the windows a director opens on a date. There is one row."""
+
+    fieldsets = (
+        (
+            "Season",
+            {
+                "description": "The contract year used to live in the settings file. The season phase is still on Season.",
+                "fields": ("league_year",),
+            },
+        ),
+        (
+            "Windows",
+            {
+                "description": "A date does not flip these. The calendar says when to change them. MLB signings stay closed until you open them. The offseason does not.",
+                "fields": (
+                    "mlb_signings_open",
+                    "contract_purchases_open",
+                    "option_decisions_open",
+                    "bidding_paused",
+                ),
+            },
+        ),
+        ("Record", {"fields": ("last_modified",)}),
+    )
+    readonly_fields = ("last_modified",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+    def changelist_view(self, request, extra_context=None):
+        return redirect("admin:npl_leaguesettings_change", LeagueSettings.load().pk)
 
 
 @admin.register(SalaryCap)

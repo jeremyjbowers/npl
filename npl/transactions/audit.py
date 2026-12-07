@@ -495,6 +495,9 @@ def _file_kind(ctx, code):
     season.refresh_from_db()
     season.phase = spec["phase"]
     season.save(update_fields=["phase", "last_modified"])
+    league = models.LeagueSettings.load()
+    league.mlb_signings_open = code == "mlb_signing"
+    league.save(update_fields=["mlb_signings_open", "last_modified"])
 
     home = spec.get("home", "club")
     if spec.get("trade"):

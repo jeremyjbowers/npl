@@ -4,7 +4,6 @@ import subprocess
 import time
 
 from django.core.management.base import BaseCommand, CommandError
-from django.conf import settings
 
 import requests
 
@@ -191,7 +190,7 @@ class Command(BaseCommand):
     )
 
     def get_rosters(self):
-        season = getattr(settings, "LEAGUE_YEAR", 2027)
+        season = models.LeagueSettings.year()
         try:
             teams = {team["id"]: team for team in fetch_teams(season)}
         except CommandError as exc:

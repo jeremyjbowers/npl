@@ -62,6 +62,12 @@ def auction_bid_api(request, auctionid):
     # return a 404 if there's no matching auction
     auction = get_object_or_404(models.Auction, pk=auctionid)
 
+    if models.LeagueSettings.bidding_is_paused():
+        payload["message"] = (
+            "Bidding is paused. A director turns this off when the holiday free-agency pause ends."
+        )
+        return JsonResponse(payload)
+
     # Check if auction is expired
     if auction.is_expired():
         payload['message'] = "Bidding for this auction has ended."

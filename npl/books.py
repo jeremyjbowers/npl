@@ -2,8 +2,6 @@
 
 from decimal import Decimal, InvalidOperation
 
-from django.conf import settings
-
 from npl import models
 from npl.service_time import mark_five_plus
 from npl.sheetload import current_summary, league_minimum
@@ -108,7 +106,7 @@ def _set_if(obj, field, value):
 
 def apply_finances(team, parsed, year=None):
     """Summary row, yearly projections, and the FINANCIALS ledger."""
-    year = year or settings.LEAGUE_YEAR
+    year = year or models.LeagueSettings.year()
     summary = current_summary(parsed, year)
     contract_salary = 0
     for row in parsed.get("players") or []:
@@ -195,7 +193,7 @@ def apply_service_rows(records):
 def apply_key_sheet(parsed):
     """Season constants and the cap, cash, and IFA columns on the Key tab."""
     season_info = parsed.get("season") or {}
-    year = season_info.get("year") or settings.LEAGUE_YEAR
+    year = season_info.get("year") or models.LeagueSettings.year()
     season = models.Season.objects.filter(year=year).first()
     if season is None:
         season = models.Season(year=year)

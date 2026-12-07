@@ -716,7 +716,7 @@ class ForeignRetirementForm(BaseTransactionForm):
 
 
 def _hide_closed_mlb_signing(form, field_name, closed_values):
-    """Drop an MLB-signing choice while the signing period is closed.
+    """Drop an MLB-signing choice while a director has the signing window closed.
 
     A direct post of the dropped value is still explained in ``clean``.
     """

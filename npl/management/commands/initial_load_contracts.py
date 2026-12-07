@@ -21,7 +21,7 @@ class Command(BaseCommand):
                 continue
             parsed = parse_team_sheet(grid)
             apply_contracts(team, parsed)
-            apply_finances(team, parsed, year=settings.LEAGUE_YEAR)
+            apply_finances(team, parsed, year=models.LeagueSettings.year())
             self.stdout.write(
                 f"{team.short_name}: {len(parsed['players'])} contracts, {len(parsed['lines'])} ledger lines"
             )

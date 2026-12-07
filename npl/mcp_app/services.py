@@ -1,6 +1,5 @@
 """Read-only lookups shared by the MCP JSON API and in-process tools."""
 
-from django.conf import settings
 from django.db.models import Prefetch, Q
 from django.utils import timezone
 
@@ -97,7 +96,7 @@ def require_team(owner, abbreviation=None):
 def get_season_context(owner=None):
     season = models.Season.current()
     team = team_for_owner(owner)
-    year = season.year if season else getattr(settings, "LEAGUE_YEAR", None)
+    year = season.year if season else models.LeagueSettings.year()
     phase = season.phase if season else models.Season.league_phase()
     salary_cap = models.SalaryCap.amount_for(year)
     if salary_cap is None and season is not None:
@@ -858,7 +857,7 @@ def list_auctions(owner=None):
 
 def list_team_ledger(abbreviation=None, owner=None, year=None, book=None):
     team = require_team(owner, abbreviation)
-    ledger_year = _int(year, None) if year not in (None, "") else getattr(settings, "LEAGUE_YEAR", None)
+    ledger_year = _int(year, None) if year not in (None, "") else models.LeagueSettings.year()
     query = models.ClubLedgerEntry.objects.filter(team=team)
     if ledger_year:
         query = query.filter(year=ledger_year)
