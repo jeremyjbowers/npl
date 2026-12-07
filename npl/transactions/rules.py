@@ -560,15 +560,16 @@ def _nontender_contract(team, players):
     NPL Rules 8.4.2, 5.1, 5.3, and 7.1. The league-year column is the season
     that just ended. A one-year guarantee for that season, including an
     in-season free-agent deal, does not cover the contract being tendered.
-    A guaranteed year after it is an extension. Missing contract years are
-    left for directors.
+    A guaranteed year after it is an extension. A renewal already written
+    for a player on the foreign list is still that one-year tender. Missing
+    contract years are left for directors.
     """
     problems = []
     season_year = models.LeagueSettings.year()
     for player in players:
-        if not (player.roster_40man or player.roster_outrighted):
+        if not (player.roster_40man or player.roster_outrighted or player.roster_foreign):
             problems.append(
-                f"{player.name} is not on the 40-man or assigned outright. "
+                f"{player.name} is not on the 40-man, assigned outright, or on the foreign list. "
                 "A nontender is for an arbitration or pre-arbitration contract. NPL Rules 8.4.2."
             )
             continue
