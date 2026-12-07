@@ -111,7 +111,13 @@ SETUP = {
         "roster": {"roster_40man": True},
         "contract": True,
     },
-    "decline_option": {"phase": models.Season.OFFSEASON, "home": "club", "roster": {"roster_40man": True}, "contract": True},
+    "decline_option": {
+        "phase": models.Season.OFFSEASON,
+        "home": "club",
+        "roster": {"roster_40man": True},
+        "contract": True,
+        "option_year": True,
+    },
     "qualifying_offer": {"phase": models.Season.OFFSEASON, "home": "club", "roster": {"roster_40man": True}, "contract": True},
     "contract_amnesty": {"phase": models.Season.OFFSEASON, "home": "club", "roster": {"roster_40man": True}},
     "waiver_request_outright": {"phase": models.Season.REGULAR, "home": "club", "roster": {"roster_40man": True}},
@@ -525,6 +531,16 @@ def _file_kind(ctx, code):
             placed_on=timezone.localdate(),
             active_stint=True,
         )
+    if spec.get("option_year"):
+        deal = models.Contract.objects.create(
+            player=player, team=team, total_years=1, total_amount=4_000_000
+        )
+        models.ContractYear.objects.create(
+            contract=deal,
+            year=models.LeagueSettings.year(),
+            amount=4_000_000,
+            salary_class="club_option",
+        )
 
     expected_team_id = player.team_id
     terms = {"years": 1, "total": 720000} if spec.get("contract") or kind["requires_contract"] else None
@@ -641,6 +657,11 @@ def _side_effects(proposal, player, code):
     elif code == "purchase_contract":
         _expect(player.roster_40man, "The purchase did not put him on the 40-man.")
         _expect(not player.roster_tripleA, "The purchase left him in Triple-A.")
+    elif code == "decline_option":
+        year = models.ContractYear.objects.get(contract__player=player)
+        _expect(year.declined, "The option year was not marked declined.")
+        _expect(year.amount == 4_000_000, "The option salary was changed.")
+        _expect(year.salary_class == "club_option", "The option class was changed.")
     elif code == "non_tender":
         _expect(player.team_id is None, "The non-tender did not release him from the club.")
         _expect(not player.roster_40man, "The non-tender left him on the 40-man.")
@@ -668,6 +689,8 @@ def _side_effect_sentence(code):
         return "The open restricted-list stint was closed."
     if code in WAIVER_TYPES:
         return "Waivers were opened on the player."
+    if code == "decline_option":
+        return "The option year was marked declined."
     return ""
 
 

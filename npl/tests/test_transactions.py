@@ -21,7 +21,7 @@ from npl.models import (
     WaiverClaim,
 )
 from npl.transactions.catalog import normalize_sheet_type, rl_rules, sheet_asset_qualifier
-from npl.transactions.service import TransactionError, create_proposal
+from npl.transactions.service import TransactionError, create_proposal, execute_proposal
 
 User = get_user_model()
 
@@ -49,6 +49,7 @@ SHEET_ALIASES = {
     "56 Day IL": "il_56",
     "Qualifying Offer": "qualifying_offer",
     "Decline Option": "decline_option",
+    "Decline an Option": "decline_option",
     "Restricted List": "restricted_place",
     "Foreign List": "foreign_place",
     "Exercise Option": "exercise_option",
@@ -892,6 +893,103 @@ class ProposalRulesAndHintsTests(TestCase):
         )
         self.assertEqual(refused.status_code, 200)
         self.assertContains(refused, "guaranteed contract")
+
+    def test_form_offers_decline_an_option_and_accepts_an_option_year(self):
+        from django.conf import settings
+
+        from npl.forms import DeclineOptionForm
+        from npl.models import Contract, ContractYear, Season
+        from npl.sheetload import CLUB_OPTION, PLAYER_OPTION, VESTING_OPTION
+
+        Season.objects.create(year=settings.LEAGUE_YEAR, phase=Season.OFFSEASON, is_current=True)
+        menu = self.client.get("/transactions/form/")
+        self.assertContains(menu, 'href="/transactions/form/step2/?type=decline_option"')
+        self.assertContains(menu, "Decline an Option")
+
+        def option_year(player, salary_class, amount=4_000_000):
+            deal = Contract.objects.create(
+                player=player, team=self.team, total_years=1, total_amount=amount
+            )
+            return ContractYear.objects.create(
+                contract=deal,
+                year=settings.LEAGUE_YEAR,
+                amount=amount,
+                salary_class=salary_class,
+            )
+
+        year = option_year(self.player, CLUB_OPTION, 8_000_000)
+        page = self.client.get("/transactions/form/step2/?type=decline_option")
+        self.assertContains(page, "Decline an Option")
+        self.assertContains(page, "The option year is marked declined.")
+        form = DeclineOptionForm(user=self.user)
+        ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
+        self.assertIn(self.player.mlb_id, ids)
+
+        guaranteed = Player.objects.create(
+            mlb_id="200020",
+            name="Guaranteed Player",
+            first_name="Guaranteed",
+            last_name="Player",
+            team=self.team,
+            roster_40man=True,
+        )
+        option_year(guaranteed, "guaranteed", 3_000_000)
+        self.assertNotIn(
+            guaranteed.mlb_id,
+            set(DeclineOptionForm(user=self.user).fields["player"].queryset.values_list("mlb_id", flat=True)),
+        )
+        with self.assertRaises(TransactionError) as blocked:
+            create_proposal(
+                user=self.user,
+                team=self.team,
+                code="decline_option",
+                assets=[{"asset_type": "player", "player": guaranteed}],
+            )
+        self.assertIn("does not have a club, player, or vesting option", str(blocked.exception))
+
+        posted = self.client.post(
+            "/transactions/form/step2/?type=decline_option",
+            {"team": str(self.team.id), "player": self.player.mlb_id, "notes": ""},
+        )
+        self.assertEqual(posted.status_code, 302, posted.content[:800])
+        kept = TransactionProposal.objects.get(assets__player=self.player)
+        self.assertEqual(kept.kind, "decline_option")
+        year.refresh_from_db()
+        self.assertFalse(year.declined)
+        self.assertEqual(year.amount, 8_000_000)
+        self.assertEqual(year.salary_class, CLUB_OPTION)
+
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        execute_proposal(self.user, kept)
+        year.refresh_from_db()
+        self.player.refresh_from_db()
+        self.assertTrue(year.declined)
+        self.assertEqual(year.amount, 8_000_000)
+        self.assertEqual(year.salary_class, CLUB_OPTION)
+        self.assertEqual(self.player.team_id, self.team.id)
+
+        for mlb_id, name, salary_class in (
+            ("200021", "Vesting Player", VESTING_OPTION),
+            ("200022", "Player Option", PLAYER_OPTION),
+        ):
+            first, last = name.split()
+            player = Player.objects.create(
+                mlb_id=mlb_id,
+                name=name,
+                first_name=first,
+                last_name=last,
+                team=self.team,
+                roster_40man=True,
+            )
+            option_year(player, salary_class)
+            filed = create_proposal(
+                user=self.user,
+                team=self.team,
+                code="decline_option",
+                assets=[{"asset_type": "player", "player": player}],
+            )
+            self.assertEqual(filed.kind, "decline_option")
 
     def test_illegal_filings_are_rejected(self):
         stranger = Player.objects.create(

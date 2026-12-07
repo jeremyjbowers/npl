@@ -16,7 +16,7 @@ def unseed_league_settings(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('npl', '0073_five_plus_service'),
+        ('npl', '0074_contractyear_declined'),
     ]
 
     operations = [
