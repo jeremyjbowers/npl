@@ -21,6 +21,7 @@ from npl import models
 from npl.management.commands.initial_load_transactions import default_archive_years, parse_transaction_row
 from npl.transactions.catalog import (
     ASSET_LABELS,
+    AUTO_POST,
     CATEGORIES,
     KINDS,
     SHEET_ALIASES,
@@ -551,16 +552,19 @@ def _file_kind(ctx, code):
     if spec.get("trade"):
         _expect(proposal.status == models.TransactionProposal.AWAITING, "A trade did not wait for the other club.")
         agree(ctx["other_user"], proposal)
+    elif proposal.status == models.TransactionProposal.EXECUTED:
+        _expect(code in AUTO_POST, f"Opened as {opened}.")
     else:
         _expect(proposal.status == models.TransactionProposal.PROPOSED, f"Opened as {opened}.")
     if kind["requires_contract"]:
         _expect(bool(proposal.contract_terms), "Contract terms were not stored.")
 
-    execute_proposal(ctx["actor"], proposal)
+    if proposal.status != models.TransactionProposal.EXECUTED:
+        execute_proposal(ctx["actor"], proposal)
     proposal.refresh_from_db()
     player.refresh_from_db()
     _expect(proposal.status == models.TransactionProposal.EXECUTED, "The filing did not post.")
-    if code not in ("purchase_contract", "non_tender"):
+    if code not in ("purchase_contract", "non_tender", "release"):
         _expect(player.team_id == expected_team_id, "The player was moved. Directors still apply roster effects.")
     ledger = models.Transaction.objects.get(proposal=proposal)
     _expect(ledger.transaction_type_id and ledger.transaction_type.code == code, "The ledger type code does not match.")
@@ -573,12 +577,18 @@ def _file_kind(ctx, code):
     sentence = f"Opened as {opened}. Posted to the ledger as \"{kind['label']}\"."
     if spec.get("trade"):
         sentence += " The other club agreed before it posted."
-    if code == "purchase_contract":
-        sentence += " He is on the 40-man."
-    elif code == "non_tender":
-        sentence += " He is off the club."
-    else:
-        sentence += " No roster row was changed."
+    roster_note = {
+        "purchase_contract": " He is on the 40-man.",
+        "non_tender": " He is off the club.",
+        "release": " He is off the club.",
+        "option_minors": " He is on optional assignment at Triple-A.",
+        "recall_option": " He is back on the active roster.",
+        "il_7": " He is on the 7-day IL.",
+        "il_56": " He is on the 56-day IL.",
+        "il_eos": " He is on the end-of-season IL and off the 40-man.",
+        "restricted_place": " He is on the restricted list.",
+    }.get(code, " No roster row was changed.")
+    sentence += roster_note
     extra = _side_effect_sentence(code)
     if extra:
         sentence += " " + extra
@@ -589,6 +599,15 @@ def _side_effects(proposal, player, code):
     if code in IL_OPEN:
         stint = proposal.il_stints.get()
         _expect(stint.length == IL_OPEN[code], "The injured-list stint has the wrong length.")
+        if code == "il_7":
+            _expect(player.roster_7dayIL, "The 7-day IL flag was not set.")
+            _expect(player.roster_40man, "The 7-day IL took him off the 40-man.")
+        elif code == "il_56":
+            _expect(player.roster_56dayIL, "The 56-day IL flag was not set.")
+            _expect(player.roster_40man, "The 56-day IL took him off the 40-man.")
+        elif code == "il_eos":
+            _expect(player.roster_eosIL, "The end-of-season IL flag was not set.")
+            _expect(not player.roster_40man, "The end-of-season IL left him on the 40-man.")
     elif code == "il_activate":
         stint = player.il_stints.get()
         _expect(not stint.active_stint, "The injured-list stint stayed open.")
@@ -606,6 +625,7 @@ def _side_effects(proposal, player, code):
         _expect(stint.rl_type == "PED", "The restricted-list type was not PED.")
         _expect(stint.counts_against_40 == rules["counts_against_40"], "PED roster flags were not applied.")
         _expect(stint.accrues_salary == rules["accrues_salary"], "PED salary flags were not applied.")
+        _expect(player.roster_restricted, "The restricted-list flag was not set.")
     elif code == "restricted_activate":
         stint = player.restricted_stints.get()
         _expect(not stint.active_stint, "The restricted-list stint stayed open.")
@@ -620,6 +640,15 @@ def _side_effects(proposal, player, code):
     elif code == "non_tender":
         _expect(player.team_id is None, "The non-tender did not release him from the club.")
         _expect(not player.roster_40man, "The non-tender left him on the 40-man.")
+    elif code == "release":
+        _expect(player.team_id is None, "The release did not take him off the club.")
+        _expect(not player.roster_40man, "The release left him on the 40-man.")
+    elif code == "option_minors":
+        _expect(player.roster_tripleA_option, "The option did not send him to Triple-A.")
+        _expect(player.roster_40man, "The option took him off the 40-man.")
+    elif code == "recall_option":
+        _expect(not player.roster_tripleA_option, "The recall left him on option.")
+        _expect(player.roster_40man, "The recall took him off the 40-man.")
 
 
 def _side_effect_sentence(code):

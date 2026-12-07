@@ -202,6 +202,23 @@ FORM_TYPE_TO_CODE = {
     "limbo_assignment": "in_limbo",
 }
 
+# These post when the club files them. A director does not approve them.
+# Injured-list filings include a move between lists and a COVID placement.
+AUTO_POST = frozenset({
+    "non_tender",
+    "il_7",
+    "il_56",
+    "il_eos",
+    "il_covid",
+    "il_move",
+    "option_minors",
+    "purchase_contract",
+    "recall_option",
+    "release",
+    "in_limbo",
+    "restricted_place",
+})
+
 IL_FORM_TO_CODE = {
     "7-day": "il_7",
     "56-day": "il_56",

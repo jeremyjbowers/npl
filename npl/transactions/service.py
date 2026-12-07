@@ -1,9 +1,11 @@
 """Create and resolve transaction proposals.
 
 Web forms, the JSON API, and MCP tools all call these functions.
-Executing a proposal writes the historical Transaction ledger. An approved
-purchase puts the player on the 40-man and takes his salary off the cap.
-Other roster moves stay with the directors.
+Executing a proposal writes the historical Transaction ledger and applies
+the roster and the cap. A non-tender, injured list, option, purchase,
+recall, release, in-limbo assignment, and restricted list post when the
+club files them. An MLB signing does not. Trades, signings, and waivers
+stay with the directors.
 """
 
 import datetime
@@ -22,6 +24,7 @@ from npl.transactions.catalog import (
     ASSET_LABELS,
     ASSET_PLAYER,
     ASSET_TYPES,
+    AUTO_POST,
     FOREIGN_FORM_TO_CODE,
     FORM_TYPE_TO_CODE,
     IL_FORM_TO_CODE,
@@ -284,6 +287,11 @@ def create_proposal(
 
     from npl.transactions.rules import assert_legal
 
+    for asset in normalized:
+        player = asset.get("player")
+        if player is not None and getattr(player, "pk", None):
+            player.refresh_from_db()
+
     assert_legal(
         team,
         code,
@@ -372,6 +380,8 @@ def create_proposal(
                 placed_on=effective_date or timezone.localdate(),
                 notes=notes or "",
             )
+    if code in AUTO_POST:
+        _post_proposal(proposal)
     return proposal
 
 
@@ -452,6 +462,10 @@ def withdraw(user, proposal):
 def execute_proposal(user, proposal):
     if not getattr(user, "is_staff", False):
         raise TransactionError("Only directors can post a proposal to the transaction ledger.")
+    return _post_proposal(proposal)
+
+
+def _post_proposal(proposal):
     if proposal.status == models.TransactionProposal.EXECUTED:
         raise TransactionError("This proposal is already on the ledger.")
     if proposal.status in (
@@ -504,11 +518,9 @@ def execute_proposal(user, proposal):
         asset.save(update_fields=["executed_transaction", "last_modified"])
 
     _open_stint(proposal, when)
-    from npl.transactions.nontenders import apply_non_tender
-    from npl.transactions.purchases import apply_purchase
+    from npl.transactions.moves import apply_posted
 
-    apply_purchase(proposal)
-    apply_non_tender(proposal)
+    apply_posted(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])

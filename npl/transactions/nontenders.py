@@ -31,7 +31,19 @@ def apply_non_tender(proposal):
     A player already off this club is left alone so a second run does not add
     cap space twice.
     """
-    if proposal.kind != "non_tender" or not proposal.originating_team_id:
+    return _apply_departure(proposal, "non_tender")
+
+
+def apply_release(proposal):
+    """Release each player and return his league-year salary to cap space.
+
+    Same books as a non-tender. A player already off this club is left alone.
+    """
+    return _apply_departure(proposal, "release")
+
+
+def _apply_departure(proposal, kind):
+    if proposal.kind != kind or not proposal.originating_team_id:
         return []
     team = models.Team.objects.get(pk=proposal.originating_team_id)
     applied = []
@@ -55,13 +67,22 @@ def apply_non_tender(proposal):
 
 def manifest_executed_non_tenders():
     """Reapply every approved non-tender that is still on the originating club."""
+    return _manifest_departures("non_tender", apply_non_tender)
+
+
+def manifest_executed_releases():
+    """Reapply every posted release that is still on the originating club."""
+    return _manifest_departures("release", apply_release)
+
+
+def _manifest_departures(kind, apply):
     proposals = models.TransactionProposal.objects.filter(
-        kind="non_tender",
+        kind=kind,
         status=models.TransactionProposal.EXECUTED,
     ).select_related("originating_team")
     applied = []
     for proposal in proposals:
-        applied.extend(apply_non_tender(proposal))
+        applied.extend(apply(proposal))
     return applied
 
 

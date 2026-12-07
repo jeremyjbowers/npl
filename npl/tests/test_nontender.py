@@ -6,11 +6,10 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason
+from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
 from npl.sheetload import GUARANTEED
-from npl.transactions.impact import impact_lines
 from npl.transactions.nontenders import manifest_executed_non_tenders
-from npl.transactions.service import create_proposal, execute_proposal
+from npl.transactions.service import create_proposal
 
 User = get_user_model()
 
@@ -79,30 +78,18 @@ class ApprovedNonTenderTests(TestCase):
             assets=[{"asset_type": "player", "player": self.player}],
         )
 
-    def test_the_filing_describes_cap_and_roster_relief_before_it_is_approved(self):
+    def test_the_filing_describes_cap_and_roster_relief_and_posts(self):
         proposal = self._proposal()
-        text = " ".join(
-            impact_lines(
-                proposal.kind,
-                proposal.originating_team,
-                [{"asset_type": "player", "player": self.player, "from_team": self.team}],
-            )
-        )
+        self.assertEqual(proposal.status, "executed")
+        text = Transaction.objects.get(proposal=proposal).impact_summary
         self.assertIn("adds $1,100,000 to cap space", text)
         self.assertIn("removes 1 player from the 40-man", text)
         self.assertIn("removes 1 player from the 85-man", text)
 
-    def test_approving_the_non_tender_releases_him_and_raises_cap_space(self):
+    def test_filing_the_non_tender_releases_him_and_raises_cap_space(self):
         proposal = self._proposal()
-        posted = self.client.post(
-            f"/transactions/proposals/{proposal.id}/",
-            {"action": "post"},
-            follow=True,
-        )
-        self.assertContains(
-            posted, "He is off the roster, and his salary returned to cap space."
-        )
-
+        review = self.client.get(f"/transactions/proposals/{proposal.id}/")
+        self.assertContains(review, "already on the transaction log")
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
@@ -119,8 +106,7 @@ class ApprovedNonTenderTests(TestCase):
         self.assertNotContains(page, "Casey Legumina")
 
     def test_a_sheet_reload_does_not_put_back_an_approved_non_tender(self):
-        proposal = self._proposal()
-        execute_proposal(self.director, proposal)
+        self._proposal()
 
         self.player.team = self.team
         self.player.roster_40man = True
@@ -142,16 +128,15 @@ class ApprovedNonTenderTests(TestCase):
         self.team.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP + SALARY)
 
-    def test_a_release_still_leaves_the_roster_and_the_cap_alone(self):
-        proposal = create_proposal(
+    def test_a_release_takes_him_off_the_roster_and_returns_the_salary(self):
+        create_proposal(
             user=self.owner_user,
             team=self.team,
             code="release",
             assets=[{"asset_type": "player", "player": self.player}],
         )
-        execute_proposal(self.director, proposal)
         self.player.refresh_from_db()
         self.team.refresh_from_db()
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)

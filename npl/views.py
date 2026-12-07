@@ -398,7 +398,16 @@ def transaction_form_step2(request):
                 processing_week=get_next_processing_week()
             )
             
-            if proposal.status == models.TransactionProposal.AWAITING:
+            if proposal.status == models.TransactionProposal.EXECUTED:
+                if proposal.kind in ("purchase_contract", "non_tender", "release"):
+                    posted = "The roster and the cap are updated."
+                else:
+                    posted = "The roster is updated."
+                messages.success(
+                    request,
+                    f"Proposal #{proposal.id} is posted. {posted} Reference #{submission.id}.",
+                )
+            elif proposal.status == models.TransactionProposal.AWAITING:
                 waiting = ", ".join(
                     party.team.short_name
                     for party in proposal.parties.filter(agreement_status=models.TransactionParty.PENDING)
@@ -558,10 +567,25 @@ def _review_proposal(request, proposal):
                     request,
                     "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
                 )
-            elif proposal.kind == "non_tender":
+            elif proposal.kind in ("non_tender", "release"):
                 messages.success(
                     request,
                     "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
+                )
+            elif proposal.kind in (
+                "il_7",
+                "il_56",
+                "il_eos",
+                "il_covid",
+                "il_move",
+                "option_minors",
+                "recall_option",
+                "in_limbo",
+                "restricted_place",
+            ):
+                messages.success(
+                    request,
+                    "Posted to the transaction log. The roster is updated.",
                 )
             else:
                 messages.success(

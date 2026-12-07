@@ -641,7 +641,7 @@ class MCPHttpTests(TestCase):
                     for tool in listed.json()["result"]["tools"]
                     if tool["name"] == "create_transaction_proposal"
                 )
-                self.assertIn("does not move", create["description"])
+                self.assertIn("does not post on its own", create["description"])
                 self.assertIn("agree_transaction", names)
                 self.assertIn("claim_waiver", names)
                 self.assertIn("list_open_waivers", names)
@@ -688,7 +688,7 @@ class MCPHttpTests(TestCase):
                     },
                 )
                 self.assertEqual(filed.status_code, 200, filed.text)
-                self.assertIn("proposed", filed.text)
+                self.assertIn("executed", filed.text)
                 self.assertIn("release", filed.text)
 
                 blocked = await client.post(
@@ -713,7 +713,7 @@ class MCPHttpTests(TestCase):
 
         from asgiref.sync import sync_to_async
 
-        self.assertEqual(await sync_to_async(still_on_the_club)(), self.team.id)
+        self.assertIsNone(await sync_to_async(still_on_the_club)())
 
 
 class McpFilingTests(TestCase):
@@ -771,12 +771,12 @@ class McpFilingTests(TestCase):
             player=self.player.mlb_id,
         )
         self.assertEqual(filed["kind"], "non_tender", filed)
-        self.assertEqual(filed["status"], "proposed")
+        self.assertEqual(filed["status"], "executed")
         self.assertEqual(filed["source"], "api")
         withdrawn = self._call(self.write_token, filings.withdraw_transaction, filed["id"])
-        self.assertEqual(withdrawn["status"], "withdrawn", withdrawn)
+        self.assertIn("no longer be withdrawn", withdrawn["error"])
         self.player.refresh_from_db()
-        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertIsNone(self.player.team_id)
 
     def test_a_trade_can_be_agreed_without_moving_the_player(self):
         other_user = User.objects.create_user(email="other-file@example.com", password="secret")
@@ -817,6 +817,7 @@ class McpFilingTests(TestCase):
             player=self.player.mlb_id,
         )
         self.assertEqual(optioned["kind"], "option_minors", optioned)
+        self.assertEqual(optioned["status"], "executed")
         recalled = self._call(
             self.write_token,
             filings.create_transaction_proposal,
@@ -824,10 +825,14 @@ class McpFilingTests(TestCase):
             player=called.mlb_id,
         )
         self.assertEqual(recalled["kind"], "recall_option", recalled)
+        self.assertEqual(recalled["status"], "executed")
         self.player.refresh_from_db()
         called.refresh_from_db()
         self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(called.roster_tripleA_option)
+        self.assertTrue(self.player.roster_tripleA_option)
+        self.assertEqual(self.player.options, 1)
+        self.assertFalse(called.roster_tripleA_option)
+        self.assertTrue(called.roster_40man)
 
     def test_drafts_and_auction_bids_are_refused(self):
         for code in ("rule4_draft", "rule5_draft", "auction_result", "waiver_cleared_outright"):

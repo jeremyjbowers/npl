@@ -2,7 +2,7 @@
 
 Agents can look up rosters, roster limits, players, draft picks, trades, the transaction ledger, open auctions, club finances, and your wishlist. A read-write key can also file a club move on this same server.
 
-A filing is a proposal. The player stays where he is until the league office posts the move. Draft selections and auction bids are not tools. A read-only key can look up the kinds, the proposals, and the open waivers, and it cannot file.
+A nontender, an option, a recall, a release, an injured-list placement, a purchase, an in-limbo assignment, and a restricted-list placement post when the club files them, and the roster updates then. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Draft selections and auction bids are not tools. A read-only key can look up the kinds, the proposals, and the open waivers, and it cannot file.
 
 Works with Claude, Codex, GitHub Copilot, Cursor, and any other client that speaks MCP.
 

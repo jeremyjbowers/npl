@@ -13,7 +13,7 @@ from npl.auctions import NominationError, nominate_player
 from npl.mlbwatch import apply_person, hitting_stats, pitching_stats, refresh_appearances, store_splits
 from npl.models import Auction, Owner, Player, Season, Team, Transaction, TransactionType
 from npl.transactions.impact import counts_on_forty, impact_lines, obligation_lines
-from npl.transactions.service import TransactionError, create_proposal, execute_proposal
+from npl.transactions.service import TransactionError, create_proposal
 
 User = get_user_model()
 
@@ -102,11 +102,13 @@ class CitationTests(TestCase):
             notes="Out for the year. https://www.mlb.com/news/hurt-player-surgery",
         )
         self.assertEqual(proposal.kind, "il_eos")
-        text = " ".join(
-            __import__("npl.transactions.impact", fromlist=["lines_for_proposal"]).lines_for_proposal(proposal)
-        )
+        self.assertEqual(proposal.status, "executed")
+        text = Transaction.objects.get(proposal=proposal).impact_summary
         self.assertIn("end-of-season IL", text)
         self.assertIn("40-man", text)
+        self.player.refresh_from_db()
+        self.assertTrue(self.player.roster_eosIL)
+        self.assertFalse(self.player.roster_40man)
 
     def test_foreign_list_requires_a_url(self):
         with self.assertRaises(TransactionError):
@@ -275,15 +277,16 @@ class AuditAndPageTests(TestCase):
             code="release",
             assets=[{"asset_type": "player", "player": self.player}],
         )
-        execute_proposal(self.user, proposal)
         row = Transaction.objects.get(proposal=proposal)
         self.assertIn("40-man", row.impact_summary)
+        self.player.refresh_from_db()
+        self.assertIsNone(self.player.team_id)
         self.client.force_login(self.user)
         page = self.client.get("/transactions/")
         self.assertContains(page, row.impact_summary)
         roster = self.client.get(f"/teams/{self.team.short_name.lower()}/")
-        self.assertContains(roster, 'class="sheet roster"')
-        self.assertContains(roster, 'class="c-year"')
+        self.assertContains(roster, "No players are rostered.")
+        self.assertNotContains(roster, "Ledger Player")
 
     def test_roster_check_page_names_an_over_full_forty_man(self):
         for number in range(40):

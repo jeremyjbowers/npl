@@ -39,13 +39,10 @@ class CurrentYearColumnTests(SimpleTestCase):
 
     def test_reload_sheets_reads_the_team_tabs(self):
         with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_purchases"
-        ) as manifest_purchases, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_non_tenders"
-        ) as manifest_nontenders:
+            "npl.management.commands.reload_sheets.manifest_executed_moves"
+        ) as manifest:
             Command().handle()
-        manifest_purchases.assert_called_once_with()
-        manifest_nontenders.assert_called_once_with()
+        manifest.assert_called_once_with()
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
             [
@@ -63,14 +60,11 @@ class CurrentYearColumnTests(SimpleTestCase):
                 raise CommandError("League matching query does not exist.")
 
         with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_purchases"
-        ) as manifest_purchases, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_non_tenders"
-        ) as manifest_nontenders:
+            "npl.management.commands.reload_sheets.manifest_executed_moves"
+        ) as manifest:
             with self.assertRaises(CommandError) as raised:
                 Command().handle()
-        manifest_purchases.assert_called_once_with()
-        manifest_nontenders.assert_called_once_with()
+        manifest.assert_called_once_with()
         self.assertIn("initial_load_teams", str(raised.exception))
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
