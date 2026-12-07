@@ -4,10 +4,10 @@ Web forms, the JSON API, and MCP tools all call these functions.
 Executing a proposal writes the historical Transaction ledger and applies
 the roster and the cap. A non-tender, injured list (including a move
 between lists and a return), option, purchase, recall, release, in-limbo
-assignment, and restricted list post when the club files them. An MLB
-signing does not. Trades, signings, and waivers stay with the directors.
-Declining an option marks that option year declined and leaves the salary
-figure as written.
+assignment, restricted list, and decline option post when the club files
+them. An MLB signing does not. Trades, signings, and waivers stay with the
+directors. Declining an option marks that option year declined and leaves
+the salary figure, the roster, and the cap as written.
 """
 
 import datetime

@@ -921,6 +921,8 @@ class ProposalRulesAndHintsTests(TestCase):
         page = self.client.get("/transactions/form/step2/?type=decline_option")
         self.assertContains(page, "Decline an Option")
         self.assertContains(page, "The option year is marked declined.")
+        self.assertContains(page, "This posts when you file it.")
+        self.assertContains(page, "The roster and the cap do not change.")
         form = DeclineOptionForm(user=self.user)
         ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
         self.assertIn(self.player.mlb_id, ids)
@@ -950,24 +952,23 @@ class ProposalRulesAndHintsTests(TestCase):
         posted = self.client.post(
             "/transactions/form/step2/?type=decline_option",
             {"team": str(self.team.id), "player": self.player.mlb_id, "notes": ""},
+            follow=True,
         )
-        self.assertEqual(posted.status_code, 302, posted.content[:800])
+        self.assertEqual(posted.status_code, 200, posted.content[:800])
+        self.assertContains(posted, "is posted")
+        self.assertContains(posted, "The option year is marked declined.")
+        self.assertNotContains(posted, "proposed for the Monday processing window")
         kept = TransactionProposal.objects.get(assets__player=self.player)
         self.assertEqual(kept.kind, "decline_option")
-        year.refresh_from_db()
-        self.assertFalse(year.declined)
-        self.assertEqual(year.amount, 8_000_000)
-        self.assertEqual(year.salary_class, CLUB_OPTION)
-
-        self.user.is_staff = True
-        self.user.save(update_fields=["is_staff"])
-        execute_proposal(self.user, kept)
+        self.assertEqual(kept.status, TransactionProposal.EXECUTED)
         year.refresh_from_db()
         self.player.refresh_from_db()
         self.assertTrue(year.declined)
         self.assertEqual(year.amount, 8_000_000)
         self.assertEqual(year.salary_class, CLUB_OPTION)
         self.assertEqual(self.player.team_id, self.team.id)
+        with self.assertRaises(TransactionError):
+            execute_proposal(self.user, kept)
 
         for mlb_id, name, salary_class in (
             ("200021", "Vesting Player", VESTING_OPTION),
@@ -982,7 +983,7 @@ class ProposalRulesAndHintsTests(TestCase):
                 team=self.team,
                 roster_40man=True,
             )
-            option_year(player, salary_class)
+            filed_year = option_year(player, salary_class)
             filed = create_proposal(
                 user=self.user,
                 team=self.team,
@@ -990,6 +991,9 @@ class ProposalRulesAndHintsTests(TestCase):
                 assets=[{"asset_type": "player", "player": player}],
             )
             self.assertEqual(filed.kind, "decline_option")
+            self.assertEqual(filed.status, TransactionProposal.EXECUTED)
+            filed_year.refresh_from_db()
+            self.assertTrue(filed_year.declined)
 
     def test_illegal_filings_are_rejected(self):
         stranger = Player.objects.create(

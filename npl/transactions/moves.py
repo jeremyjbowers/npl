@@ -2,7 +2,8 @@
 
 Purchases and non-tenders already apply when they post. A release uses
 that same departure. The other filings in ``AUTO_POST`` use the assignment
-flags. ``manifest_executed_moves`` walks executed proposals from oldest to
+flags, except a decline option, which only marks the contract year.
+``manifest_executed_moves`` walks executed proposals from oldest to
 newest so a later recall is not undone by an earlier option, and so a
 sheet reload does not put a posted move back.
 """
@@ -23,6 +24,8 @@ def apply_posted(proposal):
         return apply_non_tender(proposal)
     if kind == "release":
         return apply_release(proposal)
+    if kind == "decline_option":
+        return []
     return apply_assignment(proposal)
 
 
