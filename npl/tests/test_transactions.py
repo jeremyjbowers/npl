@@ -142,6 +142,12 @@ class ProposalServiceTests(TestCase):
         self.assertEqual(party.agreement_status, "pending")
 
     def test_signing_stores_contract_terms(self):
+        from npl.models import LeagueSettings, Season
+
+        Season.objects.create(year=2026, phase=Season.OFFSEASON, is_current=True)
+        league = LeagueSettings.load()
+        league.mlb_signings_open = True
+        league.save(update_fields=["mlb_signings_open"])
         proposal = create_proposal(
             user=self.user,
             team=self.team,
@@ -395,6 +401,12 @@ class TransactionApiTests(TestCase):
         self.assertIn("mlb_signing", codes)
         self.assertIn("auction_result", codes)
 
+        from npl.models import LeagueSettings, Season
+
+        Season.objects.create(year=2026, phase=Season.OFFSEASON, is_current=True)
+        league = LeagueSettings.load()
+        league.mlb_signings_open = True
+        league.save(update_fields=["mlb_signings_open"])
         created = self.client.post(
             "/api/v1/transactions/proposals/",
             data=json.dumps(
@@ -1038,6 +1050,12 @@ class ProposalRulesAndHintsTests(TestCase):
             )
 
     def test_forty_man_limit_counts_open_proposals(self):
+        from npl.models import LeagueSettings, Season
+
+        Season.objects.create(year=2026, phase=Season.OFFSEASON, is_current=True)
+        league = LeagueSettings.load()
+        league.mlb_signings_open = True
+        league.save(update_fields=["mlb_signings_open"])
         Player.objects.bulk_create(
             [
                 Player(
@@ -1548,7 +1566,10 @@ class FilingIlAndOptionsTests(TestCase):
 
 
 class MlbSigningWindowTests(TestCase):
-    """MLB signings follow the season phase. A date does not open them."""
+    """MLB signings stay closed until a director opens the window.
+
+    The offseason phase is not the switch. A nontender still follows that phase.
+    """
 
     def setUp(self):
         from npl.models import Season
@@ -1579,7 +1600,7 @@ class MlbSigningWindowTests(TestCase):
             last_name="Albies",
             is_owned=False,
         )
-        self.season = Season.objects.create(year=2026, phase=Season.POSTSEASON, is_current=True)
+        self.season = Season.objects.create(year=2026, phase=Season.OFFSEASON, is_current=True)
         self.client = Client()
         self.client.force_login(self.user)
 
@@ -1599,19 +1620,41 @@ class MlbSigningWindowTests(TestCase):
     def test_an_mlb_signing_cannot_be_filed_now_and_other_open_kinds_can(self):
         from npl.models import Season
 
-        self.assertEqual(Season.league_phase(), Season.POSTSEASON)
-        closed = "MLB signings are closed during the postseason."
+        from npl.models import LeagueSettings
 
-        page = self.client.get("/transactions/form/step2/?type=signing")
+        self.assertEqual(Season.league_phase(), Season.OFFSEASON)
+        self.assertFalse(LeagueSettings.signings_are_open())
+        closed = "Contract signings are closed."
+
+        menu = self.client.get("/transactions/form/")
+        self.assertNotContains(menu, "Free Agent or Contract Signing")
+        self.assertNotContains(menu, "IFA Signing")
+        self.assertNotContains(menu, "Offseason Transactions")
+        self.assertNotContains(menu, "type=signing")
+        self.assertNotContains(menu, "type=ifa_signing")
+        self.assertNotContains(menu, "type=offseason")
+        self.assertContains(menu, "Non-Tender")
+        self.assertContains(menu, 'href="/transactions/form/step2/?type=non_tender"')
+
+        page = self.client.get("/transactions/form/step2/?type=signing", follow=True)
         self.assertContains(page, closed)
+        self.assertNotContains(page, "once the league is in the offseason")
         self.assertNotContains(page, "Offseason MLB signing")
-        self.assertContains(page, "Minor-league contract")
-        self.assertContains(page, "In-season free agent")
-        self.assertContains(page, "Extension")
-        self.assertContains(page, "IFA signing")
+        self.assertNotContains(page, "Free Agent or Contract Signing")
 
-        form_post = self._signing_post("mlb_signing")
-        self.assertEqual(form_post.status_code, 200)
+        form_post = self.client.post(
+            "/transactions/form/step2/?type=signing",
+            {
+                "team": str(self.team.id),
+                "signing_kind": "mlb_signing",
+                "player": self.free_agent.mlb_id,
+                "player_name": "Ozzie Albies",
+                "years": "1",
+                "total_amount": "1000000",
+                "points": "11",
+            },
+            follow=True,
+        )
         self.assertContains(form_post, closed)
         self.assertFalse(TransactionProposal.objects.filter(kind="mlb_signing").exists())
 
@@ -1647,6 +1690,17 @@ class MlbSigningWindowTests(TestCase):
             )
         self.assertIn(closed, str(direct.exception))
 
+        for blocked in ("ifa_signing", "minor_signing", "in_season_fa", "extension"):
+            with self.assertRaises(TransactionError) as refused_kind:
+                create_proposal(
+                    user=self.user,
+                    team=self.team,
+                    code=blocked,
+                    contract_terms={"years": 1, "total": 1_000_000},
+                    assets=[{"asset_type": "player", "raw_label": "Ozzie Albies"}],
+                )
+            self.assertIn(closed, str(refused_kind.exception))
+
         sneaky = self.client.post(
             "/transactions/form/step2/?type=offseason",
             {
@@ -1655,62 +1709,45 @@ class MlbSigningWindowTests(TestCase):
                 "transaction_type": "signing",
                 "transaction_details": "Ozzie Albies, 11 points",
             },
+            follow=True,
         )
-        self.assertEqual(sneaky.status_code, 200)
         self.assertContains(sneaky, closed)
+        ifa_page = self.client.get("/transactions/form/step2/?type=ifa_signing", follow=True)
+        self.assertContains(ifa_page, closed)
         self.assertFalse(TransactionProposal.objects.filter(kind="mlb_signing").exists())
+        self.assertFalse(TransactionProposal.objects.filter(kind="ifa_signing").exists())
 
-        minor = self._signing_post("minor_signing", points="1.5", total_amount="")
-        self.assertEqual(minor.status_code, 302, minor.content[:800])
-        in_season = self._signing_post("in_season_fa", points="", total_amount="1000000")
-        self.assertEqual(in_season.status_code, 302, in_season.content[:800])
-        ifa = self.client.post(
-            "/transactions/form/step2/?type=ifa_signing",
-            {
-                "team": str(self.team.id),
-                "signing_kind": "ifa_signing",
-                "player_name": "International Kid",
-                "years": "1",
-                "total_amount": "500000",
-            },
-        )
-        self.assertEqual(ifa.status_code, 302, ifa.content[:800])
-        minor_note = self.client.post(
-            "/transactions/form/step2/?type=offseason",
-            {
-                "team": str(self.team.id),
-                "player": self.free_agent.mlb_id,
-                "transaction_type": "minor_league_contract",
-                "transaction_details": "One year, 1.0 points",
-            },
-        )
-        self.assertEqual(minor_note.status_code, 302, minor_note.content[:800])
-
-        extension = create_proposal(
+        nontender = create_proposal(
             user=self.user,
             team=self.team,
-            code="extension",
-            contract_terms={"years": 2, "total": 2_000_000},
+            code="non_tender",
             assets=[{"asset_type": "player", "player": self.rostered}],
+        )
+        spare = Player.objects.create(
+            mlb_id="645263",
+            name="Spare Player",
+            first_name="Spare",
+            last_name="Player",
+            team=self.team,
         )
         released = create_proposal(
             user=self.user,
             team=self.team,
             code="release",
-            assets=[{"asset_type": "player", "player": self.released}],
+            assets=[{"asset_type": "player", "player": spare}],
         )
         filed = set(TransactionProposal.objects.values_list("kind", flat=True))
-        self.assertIn("minor_signing", filed)
-        self.assertIn("in_season_fa", filed)
-        self.assertIn("ifa_signing", filed)
-        self.assertIn("extension", filed)
+        self.assertIn("non_tender", filed)
         self.assertIn("release", filed)
         self.assertNotIn("mlb_signing", filed)
-        self.assertEqual(extension.status, TransactionProposal.PROPOSED)
-        self.assertEqual(released.status, TransactionProposal.PROPOSED)
+        self.assertNotIn("ifa_signing", filed)
+        self.assertNotIn("minor_signing", filed)
+        self.assertNotIn("extension", filed)
+        self.assertEqual(nontender.status, TransactionProposal.EXECUTED)
+        self.assertEqual(released.status, TransactionProposal.EXECUTED)
         self.rostered.refresh_from_db()
         self.free_agent.refresh_from_db()
-        self.assertEqual(self.rostered.team_id, self.team.id)
+        self.assertIsNone(self.rostered.team_id)
         self.assertIsNone(self.free_agent.team_id)
 
         self.season.phase = Season.REGULAR
@@ -1723,10 +1760,46 @@ class MlbSigningWindowTests(TestCase):
                 contract_terms={"years": 1, "points": "11"},
                 assets=[{"asset_type": "player", "raw_label": "Ozzie Albies"}],
             )
-        self.assertIn("regular season", str(regular.exception))
+        self.assertIn(closed, str(regular.exception))
+        self.assertNotIn("once the league is in the offseason", str(regular.exception))
 
         self.season.phase = Season.OFFSEASON
         self.season.save(update_fields=["phase"])
+        with self.assertRaises(TransactionError) as still_closed:
+            create_proposal(
+                user=self.user,
+                team=self.team,
+                code="mlb_signing",
+                contract_terms={"years": 1, "points": "11"},
+                assets=[{"asset_type": "player", "raw_label": "Ozzie Albies"}],
+            )
+        self.assertIn(closed, str(still_closed.exception))
+
+        league = LeagueSettings.load()
+        league.mlb_signings_open = True
+        league.save(update_fields=["mlb_signings_open"])
+        self.assertEqual(Season.league_phase(), Season.OFFSEASON)
+        opened_menu = self.client.get("/transactions/form/")
+        self.assertContains(opened_menu, "Free Agent or Contract Signing")
+        self.assertContains(opened_menu, "IFA Signing")
+        self.assertContains(opened_menu, "Offseason Transactions")
+        self.assertNotContains(opened_menu, closed)
+        opened = self.client.get("/transactions/form/step2/?type=signing")
+        self.assertContains(opened, "Offseason MLB signing")
+        self.assertNotContains(opened, closed)
+        minor = self._signing_post("minor_signing", points="1.5", total_amount="")
+        self.assertEqual(minor.status_code, 302, minor.content[:800])
+        ifa = self.client.post(
+            "/transactions/form/step2/?type=ifa_signing",
+            {
+                "team": str(self.team.id),
+                "signing_kind": "ifa_signing",
+                "player_name": "International Kid",
+                "years": "1",
+                "total_amount": "500000",
+            },
+        )
+        self.assertEqual(ifa.status_code, 302, ifa.content[:800])
         kept = create_proposal(
             user=self.user,
             team=self.team,
@@ -1737,8 +1810,8 @@ class MlbSigningWindowTests(TestCase):
         )
         self.assertEqual(kept.status, TransactionProposal.PROPOSED)
 
-        self.season.phase = Season.POSTSEASON
-        self.season.save(update_fields=["phase"])
+        league.mlb_signings_open = False
+        league.save(update_fields=["mlb_signings_open"])
         with self.assertRaises(TransactionError):
             create_proposal(
                 user=self.user,
@@ -1751,3 +1824,48 @@ class MlbSigningWindowTests(TestCase):
         self.assertEqual(kept.status, TransactionProposal.PROPOSED)
         self.assertEqual(kept.kind, "mlb_signing")
         self.assertFalse(Transaction.objects.filter(proposal=kept).exists())
+
+    def test_a_director_closes_the_other_calendar_windows(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        from npl.models import Auction, LeagueSettings
+
+        league = LeagueSettings.load()
+        league.league_year = 2031
+        league.contract_purchases_open = False
+        league.option_decisions_open = False
+        league.bidding_paused = True
+        league.save()
+        self.assertEqual(LeagueSettings.year(), 2031)
+
+        with self.assertRaises(TransactionError) as purchase:
+            create_proposal(
+                user=self.user,
+                team=self.team,
+                code="purchase_contract",
+                assets=[{"asset_type": "player", "player": self.rostered}],
+            )
+        self.assertIn("Contract purchases are closed", str(purchase.exception))
+
+        with self.assertRaises(TransactionError) as offer:
+            create_proposal(
+                user=self.user,
+                team=self.team,
+                code="qualifying_offer",
+                contract_terms={"years": 1, "total": 1_000_000},
+                assets=[{"asset_type": "player", "player": self.rostered}],
+            )
+        self.assertIn("Qualifying offers and option decisions are closed", str(offer.exception))
+
+        auction = Auction.objects.create(
+            player=self.free_agent,
+            closes=timezone.now() + timedelta(days=2),
+            min_bid=1,
+            active=True,
+        )
+        bid = self.client.get(f"/api/v1/auctions/bid/{auction.id}/?bid=5")
+        self.assertEqual(bid.status_code, 200)
+        self.assertIn("Bidding is paused", bid.json()["message"])
+        self.assertFalse(bid.json()["success"])

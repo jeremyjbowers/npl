@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand, CommandError
-from django.conf import settings
 
 import requests
 from bs4 import BeautifulSoup
@@ -49,7 +48,7 @@ class Command(BaseCommand):
     
     def get_rosters(self):
         models.Player.objects.all().update(roster_status="MINORS")
-        season = getattr(settings, "LEAGUE_YEAR", 2027)
+        season = models.LeagueSettings.year()
         r = requests.get(
             "https://statsapi.mlb.com/api/v1/teams",
             params={"season": season, "sportIds": "1,11,12,13,14,15,16"},

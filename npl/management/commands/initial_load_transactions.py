@@ -15,7 +15,7 @@ SKIP_TYPES = {"", "transaction", "ss"}
 
 def default_archive_years():
     """The league year and the year before it. ``reload_sheets`` loads these."""
-    year = int(settings.LEAGUE_YEAR)
+    year = models.LeagueSettings.year()
     return (year, year - 1)
 
 

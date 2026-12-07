@@ -1,6 +1,5 @@
 """Set opening cash and IFA from last year's straight record."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
 from npl import models
@@ -22,12 +21,12 @@ class Command(BaseCommand):
         parser.add_argument(
             "--year",
             type=int,
-            default=settings.LEAGUE_YEAR,
+            default=None,
             help="The season being funded. Records come from the year before.",
         )
 
     def handle(self, *args, **options):
-        funded = options["year"]
+        funded = options["year"] if options["year"] is not None else models.LeagueSettings.year()
         prior = models.Season.objects.filter(year=funded - 1).order_by("-is_current", "id").first()
         if prior is None:
             raise CommandError(f"No season is stored for {funded - 1}.")

@@ -281,7 +281,9 @@ LEVELS = [
 ]
 
 ## LEAGUE STUFF
+# Fallback before the League settings row exists. Directors change the live year in the admin.
 LEAGUE_YEAR = 2027
+# The season phase is Season.phase. This string is not the switch.
 LEAGUE_SEASON = "offseason"
 
 # The vendored engine in engine/ plays one game from a state and a seed.

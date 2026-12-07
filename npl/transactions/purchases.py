@@ -5,7 +5,6 @@ walks executed proposals to fix roster or cap drift; run it via
 ``reapply_executed_moves`` when sheets are no longer reloaded hourly.
 """
 
-from django.conf import settings
 from django.db import transaction
 
 from npl import models
@@ -89,7 +88,7 @@ def _charge(team, salary):
         team.cash_borrowing = (team.cash_borrowing or 0) + settled["luxury_tax"]
     team.save()
 
-    season = models.Season.objects.filter(year=int(settings.LEAGUE_YEAR)).first()
+    season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
     if season is None:
         return
     row = models.TeamSeason.objects.filter(team=team, season=season).first()

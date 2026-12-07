@@ -7,7 +7,6 @@ to fix any that still show the old roster or cap; run it via
 ``reapply_executed_moves`` when sheets are no longer reloaded hourly.
 """
 
-from django.conf import settings
 from django.db import transaction
 
 from npl import models
@@ -96,7 +95,7 @@ def _release_cap(team, salary):
     team.contract_salary = max(0, (team.contract_salary or 0) - salary)
     team.save()
 
-    season = models.Season.objects.filter(year=int(settings.LEAGUE_YEAR)).first()
+    season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
     if season is None:
         return
     row = models.TeamSeason.objects.filter(team=team, season=season).first()

@@ -9,10 +9,10 @@ import datetime
 import re
 from decimal import Decimal, InvalidOperation
 
-from django.conf import settings
 from django.utils import timezone
 
 from npl import models
+from npl.transactions.catalog import SIGNING_CODES
 from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
     ARBITRATION,
@@ -315,7 +315,7 @@ def _contract_locks(code, players):
     if code != "trade":
         return []
     problems = []
-    season_year = settings.LEAGUE_YEAR
+    season_year = models.LeagueSettings.year()
     locked_until = datetime.date(season_year, 6, 1)
     today = timezone.localdate()
     for player in players:
@@ -512,7 +512,7 @@ def open_option_year(player, team):
         models.ContractYear.objects.filter(
             contract__player=player,
             contract__team_id=team.id,
-            year__gte=int(settings.LEAGUE_YEAR),
+            year__gte=models.LeagueSettings.year(),
             salary_class__in=OPTION_CLASSES,
             declined=False,
         )
@@ -544,7 +544,7 @@ def _nontender_contract(team, players):
     left for directors.
     """
     problems = []
-    season_year = int(settings.LEAGUE_YEAR)
+    season_year = models.LeagueSettings.year()
     for player in players:
         if not (player.roster_40man or player.roster_outrighted):
             problems.append(
@@ -607,21 +607,23 @@ def _service_years(player):
         return None
 
 
-def mlb_signing_closed_reason(phase=None):
-    """Why an MLB signing cannot be filed, or None when the signing period is open.
+def contract_signings_closed_reason():
+    """Why a contract signing cannot be filed, or None when a director has opened them.
 
-    The period is the offseason phase. Directors set that phase. A calendar
-    date is not the switch, same as the injured list, an option, and a nontender.
+    That covers a free-agent deal, an IFA signing, and an offseason transaction.
+    The offseason phase does not open these. A nontender still follows the phase.
+    A calendar date is not the switch.
     """
-    if phase is None:
-        phase = models.Season.league_phase()
-    if phase == models.Season.OFFSEASON:
+    if models.LeagueSettings.signings_are_open():
         return None
-    label = dict(models.Season.PHASE_CHOICES).get(phase, phase).lower()
     return (
-        f"MLB signings are closed during the {label}. "
-        "They can be filed once the league is in the offseason."
+        "Contract signings are closed. "
+        "A director has to open them before a club can file a free-agent deal, an IFA signing, or an offseason transaction."
     )
+
+
+def mlb_signing_closed_reason():
+    return contract_signings_closed_reason()
 
 
 def _calendar_rules(code, players, on_date):
@@ -642,10 +644,18 @@ def _calendar_rules(code, players, on_date):
         problems.append("Players can be nontendered in the offseason only. NPL Rules 8.4.2.")
     if code == "decline_option" and phase != models.Season.OFFSEASON:
         problems.append("An option can be declined in the offseason only.")
-    if code == "mlb_signing":
-        closed = mlb_signing_closed_reason(phase)
+    if code in SIGNING_CODES:
+        closed = contract_signings_closed_reason()
         if closed:
             problems.append(closed)
+    if code == "purchase_contract" and not models.LeagueSettings.purchases_are_open():
+        problems.append(
+            "Contract purchases are closed. A director has to open them again."
+        )
+    if code == "qualifying_offer" and not models.LeagueSettings.option_decisions_are_open():
+        problems.append(
+            "Qualifying offers and option decisions are closed. A director has to open them again."
+        )
     if code == "trade" and phase == models.Season.POSTSEASON:
         for player in players:
             if _major_league_contract(player):

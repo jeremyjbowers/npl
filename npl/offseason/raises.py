@@ -15,8 +15,6 @@ The site reads the CSV it writes and does not import PyTorch.
 import math
 from decimal import Decimal, ROUND_HALF_UP
 
-from django.conf import settings
-
 from npl import models
 from npl.sheetload import league_minimum
 
@@ -49,7 +47,7 @@ def pre_arb_salary(prior_salary, service, *, outright=False, non_roster=False, s
     is the service-time award, and the caller decides who qualifies.
     """
     if new_minimum is None:
-        new_minimum = league_minimum(settings.LEAGUE_YEAR) or 0
+        new_minimum = league_minimum(models.LeagueSettings.year()) or 0
     if prior_salary is None:
         return new_minimum
     if super_two is not None and service < super_two and (outright or non_roster):

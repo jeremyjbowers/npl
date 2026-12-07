@@ -126,6 +126,104 @@ class Season(BaseModel):
         return SalaryCap.amount_for(self.year)
 
 
+class LeagueSettings(BaseModel):
+    """The one row directors edit instead of the settings file.
+
+    A date does not flip these. The offseason calendar says when a director should.
+    The season phase stays on Season.
+    """
+
+    league_year = models.PositiveIntegerField(
+        default=2027,
+        verbose_name="League year",
+        help_text="The contract year. This replaces LEAGUE_YEAR in the settings file. The settings file is only the fallback before this row exists.",
+    )
+    mlb_signings_open = models.BooleanField(
+        default=False,
+        verbose_name="Contract signings",
+        help_text=(
+            "Shows Free Agent or Contract Signing, IFA Signing, and Offseason Transactions. "
+            "Free agency begins December 14, 2026. Leave this off until you open them. The offseason phase does not."
+        ),
+    )
+    contract_purchases_open = models.BooleanField(
+        default=True,
+        verbose_name="Contract purchases",
+        help_text=(
+            "Turn this off on December 11, 2026. That is the deadline to purchase non-roster players "
+            "on non-guaranteed contracts above $1.44 million or 3.000 service time, outrighted players "
+            "who are eligible for arbitration, and outrighted players over three years of service on guaranteed contracts."
+        ),
+    )
+    option_decisions_open = models.BooleanField(
+        default=True,
+        verbose_name="Qualifying offers and options",
+        help_text=(
+            "Turn this off on December 11, 2026, when qualifying offers and option decisions are due. "
+            "Players decide on those offers by December 21."
+        ),
+    )
+    bidding_paused = models.BooleanField(
+        default=False,
+        verbose_name="Bidding paused",
+        help_text=(
+            "Turn this on for December 24–27, 2026. During that holiday pause, players may not be bid on. "
+            "Turn it off on December 28."
+        ),
+    )
+
+    class Meta:
+        verbose_name = "league settings"
+        verbose_name_plural = "league settings"
+
+    def __unicode__(self):
+        return f"League settings — {self.league_year}"
+
+    def save(self, *args, **kwargs):
+        self.pk = 1
+        super().save(*args, **kwargs)
+
+    @classmethod
+    def load(cls):
+        obj, _created = cls.objects.get_or_create(pk=1)
+        return obj
+
+    @classmethod
+    def _row(cls):
+        return cls.objects.filter(pk=1).first()
+
+    @classmethod
+    def year(cls):
+        row = cls._row()
+        if row is not None:
+            return int(row.league_year)
+        return int(getattr(settings, "LEAGUE_YEAR", 2027))
+
+    @classmethod
+    def signings_are_open(cls):
+        row = cls._row()
+        return bool(row and row.mlb_signings_open)
+
+    @classmethod
+    def purchases_are_open(cls):
+        row = cls._row()
+        if row is None:
+            return True
+        return bool(row.contract_purchases_open)
+
+    @classmethod
+    def option_decisions_are_open(cls):
+        row = cls._row()
+        if row is None:
+            return True
+        return bool(row.option_decisions_open)
+
+    @classmethod
+    def bidding_is_paused(cls):
+        row = cls._row()
+        return bool(row and row.bidding_paused)
+
+
 class SalaryCap(BaseModel):
     """The league salary cap for one season, in whole dollars.
 
@@ -1080,7 +1178,7 @@ class Contract(BaseModel):
         else:
             contract_years = list(ContractYear.objects.filter(contract=self))
         by_year = {item.year: item for item in contract_years}
-        start = getattr(settings, "LEAGUE_YEAR", None)
+        start = LeagueSettings.year()
         if not start:
             start = min(by_year) if by_year else None
         blank = {"amount": "-", "salary_class": "", "salary_label": ""}
