@@ -557,6 +557,11 @@ def _review_proposal(request, proposal):
                     request,
                     "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
                 )
+            elif proposal.kind == "non_tender":
+                messages.success(
+                    request,
+                    "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
+                )
             else:
                 messages.success(
                     request,
