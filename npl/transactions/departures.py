@@ -1,9 +1,9 @@
 """Club departures that free cap space when posted to the ledger.
 
 Non-tender, release, and contract amnesty take the player off the
-organization and return his league-year salary to cap space. Retirement
-and death take him off the club without a salary credit in the impact
-model. Posting applies these effects immediately.
+organization and return his league-year salary to cap space. Posting
+applies those effects immediately. Retirement, death, IL, and similar
+moves stay ledger-only until a director applies the roster row.
 """
 
 from django.conf import settings
@@ -14,8 +14,6 @@ from npl.sheetload import settle_books
 from npl.transactions.pending import _current_salary, money_moves
 
 CAP_DEPARTURE_KINDS = frozenset({"non_tender", "release", "contract_amnesty"})
-ROSTER_DEPARTURE_KINDS = frozenset({"retirement", "death"})
-ALL_DEPARTURE_KINDS = CAP_DEPARTURE_KINDS | ROSTER_DEPARTURE_KINDS
 
 
 def _clear_from_club(player):
@@ -28,7 +26,7 @@ def _clear_from_club(player):
 
 
 def apply_club_departure(proposal):
-    if proposal.kind not in ALL_DEPARTURE_KINDS or not proposal.originating_team_id:
+    if proposal.kind not in CAP_DEPARTURE_KINDS or not proposal.originating_team_id:
         return []
     team = models.Team.objects.get(pk=proposal.originating_team_id)
     applied = []
@@ -39,9 +37,7 @@ def apply_club_departure(proposal):
         player.refresh_from_db()
         if player.team_id != team.id:
             continue
-        salary = 0
-        if proposal.kind in CAP_DEPARTURE_KINDS:
-            salary = _current_salary(player, team)
+        salary = _current_salary(player, team)
         with transaction.atomic():
             _clear_from_club(player)
             if salary:
@@ -56,7 +52,7 @@ def apply_club_departure(proposal):
 
 def manifest_executed_departures():
     proposals = models.TransactionProposal.objects.filter(
-        kind__in=ALL_DEPARTURE_KINDS,
+        kind__in=CAP_DEPARTURE_KINDS,
         status=models.TransactionProposal.EXECUTED,
     ).select_related("originating_team")
     applied = []

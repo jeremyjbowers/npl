@@ -562,11 +562,6 @@ def _review_proposal(request, proposal):
                     request,
                     "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
                 )
-            elif proposal.kind in ("retirement", "death"):
-                messages.success(
-                    request,
-                    "Posted to the transaction log. He is off the roster.",
-                )
             else:
                 messages.success(
                     request,

@@ -9,7 +9,7 @@ from npl.transactions.purchases import manifest_executed_purchases
 class Command(BaseCommand):
     help = (
         "Reapply roster and cap effects from executed purchases and club departures "
-        "(non-tender, release, contract amnesty, retirement, death). "
+        "(non-tender, release, contract amnesty). "
         "New posts already apply on approval; use this after deploy to fix ledger moves "
         "that posted before that code shipped, or whenever books drift. "
         "The transaction ledger is the source of truth when roster sheets are not reloaded. "
