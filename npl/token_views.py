@@ -11,6 +11,14 @@ from npl import models, utils
 from npl.api_tokens import TokenError, generate_token, revoke
 
 
+def _tokens_page(request):
+    """Back to the key page that was posted, named in the URLconf."""
+    match = getattr(request, "resolver_match", None)
+    if match is not None and match.url_name == "my_api_keys":
+        return redirect("my_api_keys")
+    return redirect("api_tokens")
+
+
 def _own_token(user, raw_id):
     """This user's key, or 404 if the id is missing or someone else's."""
     if raw_id in (None, ""):
@@ -58,7 +66,7 @@ def api_tokens(request):
                 messages.success(request, "That API key is already revoked.")
         else:
             messages.error(request, "Choose create or revoke.")
-        return redirect(request.path)
+        return _tokens_page(request)
 
     tokens = list(models.ApiToken.objects.filter(user=request.user))
     active = next((token for token in tokens if token.is_active and token.token_secret), None)

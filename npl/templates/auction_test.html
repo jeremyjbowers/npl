@@ -75,7 +75,11 @@ function createWeeklyAuctions() {
         (dryRun ? " --dry-run" : "") +
         " --max-players " + maxPlayers +
         " --min-bid " + minBid;
-    document.getElementById("creation-results").innerHTML = "<pre class=\"border border-gray-300 p-3 text-xs\">" + command + "</pre>";
+    var pre = document.createElement("pre");
+    pre.className = "border border-gray-300 p-3 text-xs";
+    pre.textContent = command;
+    var results = document.getElementById("creation-results");
+    results.replaceChildren(pre);
 }
 </script>
 {% endblock %}

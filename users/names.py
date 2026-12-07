@@ -68,7 +68,9 @@ NAME_TLD_RE = re.compile(
     re.IGNORECASE,
 )
 URL_RE = re.compile(r"(?:https?://|\bwww\.)", re.IGNORECASE)
-EMAIL_RE = re.compile(r"\S+@\S+\.\S+")
+# The address and the dot are not part of the same run of characters.
+# \S+@\S+\.\S+ backtracks on a long string of punctuation.
+EMAIL_RE = re.compile(r"[^\s@]+@[^\s@]+\.[^\s@]+")
 
 
 def name_contains_domain(value):
