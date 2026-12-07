@@ -473,6 +473,7 @@ def _post_proposal(proposal):
         raise TransactionError("This proposal is already on the ledger.")
     if proposal.status in (
         models.TransactionProposal.REJECTED,
+        models.TransactionProposal.DENIED,
         models.TransactionProposal.WITHDRAWN,
         models.TransactionProposal.VOIDED,
     ):
