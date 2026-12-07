@@ -6,6 +6,8 @@ the roster and the cap. A non-tender, injured list (including a move
 between lists and a return), option, purchase, recall, release, in-limbo
 assignment, and restricted list post when the club files them. An MLB
 signing does not. Trades, signings, and waivers stay with the directors.
+Declining an option marks that option year declined and leaves the salary
+figure as written.
 """
 
 import datetime
@@ -522,10 +524,29 @@ def _post_proposal(proposal):
     from npl.transactions.moves import apply_posted
 
     apply_posted(proposal)
+    _mark_declined_option(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])
     return proposal
+
+
+def _mark_declined_option(proposal):
+    """Mark the open option year declined. The salary figure stays as written."""
+    if proposal.kind != "decline_option" or not proposal.originating_team_id:
+        return
+    from npl.transactions.rules import open_option_year
+
+    team = proposal.originating_team
+    for asset in proposal.assets.select_related("player").all():
+        player = asset.player
+        if player is None or asset.asset_type != ASSET_PLAYER:
+            continue
+        year = open_option_year(player, team)
+        if year is None:
+            continue
+        year.declined = True
+        year.save(update_fields=["declined", "last_modified"])
 
 
 def _open_trade(proposal, when):

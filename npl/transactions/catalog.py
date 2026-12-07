@@ -118,6 +118,10 @@ KINDS = {
 }
 
 KINDS["contract_amnesty"]["effect"] = "Dropped without penalty. The contract is voided."
+KINDS["decline_option"]["effect"] = (
+    "Offseason only. Declines a club, player, or vesting option year. "
+    "The year is marked declined. The salary on that year is left as written."
+)
 KINDS["non_tender"]["effect"] = (
     "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season "
     "is an extension and cannot be nontendered. A one-year deal for the season that just ended can. "
@@ -164,7 +168,9 @@ SHEET_ALIASES = {
     "qualifying offer": "qualifying_offer",
     "contract: qualifying offer": "qualifying_offer",
     "decline option": "decline_option",
+    "decline an option": "decline_option",
     "contract: decline option": "decline_option",
+    "contract: decline an option": "decline_option",
     "option declined": "decline_option",
     "restricted list": "restricted_place",
     "restricted list: place": "restricted_place",
@@ -196,6 +202,7 @@ FORM_TYPE_TO_CODE = {
     "recall_option": "recall_option",
     "release_player": "release",
     "non_tender": "non_tender",
+    "decline_option": "decline_option",
     "waiver_request": "waiver_request_outright",
     "waiver_claim": "waiver_claimed",
     "restricted_list": "restricted_place",

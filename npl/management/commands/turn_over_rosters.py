@@ -1,8 +1,8 @@
 """Open the next season and write the contract years it is missing."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 
+from npl import models
 from npl.offseason.salary_file import SALARY_FILE, SALARY_FILE_YEAR
 from npl.offseason.turnover import apply_turnover, plan_turnover
 
@@ -11,7 +11,7 @@ class Command(BaseCommand):
     help = (
         "Move the current season forward one year and write the contract years that year is missing. "
         "Arguments, in order: --from-year, --to-year, --confirm. "
-        "Defaults are the year before LEAGUE_YEAR, then LEAGUE_YEAR. "
+        "Defaults are the year before the league year, then the league year. "
         "Pre-arbitration salaries are the raises from project_pre_arb_raises. "
         "Arbitration salaries are data/lukas/npl_2027_salaries.csv, and only when the new year is 2027. "
         "A long-term contract keeps the salary already stored on the new year. "
@@ -32,7 +32,7 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        to_year = options["to_year"] if options["to_year"] is not None else int(settings.LEAGUE_YEAR)
+        to_year = options["to_year"] if options["to_year"] is not None else models.LeagueSettings.year()
         from_year = options["from_year"] if options["from_year"] is not None else to_year - 1
         if to_year != from_year + 1:
             raise CommandError(

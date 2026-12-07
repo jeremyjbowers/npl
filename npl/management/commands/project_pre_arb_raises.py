@@ -1,8 +1,8 @@
 """Print the pre-arbitration raises from Lukas's 2026 schedule."""
 
-from django.conf import settings
 from django.core.management.base import BaseCommand
 
+from npl import models
 from npl.offseason.raises import project_raises, write_raises
 
 
@@ -22,8 +22,8 @@ class Command(BaseCommand):
     )
 
     def add_arguments(self, parser):
-        parser.add_argument("--from-year", type=int, default=settings.LEAGUE_YEAR - 1)
-        parser.add_argument("--to-year", type=int, default=settings.LEAGUE_YEAR)
+        parser.add_argument("--from-year", type=int, default=None)
+        parser.add_argument("--to-year", type=int, default=None)
         parser.add_argument(
             "--confirm",
             action="store_true",
@@ -31,7 +31,9 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        projected = project_raises(options["from_year"], options["to_year"])
+        to_year = options["to_year"] if options["to_year"] is not None else models.LeagueSettings.year()
+        from_year = options["from_year"] if options["from_year"] is not None else to_year - 1
+        projected = project_raises(from_year, to_year)
         cutoff = projected["super_two"]
         cutoff_text = "none" if cutoff is None else f"{cutoff:.3f}"
         self.stdout.write(
@@ -60,5 +62,5 @@ class Command(BaseCommand):
         if not options["confirm"]:
             self.stdout.write("Pass --confirm to write the pre-arbitration years.")
             return
-        written = write_raises(projected, options["to_year"])
-        self.stdout.write(f"Wrote {written} contract year(s) for {options['to_year']}.")
+        written = write_raises(projected, to_year)
+        self.stdout.write(f"Wrote {written} contract year(s) for {to_year}.")

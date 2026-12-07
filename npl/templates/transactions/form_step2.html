@@ -91,6 +91,13 @@
         <ul class="mt-1 list-disc pl-5">
             <li>A foreign-list assignment needs a link showing the player is playing in a foreign league.</li>
         </ul>
+        {% elif transaction_type == 'decline_option' %}
+        <h2 class="font-bold">Decline an option</h2>
+        <ul class="mt-1 list-disc pl-5">
+            <li>Offseason only.</li>
+            <li>A club option, a player option, or a vesting option.</li>
+            <li>The option year is marked declined. The salary on that year is left as written.</li>
+        </ul>
         {% elif transaction_type == 'non_tender' %}
         <h2 class="font-bold">Non-tender</h2>
         <ul class="mt-1 list-disc pl-5">

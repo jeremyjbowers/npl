@@ -9,8 +9,6 @@ This module only reads. It does not apply the purchase again.
 import datetime
 from dataclasses import dataclass, field
 
-from django.conf import settings
-
 from npl import models
 from npl.transactions.catalog import KINDS, normalize_sheet_type
 from npl.transactions.pending import _current_salary
@@ -89,7 +87,7 @@ def row_code(row):
 
 def check_log(year=None):
     """Committed purchases in the league-year log whose roster or cap effect is off."""
-    year = int(settings.LEAGUE_YEAR if year is None else year)
+    year = models.LeagueSettings.year() if year is None else int(year)
     start, end = log_bounds(year)
     rows = list(
         models.Transaction.objects.filter(date__gte=start, date__lte=end)
@@ -223,7 +221,7 @@ def _cap_problems(player, club):
     A player who is already on another club was left alone by that step, so
     the dollar figure is not claimed here. The club sentence is the finding.
     """
-    salary_year = int(settings.LEAGUE_YEAR)
+    salary_year = models.LeagueSettings.year()
     salary = _current_salary(player, club)
     on_this_forty = player.team_id == club.id and player.roster_40man
     if not on_this_forty:

@@ -88,6 +88,11 @@ class AutoPostTests(TestCase):
 
     def test_mlb_signing_stays_with_a_director(self):
         self.assertNotIn("mlb_signing", AUTO_POST)
+        from npl.models import LeagueSettings
+
+        league = LeagueSettings.load()
+        league.mlb_signings_open = True
+        league.save(update_fields=["mlb_signings_open"])
         free_agent = Player.objects.create(
             mlb_id="910099",
             name="Free Agent",

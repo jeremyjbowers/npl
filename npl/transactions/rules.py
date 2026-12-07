@@ -9,10 +9,10 @@ import datetime
 import re
 from decimal import Decimal, InvalidOperation
 
-from django.conf import settings
 from django.utils import timezone
 
 from npl import models
+from npl.transactions.catalog import SIGNING_CODES
 from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
     ARBITRATION,
@@ -47,6 +47,7 @@ MUST_BE_ON_CLUB = {
     "release",
     "contract_amnesty",
     "non_tender",
+    "decline_option",
     "restricted_place",
     "restricted_activate",
     "foreign_place",
@@ -162,7 +163,21 @@ def _players_on_club(team, code, assets, players):
             if player.team_id and player.team_id != origin.id:
                 problems.append(f"{player.name} is not on {origin.short_name}.")
     if code in MUST_BE_ON_CLUB and code != "extension":
-        if code in {"release", "contract_amnesty", "non_tender", "retirement", "death", "option_minors", "recall_option", "purchase_contract"} and not players:
+        if (
+            code
+            in {
+                "release",
+                "contract_amnesty",
+                "non_tender",
+                "decline_option",
+                "retirement",
+                "death",
+                "option_minors",
+                "recall_option",
+                "purchase_contract",
+            }
+            and not players
+        ):
             problems.append("Name the player.")
         for player in players:
             if player.team_id != team.id:
@@ -311,7 +326,7 @@ def _contract_locks(code, players):
     if code != "trade":
         return []
     problems = []
-    season_year = settings.LEAGUE_YEAR
+    season_year = models.LeagueSettings.year()
     locked_until = datetime.date(season_year, 6, 1)
     today = timezone.localdate()
     for player in players:
@@ -324,6 +339,7 @@ def _contract_locks(code, players):
             contract__team_id=player.team_id,
             year=season_year,
             salary_class__in=OPTION_CLASSES,
+            declined=False,
         ).first()
         if current is not None:
             problems.append(
@@ -482,6 +498,8 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
                 )
     if code == "non_tender":
         problems.extend(_nontender_contract(team, players))
+    if code == "decline_option":
+        problems.extend(_decline_option(team, players))
     if code == "rule5_draft":
         forty = models.Player.objects.filter(team=team, roster_40man=True).count()
         if forty >= 40:
@@ -506,6 +524,36 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
     return problems
 
 
+def open_option_year(player, team):
+    """The earliest club, player, or vesting option this club has not declined."""
+    if player is None or team is None:
+        return None
+    return (
+        models.ContractYear.objects.filter(
+            contract__player=player,
+            contract__team_id=team.id,
+            year__gte=models.LeagueSettings.year(),
+            salary_class__in=OPTION_CLASSES,
+            declined=False,
+        )
+        .order_by("year")
+        .first()
+    )
+
+
+def _decline_option(team, players):
+    """A decline needs an open club, player, or vesting option year."""
+    problems = []
+    for player in players:
+        if player.team_id != team.id:
+            continue
+        if open_option_year(player, team) is None:
+            problems.append(
+                f"{player.name} does not have a club, player, or vesting option to decline."
+            )
+    return problems
+
+
 def _nontender_contract(team, players):
     """Arbitration and pre-arbitration only. A later guaranteed year stays.
 
@@ -516,7 +564,7 @@ def _nontender_contract(team, players):
     left for directors.
     """
     problems = []
-    season_year = int(settings.LEAGUE_YEAR)
+    season_year = models.LeagueSettings.year()
     for player in players:
         if not (player.roster_40man or player.roster_outrighted):
             problems.append(
@@ -579,21 +627,23 @@ def _service_years(player):
         return None
 
 
-def mlb_signing_closed_reason(phase=None):
-    """Why an MLB signing cannot be filed, or None when the signing period is open.
+def contract_signings_closed_reason():
+    """Why a contract signing cannot be filed, or None when a director has opened them.
 
-    The period is the offseason phase. Directors set that phase. A calendar
-    date is not the switch, same as the injured list, an option, and a nontender.
+    That covers a free-agent deal, an IFA signing, and an offseason transaction.
+    The offseason phase does not open these. A nontender still follows the phase.
+    A calendar date is not the switch.
     """
-    if phase is None:
-        phase = models.Season.league_phase()
-    if phase == models.Season.OFFSEASON:
+    if models.LeagueSettings.signings_are_open():
         return None
-    label = dict(models.Season.PHASE_CHOICES).get(phase, phase).lower()
     return (
-        f"MLB signings are closed during the {label}. "
-        "They can be filed once the league is in the offseason."
+        "Contract signings are closed. "
+        "A director has to open them before a club can file a free-agent deal, an IFA signing, or an offseason transaction."
     )
+
+
+def mlb_signing_closed_reason():
+    return contract_signings_closed_reason()
 
 
 def _calendar_rules(code, players, on_date):
@@ -612,10 +662,20 @@ def _calendar_rules(code, players, on_date):
         )
     if code == "non_tender" and phase != models.Season.OFFSEASON:
         problems.append("Players can be nontendered in the offseason only. NPL Rules 8.4.2.")
-    if code == "mlb_signing":
-        closed = mlb_signing_closed_reason(phase)
+    if code == "decline_option" and phase != models.Season.OFFSEASON:
+        problems.append("An option can be declined in the offseason only.")
+    if code in SIGNING_CODES:
+        closed = contract_signings_closed_reason()
         if closed:
             problems.append(closed)
+    if code == "purchase_contract" and not models.LeagueSettings.purchases_are_open():
+        problems.append(
+            "Contract purchases are closed. A director has to open them again."
+        )
+    if code == "qualifying_offer" and not models.LeagueSettings.option_decisions_are_open():
+        problems.append(
+            "Qualifying offers and option decisions are closed. A director has to open them again."
+        )
     if code == "trade" and phase == models.Season.POSTSEASON:
         for player in players:
             if _major_league_contract(player):

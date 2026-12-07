@@ -5,17 +5,21 @@ from django.forms import widgets
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from datetime import datetime, timedelta
-from .models import Team, Player, TransactionSubmission, Owner
+from .models import ContractYear, LeagueSettings, Team, Player, TransactionSubmission, Owner
 from users.models import User
 from django.db import models
 from django.db.models import Q
+from npl.sheetload import OPTION_CLASSES
 from npl.transactions.catalog import ASSET_LABELS
 from npl.transactions.coverage import problems_for_trade
-from npl.transactions.rules import mlb_signing_closed_reason
+from npl.transactions.rules import contract_signings_closed_reason, mlb_signing_closed_reason
 
 
 # What a manager can file from the site. Each headline on the menu links
 # straight to that filing. Hints stay here for the detail pages.
+# These three stay off the menu until a director opens contract signings.
+CLOSED_CONTRACT_FORMS = ("signing", "ifa_signing", "offseason")
+
 TRANSACTION_MENU = (
     {
         "label": "Deals",
@@ -49,6 +53,11 @@ TRANSACTION_MENU = (
                 "code": "non_tender",
                 "label": "Non-Tender",
                 "hint": "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season cannot be nontendered. A one-year deal for the season that just ended can. No cap or cash cost.",
+            },
+            {
+                "code": "decline_option",
+                "label": "Decline an Option",
+                "hint": "Decline a club option, a player option, or a vesting option. The option year is marked declined.",
             },
         ),
     },
@@ -113,6 +122,21 @@ TRANSACTION_MENU = (
         ),
     },
 )
+
+
+def transaction_menu():
+    """Menu groups a club can file now. Contract forms wait on the director's switch."""
+    from npl.models import LeagueSettings
+
+    closed = contract_signings_closed_reason()
+    groups = []
+    for group in TRANSACTION_MENU:
+        options = group["options"]
+        if closed:
+            options = tuple(option for option in options if option["code"] not in CLOSED_CONTRACT_FORMS)
+        if options:
+            groups.append({**group, "options": options})
+    return groups
 
 
 class TransactionTypeForm(forms.Form):
@@ -566,6 +590,48 @@ class NonTenderForm(BaseTransactionForm):
     )
 
 
+class DeclineOptionForm(BaseTransactionForm):
+    """Decline a club, player, or vesting option year.
+
+    The year stays on the contract and is marked declined. The salary
+    figure is left as written.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setup_player_field(
+            label="Player",
+            help_text="A player with a club option, a player option, or a vesting option.",
+        )
+
+    def get_player_queryset(self):
+        if not self.user_team:
+            return Player.objects.none()
+        open_options = ContractYear.objects.filter(
+            contract__team=self.user_team,
+            contract__player__team=self.user_team,
+            year__gte=LeagueSettings.year(),
+            salary_class__in=OPTION_CLASSES,
+            declined=False,
+        ).values("contract__player_id")
+        return Player.objects.filter(
+            team=self.user_team,
+            active=True,
+            mlb_id__in=open_options,
+        )
+
+    notes = forms.CharField(
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            "class": "textarea",
+            "rows": 3,
+            "placeholder": "Optional note",
+        }),
+        label="Notes",
+    )
+
+
 class WaiverRequestForm(BaseTransactionForm):
     """Form for waiver requests"""
     
@@ -762,7 +828,7 @@ class ForeignRetirementForm(BaseTransactionForm):
 
 
 def _hide_closed_mlb_signing(form, field_name, closed_values):
-    """Drop an MLB-signing choice while the signing period is closed.
+    """Drop an MLB-signing choice while a director has the signing window closed.
 
     A direct post of the dropped value is still explained in ``clean``.
     """
@@ -1143,6 +1209,7 @@ TRANSACTION_FORM_MAP = {
     'recall_option': RecallOptionForm,
     'release_player': ReleasePlayerForm,
     'non_tender': NonTenderForm,
+    'decline_option': DeclineOptionForm,
     'waiver_request': WaiverRequestForm,
     'waiver_claim': WaiverClaimForm,
     'limbo_assignment': LimboAssignmentForm,

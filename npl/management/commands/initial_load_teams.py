@@ -76,7 +76,7 @@ class Command(BaseCommand):
 
 
     def create_season(self, *args, **options):
-        season, created = models.Season.objects.get_or_create(year=settings.LEAGUE_YEAR)
+        season, created = models.Season.objects.get_or_create(year=models.LeagueSettings.year())
         return season
 
 
