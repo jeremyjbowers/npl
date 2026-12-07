@@ -3,6 +3,7 @@
 from django.db.models import Prefetch
 
 from npl import models, utils
+from npl.transactions.impact import on_85man
 
 
 def stat_prefetch(lookup="stat_seasons"):
@@ -241,7 +242,7 @@ def player_brief(player):
         "is_owned": player.is_owned,
         "roster_40man": bool(player.roster_40man),
         "roster_30man": bool(player.roster_30man),
-        "roster_85man": bool(player.roster_85man),
+        "roster_85man": on_85man(player),
         "roster_7dayIL": bool(player.roster_7dayIL),
         "roster_56dayIL": bool(player.roster_56dayIL),
         "roster_eosIL": bool(player.roster_eosIL),

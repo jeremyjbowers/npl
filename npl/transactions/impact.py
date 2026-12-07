@@ -45,6 +45,18 @@ def counts_on_reserve(player):
     return not (player.roster_eosIL or player.roster_foreign or player.roster_retired)
 
 
+def on_85man(player):
+    """True when this player counts on his club's 85-man.
+
+    The roster_85man column is left false by the sheet load and is not
+    updated when a filing moves him. A player on a club counts unless he
+    is on the end-of-season IL, the foreign list, or retired.
+    """
+    if not getattr(player, "team_id", None):
+        return False
+    return counts_on_reserve(player)
+
+
 def reserve_delta(code, team, assets, contract_terms=None):
     """How this filing would change the club's 85-man count."""
     from npl.transactions.pending import _listed_code
@@ -121,6 +133,76 @@ def _player_label(assets, team_id):
     return ", ".join(names)
 
 
+def _injured_list(player):
+    if getattr(player, "roster_eosIL", False):
+        return "end-of-season IL"
+    if getattr(player, "roster_56dayIL", False):
+        return "56-day IL"
+    if getattr(player, "roster_7dayIL", False):
+        return "7-day IL"
+    return "injured list"
+
+
+def _activation_source(assets, team_id):
+    labels = []
+    for asset in assets or []:
+        player = asset.get("player")
+        if player is None or getattr(player, "team_id", None) != team_id:
+            continue
+        label = _injured_list(player)
+        if label not in labels:
+            labels.append(label)
+    if len(labels) == 1:
+        return labels[0]
+    return "injured list"
+
+
+def _section_action(code, name, assets, team_id, contract_terms):
+    """Sentence for a move between roster sections. None when the filing does not move one."""
+    who = _player_label(assets, team_id)
+    if code == "il_activate":
+        return f"{name} activates {who} from the {_activation_source(assets, team_id)}."
+    if code == "il_7":
+        return f"{name} places {who} on the 7-day IL."
+    if code == "il_56":
+        return f"{name} places {who} on the 56-day IL."
+    if code == "il_covid":
+        return f"{name} places {who} on the COVID IL."
+    if code == "il_move":
+        from npl.transactions.catalog import IL_DESTINATION_LABELS
+
+        key = ""
+        if isinstance(contract_terms, dict):
+            key = str(contract_terms.get("il_destination") or "").strip()
+        label = IL_DESTINATION_LABELS.get(key, "")
+        if label:
+            label = label[0].lower() + label[1:]
+            return f"{name} moves {who} to the {label}."
+        return f"{name} moves {who} to another injured list."
+    if code == "option_minors":
+        return f"{name} options {who} to Triple-A."
+    if code == "recall_option":
+        return f"{name} recalls {who} from Triple-A."
+    if code == "restricted_place":
+        return f"{name} places {who} on the restricted list."
+    if code == "restricted_activate":
+        return f"{name} activates {who} from the restricted list."
+    return None
+
+
+def _with_counts(action, name, forty, reserve):
+    effects = []
+    for delta, roster in ((forty, "40-man"), (reserve, "85-man")):
+        line = _count_line(name, delta, roster)
+        if not line:
+            continue
+        sentence = line.replace(f"{name} ", "", 1)
+        effects.append(sentence[0].upper() + sentence[1:])
+    if not effects:
+        return action
+    return action + " " + " ".join(effects)
+
+
 def impact_lines(code, team, assets, contract_terms=None):
     """Sentences describing this filing. One sentence per money or roster change."""
     clubs = {}
@@ -162,13 +244,13 @@ def impact_lines(code, team, assets, contract_terms=None):
                 action = f"{name} reclassifies {who} to the end-of-season IL."
             else:
                 action = f"{name} places {who} on the foreign list."
-            effects = []
-            if forty:
-                effects.append(_count_line(name, forty, "40-man").replace(f"{name} ", "", 1))
-            if reserve:
-                effects.append(_count_line(name, reserve, "85-man").replace(f"{name} ", "", 1))
-            lines.append(action + " " + " ".join(sentence[0].upper() + sentence[1:] for sentence in effects))
+            lines.append(_with_counts(action, name, forty, reserve))
             continue
+        if team is not None and team_id == team.id:
+            action = _section_action(code, name, assets or [], team_id, contract_terms)
+            if action:
+                lines.append(_with_counts(action, name, forty, reserve))
+                continue
         for line in (_count_line(name, forty, "40-man"), _count_line(name, reserve, "85-man")):
             if line:
                 lines.append(line)
@@ -177,7 +259,33 @@ def impact_lines(code, team, assets, contract_terms=None):
     return lines
 
 
+def _split_impact(text):
+    parts = []
+    for chunk in str(text).split(". "):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        if not chunk.endswith("."):
+            chunk += "."
+        parts.append(chunk)
+    return parts
+
+
 def lines_for_proposal(proposal):
+    """Sentences for this filing.
+
+    A posted filing is read from the ledger. The roster has already moved,
+    and counting it again would say that nothing changed.
+    """
+    if getattr(proposal, "status", None) == models.TransactionProposal.EXECUTED:
+        stored = (
+            models.Transaction.objects.filter(proposal=proposal)
+            .exclude(impact_summary="")
+            .values_list("impact_summary", flat=True)
+            .first()
+        )
+        if stored:
+            return _split_impact(stored)
     assets = [
         {
             "asset_type": asset.asset_type,
