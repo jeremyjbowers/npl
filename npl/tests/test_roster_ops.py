@@ -67,6 +67,54 @@ class RosterMathTests(TestCase):
         self.assertIn("removes 1 player from the 40-man", text)
         self.assertIn("removes 1 player from the 85-man", text)
 
+    def test_activating_a_seven_day_player_is_a_roster_change(self):
+        team = Team.objects.create(full_name="Alpha Club", short_name="Alpha", abbreviation="ALP")
+        player = _body(
+            roster_40man=True,
+            roster_7dayIL=True,
+            team_id=team.id,
+            name="Andre Pallante",
+        )
+        text = " ".join(
+            impact_lines("il_activate", team, [{"asset_type": "player", "player": player}])
+        )
+        self.assertIn("activates Andre Pallante from the 7-day IL", text)
+        self.assertNotIn("No cap, cash, or roster change", text)
+
+    def test_activating_an_end_of_season_player_returns_him_to_both_lists(self):
+        team = Team.objects.create(full_name="Beta Club", short_name="Beta", abbreviation="BET")
+        player = _body(
+            roster_40man=False,
+            roster_eosIL=True,
+            team_id=team.id,
+            name="Carlos Correa",
+        )
+        text = " ".join(
+            impact_lines("il_activate", team, [{"asset_type": "player", "player": player}])
+        )
+        self.assertIn("activates Carlos Correa from the end-of-season IL", text)
+        self.assertIn("Adds 1 player to the 40-man", text)
+        self.assertIn("Adds 1 player to the 85-man", text)
+
+    def test_an_option_is_described_when_the_counts_stay_put(self):
+        team = Team.objects.create(full_name="Gamma Club", short_name="Gamma", abbreviation="GAM")
+        player = _body(roster_40man=True, team_id=team.id, name="Trea Turner")
+        text = " ".join(
+            impact_lines("option_minors", team, [{"asset_type": "player", "player": player}])
+        )
+        self.assertIn("options Trea Turner to Triple-A", text)
+        self.assertNotIn("No cap, cash, or roster change", text)
+
+    def test_on_85man_follows_the_reserve_list_not_the_column(self):
+        from npl.transactions.impact import on_85man
+
+        self.assertTrue(on_85man(_body(team_id=1, roster_85man=False)))
+        self.assertTrue(on_85man(_body(team_id=1, roster_7dayIL=True, roster_40man=True, roster_85man=False)))
+        self.assertFalse(on_85man(_body(team_id=1, roster_eosIL=True, roster_85man=True)))
+        self.assertFalse(on_85man(_body(team_id=1, roster_foreign=True)))
+        self.assertFalse(on_85man(_body(team_id=1, roster_retired=True)))
+        self.assertFalse(on_85man(_body(team_id=None, roster_85man=True)))
+
 
 class CitationTests(TestCase):
     def setUp(self):

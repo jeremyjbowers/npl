@@ -13,6 +13,7 @@ from httpx import ASGITransport, AsyncClient
 from npl import models
 from npl.api_tokens import generate_token
 from npl.mcp_app import filings
+from npl.mcp_app.serializers import player_brief
 from npl.mcp_app.context import reset_current_token, set_current_token
 from npl.mcp_app.http_app import create_mcp_http_app, create_site_asgi_application
 
@@ -799,6 +800,85 @@ class McpFilingTests(TestCase):
         self.assertEqual(agreed["status"], "agreed", agreed)
         self.player.refresh_from_db()
         self.assertEqual(self.player.team_id, self.team.id)
+
+    def test_activating_from_the_injured_list_describes_the_roster_change(self):
+        self.player.roster_7dayIL = True
+        self.player.roster_85man = False
+        self.player.save(update_fields=["roster_7dayIL", "roster_85man"])
+        filed = self._call(
+            self.write_token,
+            filings.create_transaction_proposal,
+            code="il_activate",
+            player=self.player.mlb_id,
+        )
+        self.assertEqual(filed["status"], "executed", filed)
+        text = " ".join(filed["impact"])
+        self.assertIn("activates Filing Player from the 7-day IL", text)
+        self.assertNotIn("No cap, cash, or roster change", text)
+        ledger = models.Transaction.objects.get(proposal_id=filed["id"])
+        self.assertEqual(ledger.impact_summary, text)
+        again = self._call(self.write_token, filings.get_transaction_proposal, filed["id"])
+        self.assertEqual(" ".join(again["impact"]), text)
+        self.player.refresh_from_db()
+        self.assertFalse(self.player.roster_7dayIL)
+        self.assertTrue(self.player.roster_40man)
+        self.assertTrue(player_brief(self.player)["roster_85man"])
+
+        eos = models.Player.objects.create(
+            mlb_id="424244",
+            name="Carlos Correa",
+            team=self.team,
+            roster_40man=False,
+            roster_eosIL=True,
+            roster_85man=False,
+        )
+        self.assertFalse(player_brief(eos)["roster_85man"])
+        returned = self._call(
+            self.write_token,
+            filings.create_transaction_proposal,
+            code="il_activate",
+            player=eos.mlb_id,
+            effective_date="2026-12-07",
+        )
+        self.assertEqual(returned["status"], "executed", returned)
+        eos_text = " ".join(returned["impact"])
+        self.assertIn("activates Carlos Correa from the end-of-season IL", eos_text)
+        self.assertIn("40-man", eos_text)
+        self.assertIn("85-man", eos_text)
+        self.assertNotIn("No cap, cash, or roster change", eos_text)
+        eos.refresh_from_db()
+        self.assertFalse(eos.roster_eosIL)
+        self.assertTrue(eos.roster_40man)
+        self.assertTrue(player_brief(eos)["roster_85man"])
+        self.assertFalse(eos.roster_85man)
+
+    def test_roster_85man_is_true_only_for_a_player_on_the_reserve_list(self):
+        self.player.roster_85man = False
+        self.player.save(update_fields=["roster_85man"])
+        self.assertTrue(player_brief(self.player)["roster_85man"])
+
+        self.player.roster_7dayIL = True
+        self.player.save(update_fields=["roster_7dayIL"])
+        self.assertTrue(player_brief(models.Player.objects.get(pk=self.player.pk))["roster_85man"])
+
+        self.player.roster_7dayIL = False
+        self.player.roster_foreign = True
+        self.player.save(update_fields=["roster_7dayIL", "roster_foreign"])
+        self.assertFalse(player_brief(models.Player.objects.get(pk=self.player.pk))["roster_85man"])
+
+        self.player.roster_foreign = False
+        self.player.roster_retired = True
+        self.player.save(update_fields=["roster_foreign", "roster_retired"])
+        self.assertFalse(player_brief(models.Player.objects.get(pk=self.player.pk))["roster_85man"])
+
+        self.player.roster_retired = False
+        self.player.roster_eosIL = True
+        self.player.roster_40man = False
+        self.player.save(update_fields=["roster_retired", "roster_eosIL", "roster_40man"])
+        self.assertFalse(player_brief(models.Player.objects.get(pk=self.player.pk))["roster_85man"])
+
+        free = models.Player.objects.create(mlb_id="424245", name="Free Agent", roster_85man=True)
+        self.assertFalse(player_brief(free)["roster_85man"])
 
     def test_option_and_recall(self):
         models.Season.objects.create(year=2026, phase=models.Season.REGULAR, is_current=True)
