@@ -182,6 +182,7 @@ COMMAND_HELP_ARGUMENTS = {
     "reapply_executed_moves": [],
     "reload": [],
     "reload_sheets": [],
+    "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "simulate_week": ["--season", "--week"],
     "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],
