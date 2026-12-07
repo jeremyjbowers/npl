@@ -13,6 +13,8 @@ from npl.models import (
     Season,
     Team,
     TeamSeason,
+    Transaction,
+    TransactionAsset,
     TransactionProposal,
 )
 from npl.transactions.catalog import AUTO_POST
@@ -337,3 +339,111 @@ class AutoPostTests(TestCase):
         self.assertIsNone(self.player.team_id)
         self.assertEqual(self.team.cap_space, CAP)
         self.assertEqual(self.team.mlb_payroll, PAYROLL)
+
+    def test_decline_option_posts_and_leaves_the_roster_and_cap_alone(self):
+        self.season.phase = Season.OFFSEASON
+        self.season.save(update_fields=["phase", "last_modified"])
+        deal = Contract.objects.create(
+            player=self.player, team=self.team, total_years=1, total_amount=SALARY
+        )
+        year = ContractYear.objects.create(
+            contract=deal,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+        self.assertIn("decline_option", AUTO_POST)
+
+        posted = self.client.post(
+            "/transactions/form/step2/?type=decline_option",
+            {"team": str(self.team.id), "player": self.player.mlb_id, "notes": ""},
+            follow=True,
+        )
+        self.assertEqual(posted.status_code, 200)
+        self.assertContains(posted, "is posted")
+        self.assertContains(posted, "The option year is marked declined.")
+        self.assertNotContains(posted, "The roster is updated.")
+        self.assertNotContains(posted, "The roster and the cap are updated.")
+        self.assertNotContains(posted, "proposed for the Monday processing window")
+
+        proposal = TransactionProposal.objects.get()
+        self.assertEqual(proposal.kind, "decline_option")
+        self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
+        self.assertIsNotNone(proposal.executed_at)
+        year.refresh_from_db()
+        self.assertTrue(year.declined)
+        self.assertEqual(year.amount, SALARY)
+        self.assertEqual(year.salary_class, "club_option")
+        self.player.refresh_from_db()
+        self.team.refresh_from_db()
+        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertTrue(self.player.roster_40man)
+        self.assertEqual(self.player.roster_status, "MLB")
+        self.assertEqual(self.team.cap_space, CAP)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+        self.assertEqual(self.team.contract_salary, PAYROLL)
+        ledger = Transaction.objects.get(proposal=proposal)
+        self.assertEqual(ledger.player_id, self.player.mlb_id)
+        self.assertEqual(ledger.team_id, self.team.id)
+
+        manifest_executed_moves()
+        year.refresh_from_db()
+        self.player.refresh_from_db()
+        self.team.refresh_from_db()
+        self.assertTrue(year.declined)
+        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertTrue(self.player.roster_40man)
+        self.assertEqual(self.team.cap_space, CAP)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+
+        with self.assertRaises(TransactionError):
+            execute_proposal(self.owner_user, proposal)
+        with self.assertRaises(TransactionError):
+            execute_proposal(self.director, proposal)
+
+    def test_a_decline_left_proposed_posts_when_a_director_approves_it(self):
+        """A filing made before this change stays Proposed until a director posts it."""
+        self.season.phase = Season.OFFSEASON
+        self.season.save(update_fields=["phase", "last_modified"])
+        deal = Contract.objects.create(
+            player=self.player, team=self.team, total_years=1, total_amount=SALARY
+        )
+        year = ContractYear.objects.create(
+            contract=deal,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+        proposal = TransactionProposal.objects.create(
+            kind="decline_option",
+            status=TransactionProposal.PROPOSED,
+            submitted_by=self.owner_user,
+            originating_team=self.team,
+        )
+        TransactionAsset.objects.create(
+            proposal=proposal,
+            asset_type="player",
+            player=self.player,
+            from_team=self.team,
+            mlb_id=self.player.mlb_id,
+            raw_label=self.player.name,
+        )
+
+        with self.assertRaises(TransactionError):
+            execute_proposal(self.owner_user, proposal)
+        year.refresh_from_db()
+        self.assertFalse(year.declined)
+
+        execute_proposal(self.director, proposal)
+        proposal.refresh_from_db()
+        year.refresh_from_db()
+        self.player.refresh_from_db()
+        self.team.refresh_from_db()
+        self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
+        self.assertTrue(year.declined)
+        self.assertEqual(year.amount, SALARY)
+        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertTrue(self.player.roster_40man)
+        self.assertEqual(self.team.cap_space, CAP)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+        self.assertTrue(Transaction.objects.filter(proposal=proposal, player=self.player).exists())

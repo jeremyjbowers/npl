@@ -57,7 +57,7 @@ TRANSACTION_MENU = (
             {
                 "code": "decline_option",
                 "label": "Decline an Option",
-                "hint": "Decline a club option, a player option, or a vesting option. The option year is marked declined.",
+                "hint": "Offseason only. Posts when you file it. Decline a club option, a player option, or a vesting option. The option year is marked declined. The roster and the cap do not change.",
             },
         ),
     },

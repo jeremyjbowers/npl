@@ -35,8 +35,10 @@ INSTRUCTIONS = (
     "counterparty, the other club's abbreviation. Draft selections and auction "
     "bids are not on this server. A nontender, option, recall, release, "
     "injured-list placement, purchase, in-limbo assignment, and restricted-list "
-    "placement update the roster when filed. A trade, a signing, and a waiver "
-    "wait for the league office. An MLB signing does not post on its own. "
+    "placement update the roster when filed. A decline option posts when filed "
+    "and marks the option year declined. It does not change the roster or the "
+    "cap. A trade, a signing, and a waiver wait for the league office. An MLB "
+    "signing does not post on its own. "
     "agree_transaction, decline_transaction, "
     "and withdraw_transaction answer a proposal. claim_waiver claims an open "
     "waiver and is not an auction bid. A read-only key can look these up and "
@@ -495,7 +497,7 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
             veteran_disposition: str | None = None,
             amount: int | None = None,
         ) -> str:
-            """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
+            """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. It does not change the roster or the cap. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
 
             def run():
                 body = filings.proposal_body(
@@ -594,7 +596,7 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
         veteran_disposition: str | None = None,
         amount: int | None = None,
     ) -> str:
-        """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
+        """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. It does not change the roster or the cap. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
         data = await sync_to_async(filings.create_transaction_proposal)(
             code=code,
             team=team,

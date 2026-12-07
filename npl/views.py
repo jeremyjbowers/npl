@@ -422,6 +422,8 @@ def transaction_form_step2(request):
             if proposal.status == models.TransactionProposal.EXECUTED:
                 if proposal.kind in ("purchase_contract", "non_tender", "release"):
                     posted = "The roster and the cap are updated."
+                elif proposal.kind == "decline_option":
+                    posted = "The option year is marked declined."
                 else:
                     posted = "The roster is updated."
                 messages.success(
@@ -613,6 +615,11 @@ def _review_proposal(request, proposal):
                 messages.success(
                     request,
                     "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
+                )
+            elif proposal.kind == "decline_option":
+                messages.success(
+                    request,
+                    "Posted to the transaction log. The option year is marked declined.",
                 )
             elif proposal.kind in (
                 "il_7",
