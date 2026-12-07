@@ -7,6 +7,7 @@ from django.core.management.base import BaseCommand
 
 from npl import models, utils
 from npl.transactions.catalog import get_kind, normalize_sheet_type, sheet_asset_type
+from npl.transactions.commit_check import log_bounds
 from npl.transactions.clubs import franchise_number
 
 SKIP_TYPES = {"", "transaction", "ss"}
@@ -111,10 +112,14 @@ class Command(BaseCommand):
         for year in years:
             title = f"{year} Transactions"
             rows = utils.get_sheet(settings.LEAGUE_SHEET_ID, f"{title}!A:H", value_cutoff=None) or []
+            window_start, window_end = log_bounds(year)
             year_loaded = 0
             for row in rows:
                 payload = parse_transaction_row(row)
                 if payload is None:
+                    skipped += 1
+                    continue
+                if payload["date"] < window_start or payload["date"] > window_end:
                     skipped += 1
                     continue
                 code = normalize_sheet_type(payload["raw_transaction_type"])

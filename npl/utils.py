@@ -233,6 +233,17 @@ def get_google_creds(scopes):
     return creds
 
 
+def quote_sheet_range(sheet_range):
+    """Quote the tab in A1 notation so names with spaces or a leading year parse."""
+    if "!" not in sheet_range:
+        return sheet_range
+    tab, _, cells = sheet_range.partition("!")
+    if tab.startswith("'") and tab.endswith("'"):
+        return sheet_range
+    escaped = tab.replace("'", "''")
+    return f"'{escaped}'!{cells}"
+
+
 def write_sheet(sheet_id, sheet_range, data):
     SCOPES = ["https://www.googleapis.com/auth/spreadsheets"]
 
@@ -254,6 +265,7 @@ def get_sheet(sheet_id, sheet_range, value_cutoff=None):
     service = build("sheets", "v4", credentials=creds)
     sheet = service.spreadsheets()
 
+    sheet_range = quote_sheet_range(sheet_range)
     result = sheet.values().get(spreadsheetId=sheet_id, range=sheet_range).execute()
     values = result.get("values", None)
 
@@ -278,6 +290,7 @@ def get_sheet_grid(sheet_id, sheet_range):
     SCOPES = ["https://www.googleapis.com/auth/spreadsheets.readonly"]
     creds = get_google_creds(SCOPES)
     service = build("sheets", "v4", credentials=creds)
+    sheet_range = quote_sheet_range(sheet_range)
     result = (
         service.spreadsheets()
         .get(
