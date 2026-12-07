@@ -4,10 +4,9 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason
-from npl.transactions.impact import impact_lines
+from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
 from npl.transactions.purchases import manifest_executed_purchases
-from npl.transactions.service import create_proposal, execute_proposal
+from npl.transactions.service import create_proposal
 
 User = get_user_model()
 
@@ -76,38 +75,19 @@ class ApprovedPurchaseTests(TestCase):
             contract_terms={"text": "Purchase Chase Petty"},
         )
 
-    def test_the_filing_names_the_cap_hit_before_it_is_approved(self):
+    def test_the_filing_names_the_cap_hit_and_posts_without_a_director(self):
         proposal = self._proposal()
-        text = " ".join(impact_lines(
-            proposal.kind,
-            proposal.originating_team,
-            [
-                {
-                    "asset_type": "player",
-                    "player": self.player,
-                    "from_team": self.team,
-                }
-            ],
-        ))
+        self.assertEqual(proposal.status, "executed")
+        text = Transaction.objects.get(proposal=proposal).impact_summary
         self.assertIn("removes $812,500 from cap space", text)
         self.assertIn("adds 1 player to the 40-man", text)
 
-        page = self.client.get("/teams/kodiaks/")
-        self.assertContains(page, "(if pending clear $9,187,500)")
-        self.assertContains(page, "Cap $10,000,000")
-        sections = {section["key"]: section for section in page.context["roster_sections"]}
-        self.assertNotIn("mlb", sections)
-        self.assertIn("Chase Petty", [player.name for player in sections["roster_doubleA"]["players"]])
+        review = self.client.get(f"/transactions/proposals/{proposal.id}/")
+        self.assertContains(review, "already on the transaction log")
+        self.assertNotContains(review, "Approve")
 
-    def test_approving_the_purchase_puts_him_on_the_kodiaks_and_lowers_the_cap(self):
-        proposal = self._proposal()
-        posted = self.client.post(
-            f"/transactions/proposals/{proposal.id}/",
-            {"action": "post"},
-            follow=True,
-        )
-        self.assertContains(posted, "He is on the roster, and his salary came off the cap.")
-
+    def test_filing_the_purchase_puts_him_on_the_kodiaks_and_lowers_the_cap(self):
+        self._proposal()
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertTrue(self.player.roster_40man)
@@ -132,8 +112,7 @@ class ApprovedPurchaseTests(TestCase):
         self.assertEqual(page.context["roster_40_man_count"], 1)
 
     def test_a_sheet_reload_does_not_drop_an_approved_purchase(self):
-        proposal = self._proposal()
-        execute_proposal(self.director, proposal)
+        self._proposal()
 
         # The roster sheet still has him at Double-A, with the old cap.
         self.player.roster_40man = False
@@ -159,8 +138,7 @@ class ApprovedPurchaseTests(TestCase):
         self.assertEqual(self.team.cash, CASH)
 
     def test_a_player_missing_from_the_sheet_is_put_back_on_the_club(self):
-        proposal = self._proposal()
-        execute_proposal(self.director, proposal)
+        self._proposal()
         self.player.team = None
         self.player.roster_40man = False
         self.player.roster_doubleA = False
@@ -181,19 +159,18 @@ class ApprovedPurchaseTests(TestCase):
         sections = {section["key"]: section for section in page.context["roster_sections"]}
         self.assertIn("Chase Petty", [player.name for player in sections["mlb"]["players"]])
 
-    def test_a_release_still_leaves_the_roster_and_the_cap_alone(self):
+    def test_a_release_takes_him_off_the_roster_and_returns_the_salary(self):
         self.player.roster_40man = True
         self.player.roster_doubleA = False
         self.player.save()
-        proposal = create_proposal(
+        create_proposal(
             user=self.owner_user,
             team=self.team,
             code="release",
             assets=[{"asset_type": "player", "player": self.player}],
         )
-        execute_proposal(self.director, proposal)
         self.player.refresh_from_db()
         self.team.refresh_from_db()
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertEqual(self.team.cap_space, CAP)
+        self.assertFalse(self.player.roster_40man)
+        self.assertIsNone(self.player.team_id)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)

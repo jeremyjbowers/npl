@@ -10,7 +10,7 @@ from io import StringIO
 
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason
 from npl.sheetload import GUARANTEED
-from npl.transactions.service import create_proposal, execute_proposal
+from npl.transactions.service import create_proposal
 
 User = get_user_model()
 
@@ -69,7 +69,6 @@ class ReapplyExecutedMovesTests(TestCase):
             code="non_tender",
             assets=[{"asset_type": "player", "player": self.player}],
         )
-        execute_proposal(self.director, proposal)
         self.player.team = self.team
         self.player.roster_40man = True
         self.player.save()

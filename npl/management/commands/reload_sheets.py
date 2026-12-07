@@ -7,8 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
-from npl.transactions.nontenders import manifest_executed_non_tenders
-from npl.transactions.purchases import manifest_executed_purchases
+from npl.transactions.moves import manifest_executed_moves
 
 
 STEPS = (
@@ -35,10 +34,10 @@ class Command(BaseCommand):
             except Exception:
                 failed.append(name)
                 traceback.print_exc()
-        # Legacy: sheet reload used to overwrite ledger effects. Prefer the
-        # ledger as source of truth and run reapply_executed_moves when needed.
-        manifest_executed_purchases()
-        manifest_executed_non_tenders()
+        # The sheet load above writes the workbook back over the roster and
+        # the cap. Posted filings are the source of truth, oldest first, so
+        # a reload does not undo a move that already posted.
+        manifest_executed_moves()
         if failed:
             raise CommandError(
                 "These steps failed, and the rest still ran: " + ", ".join(failed) + "."

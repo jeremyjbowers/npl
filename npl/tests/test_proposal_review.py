@@ -41,7 +41,7 @@ class ProposalReviewTests(TestCase):
         self.proposal = create_proposal(
             user=self.owner_user,
             team=self.team,
-            code="release",
+            code="retirement",
             assets=[{"asset_type": "player", "player": self.player}],
         )
         Player.objects.bulk_create(
@@ -61,7 +61,7 @@ class ProposalReviewTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Named Player")
         self.assertContains(page, f"proposal {self.proposal.id}:")
-        self.assertContains(page, ">Rev</a> release")
+        self.assertContains(page, ">Rev</a> retire")
         self.assertContains(page, "Approve")
         self.assertContains(page, "Return to team with note")
         self.assertContains(page, "No flags.")

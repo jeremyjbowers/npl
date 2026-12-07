@@ -1,8 +1,11 @@
 """Club filings for the MCP server.
 
-A read-write key acts as its owner. The filing is a proposal: the player
-stays put until the league office posts it. Draft selections and auction
-bids are refused before they reach the transaction service.
+A read-write key acts as its owner. A nontender, an option, a recall, a
+release, an injured-list placement, a purchase, an in-limbo assignment, and
+a restricted-list placement post when filed. A trade, a signing, and a
+waiver wait for the league office. An MLB signing does not post on its own.
+Draft selections and auction bids are refused before they reach the
+transaction service.
 """
 
 from __future__ import annotations

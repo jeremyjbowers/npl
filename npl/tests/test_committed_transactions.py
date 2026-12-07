@@ -19,7 +19,7 @@ from npl.models import (
     Transaction,
     TransactionType,
 )
-from npl.transactions.service import create_proposal, execute_proposal
+from npl.transactions.service import create_proposal
 
 User = get_user_model()
 
@@ -89,7 +89,6 @@ class CommittedPurchaseCheckTests(TestCase):
             contract_terms={"text": "Purchase Chase Petty"},
             effective_date=when,
         )
-        execute_proposal(self.director, proposal)
         return proposal
 
     def _sheet_reverts_the_purchase(self):

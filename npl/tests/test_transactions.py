@@ -18,7 +18,7 @@ from npl.models import (
     WaiverClaim,
 )
 from npl.transactions.catalog import normalize_sheet_type, rl_rules, sheet_asset_qualifier
-from npl.transactions.service import TransactionError, create_proposal, execute_proposal
+from npl.transactions.service import TransactionError, create_proposal
 
 User = get_user_model()
 
@@ -175,21 +175,19 @@ class ProposalServiceTests(TestCase):
         self.assertEqual(claim.team_id, self.other_team.id)
         self.assertEqual(list(WaiverClaim.objects.filter(waiver=waiver)), [claim])
 
-    def test_execute_writes_ledger_without_moving_the_player(self):
+    def test_a_release_posts_and_takes_the_player_off_the_club(self):
         proposal = create_proposal(
             user=self.user,
             team=self.team,
             code="release",
             assets=[{"asset_type": "player", "player": self.player, "raw_label": self.player.name}],
         )
-        self.user.is_staff = True
-        self.user.save(update_fields=["is_staff"])
-        execute_proposal(self.user, proposal)
         proposal.refresh_from_db()
         self.player.refresh_from_db()
         self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
         self.assertEqual(Transaction.objects.filter(proposal=proposal).count(), 1)
-        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
 
     def test_draft_pick_sets_player_and_advances(self):
         first = DraftPick.objects.create(
@@ -786,6 +784,9 @@ class ProposalRulesAndHintsTests(TestCase):
         )
         contract(outright, 2027, PRE_ARB_0, 760_000)
 
+        self.player.team = self.team
+        self.player.roster_40man = True
+        self.player.save()
         form = NonTenderForm(user=self.user)
         ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
         self.assertIn(self.player.mlb_id, ids)
@@ -979,6 +980,9 @@ class ProposalRulesAndHintsTests(TestCase):
 
         tendered = filing(code="non_tender")
         self.assertEqual(tendered.kind, "non_tender")
+        self.player.team = self.team
+        self.player.roster_40man = True
+        self.player.save()
 
         season.phase = Season.REGULAR
         season.save(update_fields=["phase"])
