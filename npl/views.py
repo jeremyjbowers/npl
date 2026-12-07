@@ -35,7 +35,8 @@ from npl.transactions.trades import (
     trade_card_prefetches,
     trade_rows_q,
 )
-from .forms import TRANSACTION_FORM_MAP, TRANSACTION_MENU, TransactionTypeForm
+from .forms import CLOSED_CONTRACT_FORMS, TRANSACTION_FORM_MAP, transaction_menu, TransactionTypeForm
+from npl.transactions.rules import contract_signings_closed_reason
 from npl.transactions.service import (
     TransactionError,
     agree,
@@ -268,7 +269,7 @@ def transaction_form_step1(request):
     context = utils.build_context(request)
     context.update({
         'form': form,
-        'transaction_menu': TRANSACTION_MENU,
+        'transaction_menu': transaction_menu(),
         'step': 1,
         'total_steps': 2,
         'processing_info': 'Transactions are processed Mondays at 1 PM EST.',
@@ -351,6 +352,12 @@ def transaction_form_step2(request):
     if not transaction_type or transaction_type not in TRANSACTION_FORM_MAP:
         messages.error(request, 'Invalid transaction type selected.')
         return redirect('/transactions/form/')
+
+    if transaction_type in CLOSED_CONTRACT_FORMS:
+        closed = contract_signings_closed_reason()
+        if closed:
+            messages.error(request, closed)
+            return redirect('/transactions/form/')
     
     FormClass = TRANSACTION_FORM_MAP[transaction_type]
     

@@ -140,10 +140,10 @@ class LeagueSettings(BaseModel):
     )
     mlb_signings_open = models.BooleanField(
         default=False,
-        verbose_name="MLB signings",
+        verbose_name="Contract signings",
         help_text=(
-            "Free agency begins December 14, 2026, with qualifying offers, options, opt-outs, and the first nominations. "
-            "Leave this off until you open MLB signings. The offseason phase does not open them."
+            "Shows Free Agent or Contract Signing, IFA Signing, and Offseason Transactions. "
+            "Free agency begins December 14, 2026. Leave this off until you open them. The offseason phase does not."
         ),
     )
     contract_purchases_open = models.BooleanField(

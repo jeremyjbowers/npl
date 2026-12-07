@@ -491,7 +491,7 @@ class LeagueSettingsAdmin(admin.ModelAdmin):
         (
             "Windows",
             {
-                "description": "A date does not flip these. The calendar says when to change them. MLB signings stay closed until you open them. The offseason does not.",
+                "description": "A date does not flip these. The calendar says when to change them. Contract signings stay off the transaction form until you open them. The offseason does not.",
                 "fields": (
                     "mlb_signings_open",
                     "contract_purchases_open",

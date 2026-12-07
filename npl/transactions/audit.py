@@ -24,6 +24,7 @@ from npl.transactions.catalog import (
     AUTO_POST,
     CATEGORIES,
     KINDS,
+    SIGNING_CODES,
     SHEET_ALIASES,
     normalize_sheet_type,
     sheet_asset_qualifier,
@@ -496,7 +497,7 @@ def _file_kind(ctx, code):
     season.phase = spec["phase"]
     season.save(update_fields=["phase", "last_modified"])
     league = models.LeagueSettings.load()
-    league.mlb_signings_open = code == "mlb_signing"
+    league.mlb_signings_open = code in SIGNING_CODES
     league.save(update_fields=["mlb_signings_open", "last_modified"])
 
     home = spec.get("home", "club")

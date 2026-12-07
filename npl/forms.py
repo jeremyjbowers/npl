@@ -11,11 +11,14 @@ from django.db import models
 from django.db.models import Q
 from npl.transactions.catalog import ASSET_LABELS
 from npl.transactions.coverage import problems_for_trade
-from npl.transactions.rules import mlb_signing_closed_reason
+from npl.transactions.rules import contract_signings_closed_reason, mlb_signing_closed_reason
 
 
 # What a manager can file from the site. Each headline on the menu links
 # straight to that filing. Hints stay here for the detail pages.
+# These three stay off the menu until a director opens contract signings.
+CLOSED_CONTRACT_FORMS = ("signing", "ifa_signing", "offseason")
+
 TRANSACTION_MENU = (
     {
         "label": "Deals",
@@ -113,6 +116,21 @@ TRANSACTION_MENU = (
         ),
     },
 )
+
+
+def transaction_menu():
+    """Menu groups a club can file now. Contract forms wait on the director's switch."""
+    from npl.models import LeagueSettings
+
+    closed = contract_signings_closed_reason()
+    groups = []
+    for group in TRANSACTION_MENU:
+        options = group["options"]
+        if closed:
+            options = tuple(option for option in options if option["code"] not in CLOSED_CONTRACT_FORMS)
+        if options:
+            groups.append({**group, "options": options})
+    return groups
 
 
 class TransactionTypeForm(forms.Form):

@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 
 from npl import models
+from npl.transactions.catalog import SIGNING_CODES
 from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
     ARBITRATION,
@@ -558,18 +559,23 @@ def _service_years(player):
         return None
 
 
-def mlb_signing_closed_reason():
-    """Why an MLB signing cannot be filed, or None when a director has opened the window.
+def contract_signings_closed_reason():
+    """Why a contract signing cannot be filed, or None when a director has opened them.
 
-    The offseason phase does not open this. A nontender still follows the phase.
-    A calendar date is not the switch. Free agency begins when a director opens it.
+    That covers a free-agent deal, an IFA signing, and an offseason transaction.
+    The offseason phase does not open these. A nontender still follows the phase.
+    A calendar date is not the switch.
     """
     if models.LeagueSettings.signings_are_open():
         return None
     return (
-        "The MLB signing window is closed. "
-        "A director has to open it before a club can file one."
+        "Contract signings are closed. "
+        "A director has to open them before a club can file a free-agent deal, an IFA signing, or an offseason transaction."
     )
+
+
+def mlb_signing_closed_reason():
+    return contract_signings_closed_reason()
 
 
 def _calendar_rules(code, players, on_date):
@@ -588,8 +594,8 @@ def _calendar_rules(code, players, on_date):
         )
     if code == "non_tender" and phase != models.Season.OFFSEASON:
         problems.append("Players can be nontendered in the offseason only. NPL Rules 8.4.2.")
-    if code == "mlb_signing":
-        closed = mlb_signing_closed_reason()
+    if code in SIGNING_CODES:
+        closed = contract_signings_closed_reason()
         if closed:
             problems.append(closed)
     if code == "purchase_contract" and not models.LeagueSettings.purchases_are_open():

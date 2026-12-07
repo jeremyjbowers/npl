@@ -1526,19 +1526,37 @@ class MlbSigningWindowTests(TestCase):
 
         self.assertEqual(Season.league_phase(), Season.OFFSEASON)
         self.assertFalse(LeagueSettings.signings_are_open())
-        closed = "The MLB signing window is closed."
+        closed = "Contract signings are closed."
 
-        page = self.client.get("/transactions/form/step2/?type=signing")
+        menu = self.client.get("/transactions/form/")
+        self.assertNotContains(menu, "Free Agent or Contract Signing")
+        self.assertNotContains(menu, "IFA Signing")
+        self.assertNotContains(menu, "Offseason Transactions")
+        self.assertNotContains(menu, "type=signing")
+        self.assertNotContains(menu, "type=ifa_signing")
+        self.assertNotContains(menu, "type=offseason")
+        self.assertContains(menu, "Non-Tender")
+        self.assertContains(menu, 'href="/transactions/form/step2/?type=non_tender"')
+
+        page = self.client.get("/transactions/form/step2/?type=signing", follow=True)
         self.assertContains(page, closed)
         self.assertNotContains(page, "once the league is in the offseason")
         self.assertNotContains(page, "Offseason MLB signing")
-        self.assertContains(page, "Minor-league contract")
-        self.assertContains(page, "In-season free agent")
-        self.assertContains(page, "Extension")
-        self.assertContains(page, "IFA signing")
+        self.assertNotContains(page, "Free Agent or Contract Signing")
 
-        form_post = self._signing_post("mlb_signing")
-        self.assertEqual(form_post.status_code, 200)
+        form_post = self.client.post(
+            "/transactions/form/step2/?type=signing",
+            {
+                "team": str(self.team.id),
+                "signing_kind": "mlb_signing",
+                "player": self.free_agent.mlb_id,
+                "player_name": "Ozzie Albies",
+                "years": "1",
+                "total_amount": "1000000",
+                "points": "11",
+            },
+            follow=True,
+        )
         self.assertContains(form_post, closed)
         self.assertFalse(TransactionProposal.objects.filter(kind="mlb_signing").exists())
 
@@ -1574,6 +1592,17 @@ class MlbSigningWindowTests(TestCase):
             )
         self.assertIn(closed, str(direct.exception))
 
+        for blocked in ("ifa_signing", "minor_signing", "in_season_fa", "extension"):
+            with self.assertRaises(TransactionError) as refused_kind:
+                create_proposal(
+                    user=self.user,
+                    team=self.team,
+                    code=blocked,
+                    contract_terms={"years": 1, "total": 1_000_000},
+                    assets=[{"asset_type": "player", "raw_label": "Ozzie Albies"}],
+                )
+            self.assertIn(closed, str(refused_kind.exception))
+
         sneaky = self.client.post(
             "/transactions/form/step2/?type=offseason",
             {
@@ -1582,49 +1611,19 @@ class MlbSigningWindowTests(TestCase):
                 "transaction_type": "signing",
                 "transaction_details": "Ozzie Albies, 11 points",
             },
+            follow=True,
         )
-        self.assertEqual(sneaky.status_code, 200)
         self.assertContains(sneaky, closed)
+        ifa_page = self.client.get("/transactions/form/step2/?type=ifa_signing", follow=True)
+        self.assertContains(ifa_page, closed)
         self.assertFalse(TransactionProposal.objects.filter(kind="mlb_signing").exists())
-
-        minor = self._signing_post("minor_signing", points="1.5", total_amount="")
-        self.assertEqual(minor.status_code, 302, minor.content[:800])
-        in_season = self._signing_post("in_season_fa", points="", total_amount="1000000")
-        self.assertEqual(in_season.status_code, 302, in_season.content[:800])
-        ifa = self.client.post(
-            "/transactions/form/step2/?type=ifa_signing",
-            {
-                "team": str(self.team.id),
-                "signing_kind": "ifa_signing",
-                "player_name": "International Kid",
-                "years": "1",
-                "total_amount": "500000",
-            },
-        )
-        self.assertEqual(ifa.status_code, 302, ifa.content[:800])
-        minor_note = self.client.post(
-            "/transactions/form/step2/?type=offseason",
-            {
-                "team": str(self.team.id),
-                "player": self.free_agent.mlb_id,
-                "transaction_type": "minor_league_contract",
-                "transaction_details": "One year, 1.0 points",
-            },
-        )
-        self.assertEqual(minor_note.status_code, 302, minor_note.content[:800])
+        self.assertFalse(TransactionProposal.objects.filter(kind="ifa_signing").exists())
 
         nontender = create_proposal(
             user=self.user,
             team=self.team,
             code="non_tender",
             assets=[{"asset_type": "player", "player": self.rostered}],
-        )
-        extension = create_proposal(
-            user=self.user,
-            team=self.team,
-            code="extension",
-            contract_terms={"years": 2, "total": 2_000_000},
-            assets=[{"asset_type": "player", "player": self.released}],
         )
         spare = Player.objects.create(
             mlb_id="645263",
@@ -1640,15 +1639,13 @@ class MlbSigningWindowTests(TestCase):
             assets=[{"asset_type": "player", "player": spare}],
         )
         filed = set(TransactionProposal.objects.values_list("kind", flat=True))
-        self.assertIn("minor_signing", filed)
-        self.assertIn("in_season_fa", filed)
-        self.assertIn("ifa_signing", filed)
         self.assertIn("non_tender", filed)
-        self.assertIn("extension", filed)
         self.assertIn("release", filed)
         self.assertNotIn("mlb_signing", filed)
+        self.assertNotIn("ifa_signing", filed)
+        self.assertNotIn("minor_signing", filed)
+        self.assertNotIn("extension", filed)
         self.assertEqual(nontender.status, TransactionProposal.EXECUTED)
-        self.assertEqual(extension.status, TransactionProposal.PROPOSED)
         self.assertEqual(released.status, TransactionProposal.EXECUTED)
         self.rostered.refresh_from_db()
         self.free_agent.refresh_from_db()
@@ -1666,7 +1663,7 @@ class MlbSigningWindowTests(TestCase):
                 assets=[{"asset_type": "player", "raw_label": "Ozzie Albies"}],
             )
         self.assertIn(closed, str(regular.exception))
-        self.assertNotIn("offseason", str(regular.exception).lower())
+        self.assertNotIn("once the league is in the offseason", str(regular.exception))
 
         self.season.phase = Season.OFFSEASON
         self.season.save(update_fields=["phase"])
@@ -1684,9 +1681,27 @@ class MlbSigningWindowTests(TestCase):
         league.mlb_signings_open = True
         league.save(update_fields=["mlb_signings_open"])
         self.assertEqual(Season.league_phase(), Season.OFFSEASON)
+        opened_menu = self.client.get("/transactions/form/")
+        self.assertContains(opened_menu, "Free Agent or Contract Signing")
+        self.assertContains(opened_menu, "IFA Signing")
+        self.assertContains(opened_menu, "Offseason Transactions")
+        self.assertNotContains(opened_menu, closed)
         opened = self.client.get("/transactions/form/step2/?type=signing")
         self.assertContains(opened, "Offseason MLB signing")
         self.assertNotContains(opened, closed)
+        minor = self._signing_post("minor_signing", points="1.5", total_amount="")
+        self.assertEqual(minor.status_code, 302, minor.content[:800])
+        ifa = self.client.post(
+            "/transactions/form/step2/?type=ifa_signing",
+            {
+                "team": str(self.team.id),
+                "signing_kind": "ifa_signing",
+                "player_name": "International Kid",
+                "years": "1",
+                "total_amount": "500000",
+            },
+        )
+        self.assertEqual(ifa.status_code, 302, ifa.content[:800])
         kept = create_proposal(
             user=self.user,
             team=self.team,
