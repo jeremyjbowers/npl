@@ -25,6 +25,7 @@ class TransactionProposal(BaseModel):
     AWAITING = "awaiting_agreement"
     AGREED = "agreed"
     REJECTED = "rejected"
+    DENIED = "denied"
     WITHDRAWN = "withdrawn"
     EXECUTED = "executed"
     VOIDED = "voided"
@@ -34,6 +35,7 @@ class TransactionProposal(BaseModel):
         (AWAITING, "Awaiting agreement"),
         (AGREED, "Agreed"),
         (REJECTED, "Rejected"),
+        (DENIED, "Denied"),
         (WITHDRAWN, "Withdrawn"),
         (EXECUTED, "Executed"),
         (VOIDED, "Voided"),

@@ -187,6 +187,32 @@
     background: #333;
   }
 
+  .btn.is-approve {
+    background: #15803d;
+  }
+
+  .btn.is-approve:hover {
+    background: #166534;
+  }
+
+  .btn.is-deny {
+    background: #b91c1c;
+  }
+
+  .btn.is-deny:hover {
+    background: #991b1b;
+  }
+
+  .btn.is-return {
+    background: #facc15;
+    color: #111;
+  }
+
+  .btn.is-return:hover {
+    background: #eab308;
+    color: #111;
+  }
+
   .btn-line {
     display: inline-block;
     background: #fff;

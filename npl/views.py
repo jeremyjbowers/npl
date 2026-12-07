@@ -504,7 +504,7 @@ def proposals_page(request):
 
 
 def proposal_detail_page(request, proposal_id):
-    """A filing, and the director actions that approve or send it back.
+    """A filing, and the director actions that approve, deny, or send it back.
 
     This is the page the admin list opens. It reads the players named on
     this filing only. The admin change form built a select of every player.
@@ -569,6 +569,24 @@ def _review_proposal(request, proposal):
         proposal.flagged_at = timezone.now()
         proposal.save()
         messages.success(request, "Returned to the club.")
+    elif action == "deny":
+        if proposal.status == models.TransactionProposal.EXECUTED:
+            messages.error(request, "This proposal is already on the ledger.")
+            return
+        if proposal.status in (
+            models.TransactionProposal.REJECTED,
+            models.TransactionProposal.DENIED,
+            models.TransactionProposal.WITHDRAWN,
+            models.TransactionProposal.VOIDED,
+        ):
+            messages.error(request, "This proposal is closed.")
+            return
+        # Denied stays with the directors. It is not flagged, so the club
+        # does not get the filing back to edit and resubmit.
+        proposal.status = models.TransactionProposal.DENIED
+        proposal.flagged = False
+        proposal.save(update_fields=["status", "flagged", "last_modified"])
+        messages.success(request, "Denied.")
     elif action == "clear":
         proposal.flagged = False
         proposal.save(update_fields=["flagged", "last_modified"])
