@@ -1,0 +1,37 @@
+"""Reapply roster and cap for executed purchases and non-tenders."""
+
+from django.core.management.base import BaseCommand
+
+from npl.transactions.nontenders import manifest_executed_non_tenders
+from npl.transactions.purchases import manifest_executed_purchases
+
+
+class Command(BaseCommand):
+    help = (
+        "Reapply roster and cap effects from executed purchase and non-tender proposals. "
+        "New posts already apply on approval; use this after deploy to fix ledger moves "
+        "that posted before that code shipped, or whenever books drift. "
+        "The transaction ledger is the source of truth when roster sheets are not reloaded. "
+        "Takes no arguments."
+    )
+
+    def handle(self, *args, **options):
+        purchases = manifest_executed_purchases()
+        nontenders = manifest_executed_non_tenders()
+        self._report("purchase", purchases)
+        self._report("non-tender", nontenders)
+        if not purchases and not nontenders:
+            self.stdout.write("Every executed purchase and non-tender already matches the ledger.")
+
+    def _report(self, label, applied):
+        count = len(applied)
+        if not count:
+            return
+        word = label if count == 1 else f"{label}s"
+        self.stdout.write(f"Reapplied {count} executed {word}.")
+        for player, salary in applied:
+            name = player.name if player.name else player.mlb_id
+            if salary:
+                self.stdout.write(f"  {name} — ${int(salary):,}")
+            else:
+                self.stdout.write(f"  {name}")

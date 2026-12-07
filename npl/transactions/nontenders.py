@@ -1,9 +1,10 @@
 """An approved non-tender releases the player (did not tender a contract).
 
 The impact is like a release: he leaves the 40-man and 85-man, and his
-league-year salary returns to cap space. The roster sheet still lists him
-until someone edits it. ``reload_sheets`` loads that sheet, then calls
-``manifest_executed_non_tenders`` so approved non-tenders are not put back.
+league-year salary returns to cap space. Posting applies that effect
+immediately. ``manifest_executed_non_tenders`` walks executed proposals
+to fix any that still show the old roster or cap; run it via
+``reapply_executed_moves`` when sheets are no longer reloaded hourly.
 """
 
 from django.conf import settings

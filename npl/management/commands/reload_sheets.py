@@ -35,8 +35,8 @@ class Command(BaseCommand):
             except Exception:
                 failed.append(name)
                 traceback.print_exc()
-        # The sheet predates ledger moves directors already posted. Put approved
-        # purchases back on the 40-man, and keep approved non-tenders off the club.
+        # Legacy: sheet reload used to overwrite ledger effects. Prefer the
+        # ledger as source of truth and run reapply_executed_moves when needed.
         manifest_executed_purchases()
         manifest_executed_non_tenders()
         if failed:
