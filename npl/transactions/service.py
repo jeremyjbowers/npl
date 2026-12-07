@@ -3,7 +3,8 @@
 Web forms, the JSON API, and MCP tools all call these functions.
 Executing a proposal writes the historical Transaction ledger. An approved
 purchase puts the player on the 40-man and takes his salary off the cap.
-Other roster moves stay with the directors.
+Declining an option marks that option year declined and leaves the salary
+figure as written. Other roster moves stay with the directors.
 """
 
 import datetime
@@ -507,10 +508,29 @@ def execute_proposal(user, proposal):
     from npl.transactions.purchases import apply_purchase
 
     apply_purchase(proposal)
+    _mark_declined_option(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])
     return proposal
+
+
+def _mark_declined_option(proposal):
+    """Mark the open option year declined. The salary figure stays as written."""
+    if proposal.kind != "decline_option" or not proposal.originating_team_id:
+        return
+    from npl.transactions.rules import open_option_year
+
+    team = proposal.originating_team
+    for asset in proposal.assets.select_related("player").all():
+        player = asset.player
+        if player is None or asset.asset_type != ASSET_PLAYER:
+            continue
+        year = open_option_year(player, team)
+        if year is None:
+            continue
+        year.declined = True
+        year.save(update_fields=["declined", "last_modified"])
 
 
 def _open_trade(proposal, when):

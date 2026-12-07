@@ -1110,6 +1110,10 @@ class ContractYear(BaseModel):
     contract = models.ForeignKey(Contract, null=True, blank=True, on_delete=models.SET_NULL)
     amount = models.IntegerField()
     salary_class = models.CharField(max_length=32, choices=SALARY_CLASSES, default="guaranteed")
+    declined = models.BooleanField(
+        default=False,
+        help_text="The club filed a decline for this club, player, or vesting option. The salary figure stays as written.",
+    )
 
     class Meta:
         ordering = ["year"]
