@@ -1,5 +1,6 @@
 """ULMG season rows land on the matching NPL player."""
 
+import datetime
 import os
 from unittest.mock import patch
 
@@ -8,8 +9,9 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import TestCase
 
+from npl.defense import card_defense
 from npl.models import Player, PlayerStatSeason
-from npl.ulmg_import import apply_player, import_rows, stat_lines
+from npl.ulmg_import import FETCH_SQL, apply_player, fetch_rows, import_rows, normalize_fielding, stat_lines
 
 
 def _login(client):
@@ -240,6 +242,242 @@ class ApplyTests(TestCase):
         self.assertContains(response, "94.1")
         self.assertContains(response, "Hitting Stats")
         self.assertLess(body.find("Pitching Stats"), body.find("Hitting Stats"))
+
+
+class MlbIdOnlyTests(TestCase):
+    def setUp(self):
+        self.player = Player.objects.create(
+            mlb_id="592450",
+            name="Aaron Judge",
+            first_name="Aaron",
+            last_name="Judge",
+            fg_id="15640",
+        )
+
+    def test_open_universe_players_without_an_mlb_id_are_not_imported(self):
+        before = Player.objects.count()
+        rows = [
+            _row(player_id=10, mlbam_id="", fg_id="15640", classification="5-college", level="NCAA", hit_stats={"pa": 100, "hr": 5}),
+            _row(player_id=11, mlbam_id=None, fg_id="hs-1", classification="5-college", level="US HS", hit_stats={"pa": 80, "hr": 2}),
+            _row(player_id=12, mlbam_id="", fg_id="npb-1", classification="3-npb", level="NPB", hit_stats={"pa": 400, "hr": 20}),
+            _row(player_id=13, mlbam_id="   ", fg_id="kbo-1", classification="4-kbo", level="KBO", hit_stats={"pa": 400, "hr": 15}),
+            _row(player_id=14, mlbam_id="000999", fg_id="npb-2", classification="3-npb", level="NPB", hit_stats={"pa": 300, "hr": 12}),
+        ]
+        summary = import_rows(rows)
+        self.assertEqual(Player.objects.count(), before)
+        self.assertFalse(Player.objects.filter(mlb_id="000999").exists())
+        self.assertEqual(summary["matched"], 0)
+        self.assertEqual(summary["skipped"], 5)
+        self.assertEqual(summary["updated"], 0)
+        self.assertFalse(PlayerStatSeason.objects.exists())
+        self.player.refresh_from_db()
+        self.assertFalse(self.player.roster_status)
+
+    def test_a_known_mlb_id_still_keeps_an_npb_season(self):
+        summary = import_rows([
+            _row(classification="3-npb", season=2022, level="NPB", roster_status="", hit_stats={"pa": 500, "hr": 30}),
+        ])
+        self.assertEqual(summary["matched"], 1)
+        season = PlayerStatSeason.objects.get(player=self.player, classification="3-npb")
+        self.assertEqual(season.hit_stats["hr"], 30)
+        shown = {line["slug"]: line for line in self.player.hit_stats()}
+        self.assertEqual(shown["2022_npb_hit"]["level"], "NPB")
+
+    def test_query_matches_mlb_id_only(self):
+        where = FETCH_SQL.split("WHERE", 1)[1].split("ORDER BY", 1)[0]
+        self.assertIn("TRIM(p.mlbam_id) = ANY(%s)", where)
+        self.assertNotIn("fg_id", where)
+        self.assertNotIn(" OR ", where)
+        self.assertIn("6-ulmg", where)
+
+
+class EmptyLeagueTests(TestCase):
+    def test_fetch_does_not_connect_when_npl_has_no_mlb_ids(self):
+        self.assertEqual(fetch_rows("postgres://nowhere"), [])
+
+
+class ProjectionAndStatusTests(TestCase):
+    def setUp(self):
+        self.player = Player.objects.create(
+            mlb_id="592450",
+            name="Aaron Judge",
+            first_name="Aaron",
+            last_name="Judge",
+        )
+
+    def test_2027_projections_do_not_replace_the_roster_line(self):
+        summary = import_rows([
+            _row(season=2026, hit_stats={"pa": 600, "hr": 40, "k_pct": 0.25}),
+            _row(
+                season=2027,
+                classification="7-steamer",
+                level="",
+                roster_status="",
+                role="",
+                hit_stats={"pa": 650.4, "hr": 33.2, "k_pct": 0.244, "bb_pct": 0.089, "wrc_plus": 127, "war": 6.4, "avg": 0.265},
+            ),
+            _row(
+                season=2027,
+                classification="8-oopsy",
+                level="",
+                roster_status="",
+                role="",
+                hit_stats={"pa": 679, "hr": 31.5, "war": 6.8},
+            ),
+            _row(season=2026, classification="6-ulmg", hit_stats={"pa": 50, "hr": 9}),
+        ])
+        self.assertEqual(summary["projections"], 2)
+        self.assertFalse(PlayerStatSeason.objects.filter(classification="6-ulmg").exists())
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.roster_status, "MLB")
+        steamer = PlayerStatSeason.objects.get(player=self.player, classification="7-steamer")
+        self.assertEqual(steamer.season, 2027)
+        self.assertEqual(steamer.hit_stats["pa"], 650.4)
+        self.assertFalse(steamer.is_mlb)
+        self.assertFalse(steamer.minors)
+        oopsy = PlayerStatSeason.objects.get(player=self.player, classification="8-oopsy")
+        self.assertEqual(oopsy.hit_stats["war"], 6.8)
+        shown = {line["slug"]: line for line in self.player.hit_stats()}
+        self.assertEqual(shown["2026_majors_hit"]["hr"], 40)
+        self.assertEqual(shown["2027_steamer_hit"]["plate_appearances"], 650.4)
+        self.assertEqual(shown["2027_steamer_hit"]["hr"], 33.2)
+        self.assertEqual(shown["2027_steamer_hit"]["level"], "Steamer")
+        self.assertEqual(shown["2027_steamer_hit"]["k_pct"], 24.4)
+        self.assertEqual(shown["2027_steamer_hit"]["war"], 6.4)
+        self.assertEqual(shown["2027_oopsy_hit"]["level"], "OOPSY")
+        self.assertEqual(shown["2027_oopsy_hit"]["plate_appearances"], 679)
+
+    def test_a_projection_alone_does_not_count_as_a_major_league_appearance(self):
+        player = Player.objects.create(mlb_id="3", name="Pro Spect", first_name="Pro", last_name="Spect")
+        import_rows([
+            _row(
+                player_id=3,
+                mlbam_id="3",
+                fg_id="3",
+                classification="7-steamer",
+                season=2027,
+                roster_status="",
+                level="",
+                role="",
+                hit_stats={"pa": 400.2, "hr": 15.1},
+            ),
+        ])
+        player.refresh_from_db()
+        self.assertIsNot(player.has_appeared_in_majors, True)
+        self.assertFalse(player.roster_status)
+        self.assertEqual(PlayerStatSeason.objects.get(player=player).classification, "7-steamer")
+
+    def test_depth_chart_status_updates_the_player_and_an_injured_list_flags_him(self):
+        import_rows([
+            _row(roster_status="MLB", current_mlb_roster_status="IL-60", is_injured=False, is_bullpen=False),
+        ])
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.roster_status, "IL-60")
+        self.assertTrue(self.player.fg_is_injured)
+        season = PlayerStatSeason.objects.get(player=self.player)
+        self.assertEqual(season.roster_status, "MLB")
+        self.assertEqual(season.current_mlb_roster_status, "IL-60")
+
+    def test_bullpen_flag_fills_the_role_when_ulmg_left_the_role_blank(self):
+        import_rows([
+            _row(level="", role="", roster_status="MLB", is_bullpen=True),
+        ])
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.fg_role, "Bullpen")
+        self.assertEqual(self.player.roster_status, "MLB")
+
+
+class MissingDetailTests(TestCase):
+    def test_blank_fields_are_filled_and_existing_values_stay(self):
+        player = Player.objects.create(
+            mlb_id="2",
+            name="Sparse Guy",
+            position="SS",
+            last_name="Guy",
+            bref_id="already",
+        )
+        Player.objects.filter(mlb_id="2").update(birthdate=None, bp_id="", first_name="", raw_age=None)
+        player.refresh_from_db()
+        import_rows([
+            _row(
+                player_id=9,
+                mlbam_id="2",
+                fg_id="88",
+                birthdate="1998-03-04",
+                player_position="OF",
+                bp_id="bp-1",
+                bref_id="should-not-replace",
+                first_name="Sparse",
+                last_name="Other",
+                raw_age=27,
+                hit_stats={"pa": 10, "hr": 1},
+            ),
+        ])
+        player.refresh_from_db()
+        self.assertEqual(player.birthdate, datetime.date(1998, 3, 4))
+        self.assertEqual(player.position, "SS")
+        self.assertEqual(player.bref_id, "already")
+        self.assertEqual(player.bp_id, "bp-1")
+        self.assertEqual(player.first_name, "Sparse")
+        self.assertEqual(player.last_name, "Guy")
+        self.assertEqual(player.raw_age, 27)
+        self.assertEqual(player.fg_id, "88")
+
+        import_rows([
+            _row(
+                player_id=9,
+                mlbam_id="2",
+                fg_id="88",
+                birthdate="2000-01-01",
+                player_position="OF",
+                bp_id="bp-2",
+                hit_stats={"pa": 10, "hr": 1},
+            ),
+        ])
+        player.refresh_from_db()
+        self.assertEqual(player.birthdate, datetime.date(1998, 3, 4))
+        self.assertEqual(player.bp_id, "bp-1")
+        self.assertEqual(player.position, "SS")
+
+        blank = Player.objects.create(mlb_id="4", name="No Pos", first_name="No", last_name="Pos")
+        Player.objects.filter(mlb_id="4").update(position=None, simple_position=None)
+        import_rows([
+            _row(player_id=4, mlbam_id="4", fg_id="44", player_position="OF", hit_stats={"pa": 5, "hr": 1}),
+        ])
+        blank.refresh_from_db()
+        self.assertEqual(blank.position, "OF")
+        self.assertEqual(blank.simple_position, "OF")
+
+
+class FieldingTests(TestCase):
+    def test_fangraphs_fielding_is_stored_for_defensive_ratings(self):
+        player = Player.objects.create(
+            mlb_id="592450",
+            name="Aaron Judge",
+            first_name="Aaron",
+            last_name="Judge",
+            position="CF",
+        )
+        import_rows([
+            _row(
+                season=2025,
+                fielding_stats={"ss": {"Inn": "900.0", "FRP": 12, "Pos": "SS", "DRS": 8}},
+                hit_stats={"pa": 500, "hr": 20},
+            ),
+        ])
+        season = PlayerStatSeason.objects.get(player=player, season=2025)
+        self.assertEqual(season.fielding_stats["SS"]["inn"], "900.0")
+        self.assertEqual(season.fielding_stats["SS"]["frp"], 12)
+        self.assertEqual(season.fielding_stats["SS"]["drs"], 8)
+        block = card_defense(player, 2026)
+        self.assertTrue(block["rated"])
+        self.assertEqual(block["primary"], "SS")
+        self.assertEqual(block["seasons"], [2025])
+        self.assertGreater(block["ratings"]["SS"], 0)
+
+        listed = normalize_fielding([{"Pos": "CF", "Inn": "1100.1", "FRP": -2}])
+        self.assertEqual(listed["CF"]["inn"], "1100.1")
+        self.assertEqual(listed["CF"]["frp"], -2)
 
 
 class CommandTests(TestCase):
