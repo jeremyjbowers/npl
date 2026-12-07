@@ -2,15 +2,17 @@
 
 A purchase and a departure (non-tender or release) also move cap space.
 An injured list, an option, a recall, and a restricted list change the
-roster section and leave the cap alone. An in-limbo assignment, a COVID
-placement, and a move between injured lists are recorded on the ledger;
-the sheet has no separate section for those three. A player already in
-the posted state is left alone so a later sheet reload does not apply
-the move twice.
+roster section and leave the cap alone. COVID has no roster section of
+its own: he stays on the 40-man, and a move onto COVID clears the other
+injured-list flags. A move stores its destination on the proposal and
+sets that list. Activation clears the injured-list flags and returns him
+to the 40-man. An in-limbo assignment is recorded on the ledger and does
+not change a roster section. A player already in the posted state is left
+alone so a later sheet reload does not apply the move twice.
 """
 
 from npl import models
-from npl.transactions.catalog import rl_rules
+from npl.transactions.catalog import IL_DESTINATION_CODE, rl_rules
 from npl.transactions.purchases import MINOR_ASSIGNMENT
 
 IL_FLAGS = {
@@ -26,6 +28,7 @@ ASSIGNMENT_KINDS = frozenset({
     "il_eos",
     "il_covid",
     "il_move",
+    "il_activate",
     "option_minors",
     "recall_option",
     "restricted_place",
@@ -58,12 +61,52 @@ def apply_assignment(proposal):
     return applied
 
 
+def _destination(proposal):
+    terms = proposal.contract_terms or {}
+    if not isinstance(terms, dict):
+        return ""
+    return str(terms.get("il_destination") or "").strip()
+
+
+def _on_destination(player, destination):
+    """True when his flags already match that injured list."""
+    code = IL_DESTINATION_CODE.get(destination, "")
+    if code == "il_covid":
+        return player.roster_40man and not any(getattr(player, name) for name in IL_ALL)
+    if code == "il_eos":
+        return player.roster_eosIL and not player.roster_40man
+    flag = IL_FLAGS.get(code)
+    if not flag:
+        return False
+    return bool(getattr(player, flag)) and player.roster_40man
+
+
+def _set_destination(player, destination):
+    code = IL_DESTINATION_CODE[destination]
+    for name in IL_ALL:
+        setattr(player, name, False)
+    flag = IL_FLAGS.get(code)
+    if flag:
+        setattr(player, flag, True)
+    player.roster_40man = code != "il_eos"
+    player.roster_status = "MLB" if player.roster_40man else ""
+
+
 def _already(proposal, player):
     kind = proposal.kind
     if kind in IL_FLAGS:
         if kind == "il_eos":
             return player.roster_eosIL and not player.roster_40man
         return bool(getattr(player, IL_FLAGS[kind]))
+    if kind == "il_covid":
+        return _on_destination(player, "covid")
+    if kind == "il_move":
+        destination = _destination(proposal)
+        if destination not in IL_DESTINATION_CODE:
+            return True
+        return _on_destination(player, destination)
+    if kind == "il_activate":
+        return not any(getattr(player, name) for name in IL_ALL)
     if kind == "option_minors":
         return bool(player.roster_tripleA_option)
     if kind == "recall_option":
@@ -74,7 +117,7 @@ def _already(proposal, player):
         if _counts_on_forty(proposal):
             return True
         return not player.roster_40man
-    # COVID, a move between lists, and in limbo have no roster section.
+    # In limbo has no roster section.
     return True
 
 
@@ -85,6 +128,23 @@ def _place(proposal, player):
             setattr(player, name, name == IL_FLAGS[kind])
         player.roster_40man = kind != "il_eos"
         player.roster_status = "MLB" if player.roster_40man else ""
+        return True
+    if kind == "il_covid":
+        _set_destination(player, "covid")
+        return True
+    if kind == "il_move":
+        destination = _destination(proposal)
+        if destination not in IL_DESTINATION_CODE:
+            return False
+        _set_destination(player, destination)
+        return True
+    if kind == "il_activate":
+        if not any(getattr(player, name) for name in IL_ALL):
+            return False
+        for name in IL_ALL:
+            setattr(player, name, False)
+        player.roster_40man = True
+        player.roster_status = "MLB"
         return True
     if kind == "option_minors":
         player.roster_40man = True

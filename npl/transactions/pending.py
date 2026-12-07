@@ -15,6 +15,7 @@ from npl.transactions.catalog import (
     ASSET_COVERAGE,
     ASSET_IFA,
     ASSET_PLAYER,
+    IL_DESTINATION_CODE,
     SIGNING_CODES,
 )
 
@@ -214,9 +215,18 @@ def _player_coverage_moves(asset):
     return moves
 
 
-def forty_man_delta(code, team, assets):
+def _listed_code(code, contract_terms):
+    """The injured-list kind a move lands on. Other filings keep their own code."""
+    if code != "il_move" or not isinstance(contract_terms, dict):
+        return code
+    key = str(contract_terms.get("il_destination") or "").strip()
+    return IL_DESTINATION_CODE.get(key, code)
+
+
+def forty_man_delta(code, team, assets, contract_terms=None):
     """How this filing would change the club's 40-man count."""
     delta = 0
+    listed = _listed_code(code, contract_terms)
     if code in FORTY_MAN_ADDS:
         players = [
             asset.get("player")
@@ -228,7 +238,7 @@ def forty_man_delta(code, team, assets):
         for player in players:
             if not player.roster_40man or player.team_id != team.id:
                 delta += 1
-    if code == "il_eos":
+    if listed == "il_eos":
         for asset in assets:
             player = asset.get("player")
             if (
@@ -238,6 +248,15 @@ def forty_man_delta(code, team, assets):
                 and player.team_id == team.id
             ):
                 delta -= 1
+    if listed in {"il_7", "il_56", "il_covid", "il_activate"} or code == "il_activate":
+        for asset in assets:
+            player = asset.get("player")
+            if (
+                player is not None
+                and not player.roster_40man
+                and player.team_id == team.id
+            ):
+                delta += 1
     if code in FORTY_MAN_DROPS:
         for asset in assets:
             player = asset.get("player")

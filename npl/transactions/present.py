@@ -71,6 +71,13 @@ def filing_headline(proposal):
     """The sentence at the top of the review page, plus whether the body adds more."""
     pieces = [_piece(asset, proposal) for asset in proposal.assets.all()]
     verb = VERBS.get(proposal.kind) or (proposal.kind_label or proposal.kind or "filing").lower()
+    if proposal.kind == "il_move":
+        from npl.transactions.catalog import IL_DESTINATION_LABELS
+
+        terms = proposal.contract_terms if isinstance(proposal.contract_terms, dict) else {}
+        label = IL_DESTINATION_LABELS.get(terms.get("il_destination") or "", "")
+        if label:
+            verb = f"move to the {label[0].lower()}{label[1:]}"
     club = proposal.originating_team
     club_name = _club_name(club)
     named = _english_join([_plain(piece) for piece in pieces])
@@ -124,6 +131,13 @@ def review_flags(proposal):
     return flags
 
 
+def _extra_terms(terms):
+    """Contract terms that are more than the injured-list destination or a source link."""
+    if not isinstance(terms, dict):
+        return bool(terms)
+    return any(key not in {"il_destination", "source_url"} for key in terms)
+
+
 def _show_pieces(proposal, pieces):
     """A one-player move is already the headline. Trades and terms need the body."""
     if proposal.kind == "trade":
@@ -132,7 +146,7 @@ def _show_pieces(proposal, pieces):
     if len(assets) != 1 or not pieces or pieces[0].get("player") is None:
         return True
     asset = assets[0]
-    if asset.amount or asset.contract_terms or proposal.contract_terms:
+    if asset.amount or asset.contract_terms or _extra_terms(proposal.contract_terms):
         return True
     if pieces[0].get("suffix"):
         return True

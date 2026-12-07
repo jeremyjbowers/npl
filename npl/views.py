@@ -582,6 +582,7 @@ def _review_proposal(request, proposal):
                 "il_eos",
                 "il_covid",
                 "il_move",
+                "il_activate",
                 "option_minors",
                 "recall_option",
                 "in_limbo",

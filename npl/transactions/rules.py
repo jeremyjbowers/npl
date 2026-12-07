@@ -24,6 +24,7 @@ from npl.sheetload import (
     cash_is_overdrawn,
     settle_books,
 )
+from npl.transactions.catalog import IL_DESTINATION_CODE
 from npl.transactions.coverage import iter_payer_ids, problems_for_trade
 from npl.transactions.pending import (
     FORTY_MAN_ADDS,
@@ -90,11 +91,11 @@ def evaluate(team, code, assets, contract_terms=None, proposal_id=None, effectiv
     on_date = effective_date or timezone.localdate()
     problems.extend(_players_on_club(team, code, assets, players))
     problems.extend(_contract_locks(code, players))
-    problems.extend(_roster_state(team, code, players))
+    problems.extend(_roster_state(team, code, players, contract_terms))
     problems.extend(_published_rules(team, code, assets, players, on_date, contract_terms, notes))
     problems.extend(_already_pending(team, code, players, proposal_id))
     problems.extend(_money(team, code, assets, contract_terms, proposal_id))
-    problems.extend(_forty_man(team, code, assets, proposal_id))
+    problems.extend(_forty_man(team, code, assets, proposal_id, contract_terms))
     if code == "trade":
         for club in _trade_clubs(team, assets):
             if club.pk == team.pk:
@@ -109,7 +110,7 @@ def evaluate(team, code, assets, contract_terms=None, proposal_id=None, effectiv
             ]
             problems.extend(_already_pending(club, code, leaving, proposal_id))
             problems.extend(_money(club, code, assets, contract_terms, proposal_id))
-            problems.extend(_forty_man(club, code, assets, proposal_id))
+            problems.extend(_forty_man(club, code, assets, proposal_id, contract_terms))
     return problems
 
 
@@ -173,7 +174,13 @@ def _players_on_club(team, code, assets, players):
     return problems
 
 
-def _roster_state(team, code, players):
+def _il_destination(contract_terms):
+    if not isinstance(contract_terms, dict):
+        return ""
+    return str(contract_terms.get("il_destination") or "").strip()
+
+
+def _roster_state(team, code, players, contract_terms=None):
     problems = []
     for player in players:
         if player.team_id != team.id and code not in FREE_AGENT_SIGNINGS | {"trade", "rule4_draft", "rule5_draft"}:
@@ -205,6 +212,10 @@ def _roster_state(team, code, players):
             problems.append(f"{player.name} is not on an injured list.")
         elif code == "il_move" and not _on_il(player):
             problems.append(f"{player.name} is not on an injured list to move.")
+        elif code == "il_move":
+            flag = IL_ALREADY.get(IL_DESTINATION_CODE.get(_il_destination(contract_terms), ""))
+            if flag and getattr(player, flag, False):
+                problems.append(f"{player.name} is already on that injured list.")
         elif code in {"il_7", "il_56", "il_eos", "il_covid"} and not (
             player.roster_40man or _on_il(player)
         ):
@@ -321,8 +332,9 @@ def _contract_locks(code, players):
     return problems
 
 
-def _forty_man(team, code, assets, proposal_id):
-    if code not in FORTY_MAN_ADDS | FORTY_MAN_DROPS | {"trade"}:
+def _forty_man(team, code, assets, proposal_id, contract_terms=None):
+    il_codes = {"il_7", "il_56", "il_eos", "il_covid", "il_move", "il_activate"}
+    if code not in FORTY_MAN_ADDS | FORTY_MAN_DROPS | {"trade"} | il_codes:
         return []
     current = models.Player.objects.filter(team=team, roster_40man=True).count()
     pending = 0
@@ -343,10 +355,14 @@ def _forty_man(team, code, assets, proposal_id):
                 }
                 for asset in proposal.assets.all()
             ],
+            contract_terms=proposal.contract_terms,
         )
-    delta = forty_man_delta(code, team, assets)
+    delta = forty_man_delta(code, team, assets, contract_terms=contract_terms)
     net = current + pending + delta
-    # Removals (non-tender, release, outright waiver) are how a club gets back to 40.
+    # Removals (non-tender, release, outright waiver, end-of-season IL) are how a club gets back to 40.
+    # A move or a return that leaves the 40-man count alone is not a new add.
+    if delta <= 0 and code in {"il_7", "il_56", "il_eos", "il_covid", "il_move", "il_activate"}:
+        return []
     if delta < 0:
         return []
     if net > 40:
@@ -412,7 +428,11 @@ def _has_citation(contract_terms, assets, notes=""):
 def _published_rules(team, code, assets, players, on_date, contract_terms=None, notes=""):
     """Section 8 checks that do not depend on a director's judgment."""
     problems = []
-    if code == "il_eos" and not _has_citation(contract_terms, assets, notes):
+    destination = IL_DESTINATION_CODE.get(_il_destination(contract_terms), "") if code == "il_move" else ""
+    if code == "il_move" and any(_on_il(player) for player in players) and not destination:
+        problems.append("Choose the injured list he is moving to.")
+    listed = destination or code
+    if listed == "il_eos" and not _has_citation(contract_terms, assets, notes):
         problems.append(
             "End-of-season IL needs a note with a URL explaining why this player will not return this season."
         )
@@ -422,7 +442,7 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
         )
     problems.extend(_calendar_rules(code, players, on_date))
     problems.extend(_trade_asset_rules(assets, on_date))
-    if code == "il_56":
+    if listed == "il_56":
         count = models.Player.objects.filter(team=team, roster_40man=True).count()
         if count != 40:
             problems.append(

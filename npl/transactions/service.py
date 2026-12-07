@@ -2,10 +2,10 @@
 
 Web forms, the JSON API, and MCP tools all call these functions.
 Executing a proposal writes the historical Transaction ledger and applies
-the roster and the cap. A non-tender, injured list, option, purchase,
-recall, release, in-limbo assignment, and restricted list post when the
-club files them. An MLB signing does not. Trades, signings, and waivers
-stay with the directors.
+the roster and the cap. A non-tender, injured list (including a move
+between lists and a return), option, purchase, recall, release, in-limbo
+assignment, and restricted list post when the club files them. An MLB
+signing does not. Trades, signings, and waivers stay with the directors.
 """
 
 import datetime
@@ -27,6 +27,7 @@ from npl.transactions.catalog import (
     AUTO_POST,
     FOREIGN_FORM_TO_CODE,
     FORM_TYPE_TO_CODE,
+    IL_DESTINATION_LENGTH,
     IL_FORM_TO_CODE,
     KINDS,
     OFFSEASON_FORM_TO_CODE,
@@ -551,6 +552,9 @@ def _open_stint(proposal, when):
         if models.InjuredListStint.objects.filter(proposal=proposal).exists():
             return
         length = {"il_7": "7", "il_56": "56", "il_eos": "eos", "il_covid": "covid"}[proposal.kind]
+        models.InjuredListStint.objects.filter(
+            player=player, team=proposal.originating_team, active_stint=True
+        ).update(active_stint=False)
         models.InjuredListStint.objects.create(
             proposal=proposal,
             player=player,
@@ -559,6 +563,12 @@ def _open_stint(proposal, when):
             placed_on=when,
             notes=proposal.notes,
         )
+    if proposal.kind == "il_move" and player:
+        length = IL_DESTINATION_LENGTH.get((proposal.contract_terms or {}).get("il_destination") or "")
+        if length:
+            models.InjuredListStint.objects.filter(
+                player=player, team=proposal.originating_team, active_stint=True
+            ).update(length=length)
     if proposal.kind == "il_activate":
         models.InjuredListStint.objects.filter(
             player=player, team=proposal.originating_team, active_stint=True
@@ -882,6 +892,9 @@ def submit_from_form(user, form_type, cleaned, source="web"):
     if source_url:
         terms = dict(terms or {})
         terms["source_url"] = source_url
+    if form_type == "injured_list" and cleaned.get("il_type") == "moving":
+        terms = dict(terms or {})
+        terms["il_destination"] = cleaned.get("il_destination") or ""
     return create_proposal(
         user=user,
         team=team,
