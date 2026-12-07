@@ -557,10 +557,15 @@ def _review_proposal(request, proposal):
                     request,
                     "Posted to the transaction log. He is on the roster, and his salary came off the cap.",
                 )
-            elif proposal.kind == "non_tender":
+            elif proposal.kind in ("non_tender", "release", "contract_amnesty"):
                 messages.success(
                     request,
                     "Posted to the transaction log. He is off the roster, and his salary returned to cap space.",
+                )
+            elif proposal.kind in ("retirement", "death"):
+                messages.success(
+                    request,
+                    "Posted to the transaction log. He is off the roster.",
                 )
             else:
                 messages.success(

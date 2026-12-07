@@ -2,13 +2,14 @@
 
 from django.core.management.base import BaseCommand
 
-from npl.transactions.nontenders import manifest_executed_non_tenders
+from npl.transactions.departures import manifest_executed_departures
 from npl.transactions.purchases import manifest_executed_purchases
 
 
 class Command(BaseCommand):
     help = (
-        "Reapply roster and cap effects from executed purchase and non-tender proposals. "
+        "Reapply roster and cap effects from executed purchases and club departures "
+        "(non-tender, release, contract amnesty, retirement, death). "
         "New posts already apply on approval; use this after deploy to fix ledger moves "
         "that posted before that code shipped, or whenever books drift. "
         "The transaction ledger is the source of truth when roster sheets are not reloaded. "
@@ -17,11 +18,11 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         purchases = manifest_executed_purchases()
-        nontenders = manifest_executed_non_tenders()
+        departures = manifest_executed_departures()
         self._report("purchase", purchases)
-        self._report("non-tender", nontenders)
-        if not purchases and not nontenders:
-            self.stdout.write("Every executed purchase and non-tender already matches the ledger.")
+        self._report("departure", departures)
+        if not purchases and not departures:
+            self.stdout.write("Every executed purchase and departure already matches the ledger.")
 
     def _report(self, label, applied):
         count = len(applied)

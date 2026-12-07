@@ -79,7 +79,7 @@ class ReapplyExecutedMovesTests(TestCase):
 
         out = StringIO()
         call_command("reapply_executed_moves", stdout=out)
-        self.assertIn("Reapplied 1 executed non-tender", out.getvalue())
+        self.assertIn("Reapplied 1 executed departure", out.getvalue())
 
         self.player.refresh_from_db()
         self.team.refresh_from_db()

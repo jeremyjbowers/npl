@@ -9,7 +9,7 @@ from django.test import TestCase
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason
 from npl.sheetload import GUARANTEED
 from npl.transactions.impact import impact_lines
-from npl.transactions.nontenders import manifest_executed_non_tenders
+from npl.transactions.departures import manifest_executed_non_tenders
 from npl.transactions.service import create_proposal, execute_proposal
 
 User = get_user_model()
@@ -142,7 +142,7 @@ class ApprovedNonTenderTests(TestCase):
         self.team.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP + SALARY)
 
-    def test_a_release_still_leaves_the_roster_and_the_cap_alone(self):
+    def test_a_release_posted_to_the_ledger_removes_him_like_a_non_tender(self):
         proposal = create_proposal(
             user=self.owner_user,
             team=self.team,
@@ -152,6 +152,5 @@ class ApprovedNonTenderTests(TestCase):
         execute_proposal(self.director, proposal)
         self.player.refresh_from_db()
         self.team.refresh_from_db()
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
+        self.assertIsNone(self.player.team_id)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)

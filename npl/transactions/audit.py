@@ -560,7 +560,14 @@ def _file_kind(ctx, code):
     proposal.refresh_from_db()
     player.refresh_from_db()
     _expect(proposal.status == models.TransactionProposal.EXECUTED, "The filing did not post.")
-    if code not in ("purchase_contract", "non_tender"):
+    if code not in (
+        "purchase_contract",
+        "non_tender",
+        "release",
+        "contract_amnesty",
+        "retirement",
+        "death",
+    ):
         _expect(player.team_id == expected_team_id, "The player was moved. Directors still apply roster effects.")
     ledger = models.Transaction.objects.get(proposal=proposal)
     _expect(ledger.transaction_type_id and ledger.transaction_type.code == code, "The ledger type code does not match.")
@@ -575,7 +582,7 @@ def _file_kind(ctx, code):
         sentence += " The other club agreed before it posted."
     if code == "purchase_contract":
         sentence += " He is on the 40-man."
-    elif code == "non_tender":
+    elif code in ("non_tender", "release", "contract_amnesty", "retirement", "death"):
         sentence += " He is off the club."
     else:
         sentence += " No roster row was changed."
@@ -617,9 +624,9 @@ def _side_effects(proposal, player, code):
     elif code == "purchase_contract":
         _expect(player.roster_40man, "The purchase did not put him on the 40-man.")
         _expect(not player.roster_tripleA, "The purchase left him in Triple-A.")
-    elif code == "non_tender":
-        _expect(player.team_id is None, "The non-tender did not release him from the club.")
-        _expect(not player.roster_40man, "The non-tender left him on the 40-man.")
+    elif code in ("non_tender", "release", "contract_amnesty", "retirement", "death"):
+        _expect(player.team_id is None, f"The {code.replace('_', ' ')} did not release him from the club.")
+        _expect(not player.roster_40man, f"The {code.replace('_', ' ')} left him on the 40-man.")
 
 
 def _side_effect_sentence(code):

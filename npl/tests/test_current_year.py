@@ -41,11 +41,11 @@ class CurrentYearColumnTests(SimpleTestCase):
         with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
             "npl.management.commands.reload_sheets.manifest_executed_purchases"
         ) as manifest_purchases, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_non_tenders"
-        ) as manifest_nontenders:
+            "npl.management.commands.reload_sheets.manifest_executed_departures"
+        ) as manifest_departures:
             Command().handle()
         manifest_purchases.assert_called_once_with()
-        manifest_nontenders.assert_called_once_with()
+        manifest_departures.assert_called_once_with()
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
             [
@@ -65,12 +65,12 @@ class CurrentYearColumnTests(SimpleTestCase):
         with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
             "npl.management.commands.reload_sheets.manifest_executed_purchases"
         ) as manifest_purchases, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_non_tenders"
-        ) as manifest_nontenders:
+            "npl.management.commands.reload_sheets.manifest_executed_departures"
+        ) as manifest_departures:
             with self.assertRaises(CommandError) as raised:
                 Command().handle()
         manifest_purchases.assert_called_once_with()
-        manifest_nontenders.assert_called_once_with()
+        manifest_departures.assert_called_once_with()
         self.assertIn("initial_load_teams", str(raised.exception))
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],

@@ -504,11 +504,11 @@ def execute_proposal(user, proposal):
         asset.save(update_fields=["executed_transaction", "last_modified"])
 
     _open_stint(proposal, when)
-    from npl.transactions.nontenders import apply_non_tender
+    from npl.transactions.departures import apply_club_departure
     from npl.transactions.purchases import apply_purchase
 
     apply_purchase(proposal)
-    apply_non_tender(proposal)
+    apply_club_departure(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])

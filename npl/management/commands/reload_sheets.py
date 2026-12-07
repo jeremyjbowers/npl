@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
-from npl.transactions.nontenders import manifest_executed_non_tenders
+from npl.transactions.departures import manifest_executed_departures
 from npl.transactions.purchases import manifest_executed_purchases
 
 
@@ -38,7 +38,7 @@ class Command(BaseCommand):
         # Legacy: sheet reload used to overwrite ledger effects. Prefer the
         # ledger as source of truth and run reapply_executed_moves when needed.
         manifest_executed_purchases()
-        manifest_executed_non_tenders()
+        manifest_executed_departures()
         if failed:
             raise CommandError(
                 "These steps failed, and the rest still ran: " + ", ".join(failed) + "."

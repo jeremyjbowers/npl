@@ -181,14 +181,14 @@ class ApprovedPurchaseTests(TestCase):
         sections = {section["key"]: section for section in page.context["roster_sections"]}
         self.assertIn("Chase Petty", [player.name for player in sections["mlb"]["players"]])
 
-    def test_a_release_still_leaves_the_roster_and_the_cap_alone(self):
+    def test_option_to_minors_still_leaves_the_roster_alone_on_post(self):
         self.player.roster_40man = True
         self.player.roster_doubleA = False
         self.player.save()
         proposal = create_proposal(
             user=self.owner_user,
             team=self.team,
-            code="release",
+            code="option_minors",
             assets=[{"asset_type": "player", "player": self.player}],
         )
         execute_proposal(self.director, proposal)

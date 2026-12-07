@@ -10,6 +10,7 @@ from npl.models import (
     DraftSession,
     Owner,
     Player,
+    Season,
     Team,
     Transaction,
     TransactionAsset,
@@ -175,7 +176,7 @@ class ProposalServiceTests(TestCase):
         self.assertEqual(claim.team_id, self.other_team.id)
         self.assertEqual(list(WaiverClaim.objects.filter(waiver=waiver)), [claim])
 
-    def test_execute_writes_ledger_without_moving_the_player(self):
+    def test_execute_writes_ledger_and_applies_a_release(self):
         proposal = create_proposal(
             user=self.user,
             team=self.team,
@@ -189,6 +190,22 @@ class ProposalServiceTests(TestCase):
         self.player.refresh_from_db()
         self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
         self.assertEqual(Transaction.objects.filter(proposal=proposal).count(), 1)
+        self.assertIsNone(self.player.team_id)
+
+    def test_execute_writes_ledger_without_moving_the_player_on_option(self):
+        Season.objects.create(year=2027, phase=Season.REGULAR, is_current=True)
+        self.player.roster_40man = True
+        self.player.save(update_fields=["roster_40man"])
+        proposal = create_proposal(
+            user=self.user,
+            team=self.team,
+            code="option_minors",
+            assets=[{"asset_type": "player", "player": self.player, "raw_label": self.player.name}],
+        )
+        self.user.is_staff = True
+        self.user.save(update_fields=["is_staff"])
+        execute_proposal(self.user, proposal)
+        self.player.refresh_from_db()
         self.assertEqual(self.player.team_id, self.team.id)
 
     def test_draft_pick_sets_player_and_advances(self):
@@ -887,6 +904,39 @@ class ProposalRulesAndHintsTests(TestCase):
                 contract_terms={"years": 1, "total": 1_000_000},
                 assets=[{"asset_type": "player", "raw_label": "Free Agent"}],
             )
+
+    def test_a_non_tender_may_be_filed_while_over_the_forty_man_limit(self):
+        Season.objects.create(year=2027, phase=Season.OFFSEASON, is_current=True)
+        Player.objects.bulk_create(
+            [
+                Player(
+                    mlb_id=str(310000 + i),
+                    name=f"Over {i}",
+                    first_name="Over",
+                    last_name=str(i),
+                    team=self.team,
+                    roster_40man=True,
+                )
+                for i in range(44)
+            ]
+        )
+        releasee = Player.objects.filter(team=self.team, roster_40man=True).first()
+        from npl.models import Contract, ContractYear
+        from npl.sheetload import ARBITRATION
+
+        deal = Contract.objects.create(
+            player=releasee, team=self.team, total_years=1, total_amount=760_000
+        )
+        ContractYear.objects.create(
+            contract=deal, year=2027, amount=760_000, salary_class=ARBITRATION
+        )
+        proposal = create_proposal(
+            user=self.user,
+            team=self.team,
+            code="non_tender",
+            assets=[{"asset_type": "player", "player": releasee}],
+        )
+        self.assertEqual(proposal.kind, "non_tender")
 
     def test_club_page_greys_a_pending_departure_and_shows_cash(self):
         create_proposal(

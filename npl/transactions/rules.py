@@ -344,7 +344,10 @@ def _forty_man(team, code, assets, proposal_id):
                 for asset in proposal.assets.all()
             ],
         )
-    net = current + pending + forty_man_delta(code, team, assets)
+    delta = forty_man_delta(code, team, assets)
+    net = current + pending + delta
+    if delta < 0:
+        return []
     if net > 40:
         return [f"This would put {team.short_name} at {net} players on the 40-man. The limit is 40."]
     return []
