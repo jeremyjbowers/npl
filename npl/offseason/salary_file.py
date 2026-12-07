@@ -12,6 +12,8 @@ from pathlib import Path
 from npl import models
 
 SALARY_FILE = Path(__file__).resolve().parents[2] / "data" / "lukas" / "npl_2027_salaries.csv"
+# One training run, for this season. A later year needs its own file.
+SALARY_FILE_YEAR = 2027
 
 COLUMNS = (
     "mlb_id",
@@ -62,13 +64,19 @@ def read_salaries(path=None):
     return rows
 
 
-def apply_salaries(rows, year):
-    """Write projected amounts onto contract years. Blank projections are skipped."""
+def apply_salaries(rows, year, *, overwrite=True):
+    """Write projected amounts onto contract years. Blank projections are skipped.
+
+    ``overwrite`` replaces a year that is already stored. The one-time load
+    does that. Turnover passes False so a second run, and a salary already
+    posted on the contract, stay as they are.
+    """
     classes = {key for key, _label in models.ContractYear.SALARY_CLASSES}
     written = 0
     missing_player = 0
     missing_contract = 0
     skipped = 0
+    left = 0
     for row in rows:
         amount = row["projected_2027"]
         klass = row["salary_class"] or "guaranteed"
@@ -94,14 +102,18 @@ def apply_salaries(rows, year):
                 amount=amount,
                 salary_class=klass,
             )
-        else:
+            written += 1
+        elif overwrite:
             current.amount = amount
             current.salary_class = klass
             current.save(update_fields=["amount", "salary_class"])
-        written += 1
+            written += 1
+        else:
+            left += 1
     return {
         "written": written,
         "missing_player": missing_player,
         "missing_contract": missing_contract,
         "skipped": skipped,
+        "left": left,
     }
