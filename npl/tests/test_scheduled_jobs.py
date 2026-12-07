@@ -185,6 +185,7 @@ COMMAND_HELP_ARGUMENTS = {
     "scrape_mlb_info": [],
     "simulate_week": ["--season", "--week"],
     "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],
+    "turn_over_rosters": ["--from-year", "--to-year", "--confirm"],
     "util_save_all_players": ["--dry-run"],
     "watch_league": ["--appearances", "--stats", "--limit", "--loop", "--sleep", "--dry-run"],
 }
