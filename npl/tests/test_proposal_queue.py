@@ -4,10 +4,12 @@ import datetime
 
 import pytz
 from django.contrib.auth import get_user_model
+from django.db import connection
 from django.test import Client, TestCase
+from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
-from npl.models import Owner, Player, Team, TransactionProposal
+from npl.models import Contract, ContractYear, Owner, Player, Team, TransactionProposal
 from npl.transactions.service import create_proposal, next_processing_week
 from npl.transactions.weeks import processing_monday, review_monday
 
@@ -168,3 +170,45 @@ class ProposalQueueTests(TestCase):
         refused = self.client.get("/transactions/proposals/")
         self.assertEqual(refused.status_code, 403)
         self.assertContains(refused, "Directors only.", status_code=403)
+
+    def test_week_of_2026_11_23_loads_when_an_open_release_has_a_salary(self):
+        """The list reads this year's salary for open releases and nontenders.
+
+        That read used to load every column on the year, including declined.
+        The week page returned 500 until the column existed.
+        """
+        player = self.this_week.assets.get().player
+        contract = Contract.objects.create(
+            player=player, team=self.team, total_years=1, total_amount=1_200_000
+        )
+        ContractYear.objects.create(
+            contract=contract,
+            year=2027,
+            amount=1_200_000,
+            salary_class="guaranteed",
+            declined=False,
+        )
+        self.this_week.kind = "release"
+        self.this_week.status = TransactionProposal.PROPOSED
+        self.this_week.save(update_fields=["kind", "status", "last_modified"])
+        declined = self._filing("500017", "Gil", "Option", datetime.date(2026, 11, 23))
+        declined.kind = "decline_option"
+        declined.status = TransactionProposal.PROPOSED
+        declined.save(update_fields=["kind", "status", "last_modified"])
+
+        with CaptureQueriesContext(connection) as captured:
+            page = self._page("?week=2026-11-23")
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, "Ada This")
+        self.assertContains(page, "Gil Option")
+        year_sql = " ".join(
+            query["sql"] for query in captured.captured_queries if "contractyear" in query["sql"].lower()
+        )
+        self.assertIn("npl_contractyear", year_sql.lower())
+        self.assertNotIn("declined", year_sql.lower())
+        self.assertNotIn("salary_class", year_sql.lower())
+
+        self.client.force_login(self.director)
+        detail = self.client.get(f"/transactions/proposals/{declined.id}/")
+        self.assertEqual(detail.status_code, 200)
+        self.assertContains(detail, "Gil Option")

@@ -85,13 +85,28 @@ def _signing_cap_hit(assets, contract_terms):
 
 
 def _current_salary(player, team):
-    contract = models.Contract.objects.filter(player=player, team=team).first()
-    if contract is None:
+    """This year's salary, or zero when that year is not on file.
+
+    The proposals list asks for this on every open release, nontender, and
+    purchase while it builds the page. Read the amount alone. Loading the
+    whole year pulled in ``declined`` and returned 500 for the week of
+    2026-11-23 until that column's migration finished.
+    """
+    contract_id = (
+        models.Contract.objects.filter(player=player, team=team)
+        .values_list("pk", flat=True)
+        .first()
+    )
+    if not contract_id:
         return 0
-    year = models.ContractYear.objects.filter(
-        contract=contract, year=models.LeagueSettings.year()
-    ).first()
-    return year.amount if year else 0
+    amount = (
+        models.ContractYear.objects.filter(
+            contract_id=contract_id, year=models.LeagueSettings.year()
+        )
+        .values_list("amount", flat=True)
+        .first()
+    )
+    return amount or 0
 
 
 def money_moves(code, team, assets, contract_terms=None):
