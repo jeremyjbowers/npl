@@ -311,9 +311,15 @@ def search_players(
         query = query.filter(mlb_id__in=listings.values("player_id"))
     total = query.count()
     if order == "war":
-        players = list(query)
-        players.sort(key=_war_sort_key)
-        players = players[offset : offset + limit]
+        # Rank the whole match, then load stat JSON only for this page.
+        # list(query) prefetches every season of every match, and a free-agent
+        # page still sorts the full set before slicing.
+        page_ids = _ids_ranked_by_war(query)[offset : offset + limit]
+        if page_ids:
+            by_id = {player.mlb_id: player for player in query.filter(mlb_id__in=page_ids)}
+            players = [by_id[mlb_id] for mlb_id in page_ids if mlb_id in by_id]
+        else:
+            players = []
     else:
         players = list(query.order_by("last_name", "name")[offset : offset + limit])
     return {
@@ -326,12 +332,68 @@ def search_players(
     }
 
 
-def _war_sort_key(player):
-    value, _season = serializers.war_record(player)
-    name = ((player.last_name or ""), (player.name or ""))
+class _WarSeasons:
+    """Just enough of a player for war_record: the prefetched season list."""
+
+    def __init__(self, seasons):
+        self.mcp_stat_seasons = seasons
+
+
+def _ids_ranked_by_war(query):
+    """Same order as sorting full players by war_record, without holding every blob.
+
+    Seasons are walked one player at a time in the prefetch order war_record
+    uses (-season, classification). Only that player's hit and pitch JSON is
+    in memory, and fielding and splits are not read. Ties keep the player's
+    default ordering, matching a stable sort of list(query).
+    """
+    identity = list(query.values_list("mlb_id", "last_name", "name"))
+    wars = {}
+    seasons = (
+        models.PlayerStatSeason.objects.filter(is_career=False, player__in=query.values("pk"))
+        .only(
+            "player_id",
+            "season",
+            "classification",
+            "level",
+            "is_mlb",
+            "team_id",
+            "hit_stats",
+            "pitch_stats",
+        )
+        .order_by("player_id", "-season", "classification")
+    )
+    current_id = None
+    bucket = []
+
+    def finish(player_id, rows):
+        value, _season = serializers.war_record(_WarSeasons(rows))
+        wars[player_id] = value
+
+    for season in seasons.iterator(chunk_size=500):
+        if current_id is None:
+            current_id = season.player_id
+        elif season.player_id != current_id:
+            finish(current_id, bucket)
+            bucket = []
+            current_id = season.player_id
+        bucket.append(season)
+    if current_id is not None:
+        finish(current_id, bucket)
+
+    def sort_key(row):
+        _mlb_id, last_name, name = row
+        return _war_rank_tuple(wars.get(row[0]), last_name, name)
+
+    return [row[0] for row in sorted(identity, key=sort_key)]
+
+
+def _war_rank_tuple(value, last_name, name):
+    """None sorts after every WAR. Equal WAR keeps the incoming order."""
+    name_key = ((last_name or ""), (name or ""))
     if value is None:
-        return (1, 0, name)
-    return (0, -value, name)
+        return (1, 0, name_key)
+    return (0, -value, name_key)
 
 
 def list_free_agents(
