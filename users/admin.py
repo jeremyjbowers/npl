@@ -1,3 +1,5 @@
+import copy
+
 from django.contrib import admin
 
 from users.forms import UserAdminForm
@@ -38,3 +40,13 @@ class UserAdmin(admin.ModelAdmin):
         ),
         ("Important dates", {"fields": ("last_login", "date_joined")}),
     )
+
+    def get_fieldsets(self, request, obj=None):
+        fieldsets = super().get_fieldsets(request, obj)
+        if obj is not None:
+            return fieldsets
+        fieldsets = copy.deepcopy(fieldsets)
+        fieldsets[0][1]["description"] = (
+            "Leave the password blank. Owners sign in with an email link."
+        )
+        return fieldsets
