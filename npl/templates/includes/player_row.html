@@ -14,8 +14,8 @@
     <td>{{ p.get_roster_status|default:"" }}{% if p.fg_role and p.fg_role|upper != p.roster_status|upper %} · {{ p.fg_role }}{% endif %}</td>
     <td>{{ p.age|default:"" }}</td>
     <td>{{ p.mlb_org|default:"" }}</td>
-    <td>{% if p.roster_40man %}{{ p.mls_time|default:"" }}{% else %}{{ p.mls_year|default:"" }}{% endif %}</td>
-    <td{% if p.options == 99 %} class="text-red-700"{% endif %}>{{ p.options|default:"-" }}</td>
+    <td>{% if p.mls_time %}{{ p.mls_time }}{% else %}{{ p.mls_year|default:"" }}{% endif %}</td>
+    <td{% if p.options == 99 %} class="text-red-700"{% endif %}>{{ p.options|default_if_none:"-" }}</td>
     <td>{{ p.status|default:"-"|upper }}</td>
     {% if team %}
         {% if p.contract %}

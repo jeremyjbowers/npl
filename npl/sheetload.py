@@ -9,6 +9,7 @@ every carried-salary, bonus, and penalty line.
 
 import datetime
 import re
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 
 GUARANTEED = "guaranteed"
@@ -557,6 +558,30 @@ def parse_key_sheet(grid):
     return {"season": season, "teams": teams}
 
 
+def _service_days(text):
+    """Day count from the SOS Service Days cell.
+
+    That column is the fractional part of an MLS figure. ``0.075`` is 75 days
+    and ``0.14`` is 140 days: the sheet drops a trailing zero, and the number
+    itself is the thousandths. A whole number is already a day count, so
+    ``85`` stays 85 and ``0`` stays 0.
+    """
+    if text is None:
+        return None
+    raw = str(text).strip()
+    if raw == "":
+        return None
+    try:
+        amount = Decimal(raw)
+    except InvalidOperation:
+        return None
+    if amount == amount.to_integral_value():
+        return int(amount)
+    if abs(amount) < 1:
+        return int((amount * 1000).to_integral_value(rounding=ROUND_HALF_UP))
+    return int(amount.to_integral_value(rounding=ROUND_HALF_UP))
+
+
 def parse_service_sheet(grid):
     """The Service Time tab: days on the active roster, on option, and non-roster."""
     rows = normalize(grid)
@@ -591,7 +616,7 @@ def parse_service_sheet(grid):
                 "option_days": _int(_col(texts, header, "OPTION DAYS")),
                 "nonroster_days": _int(_col(texts, header, "NR DAYS")),
                 "sos_service_years": _int(_col(texts, header, "SOS SERVICE YEARS")),
-                "sos_service_days": _int(_col(texts, header, "SOS SERVICE DAYS")),
+                "sos_service_days": _service_days(_col(texts, header, "SOS SERVICE DAYS")),
             }
         )
     return records

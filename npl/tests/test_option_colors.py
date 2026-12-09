@@ -113,6 +113,16 @@ class OptionColorTests(SimpleTestCase):
         self.assertIn('class="salary-player_option"', html)
         self.assertIn('class="salary-buyout"', html)
         self.assertIn("$250,000", html)
+        self.assertIn(">3.000</td>", html)
+        self.assertIn(">1</td>", html)
+
+        outright = player(roster_40man=False, mls_time="2.059", mls_year="", options=0, contract=None)
+        outright_html = render_to_string(
+            "includes/player_row.html",
+            {"p": outright, "team": True, "user": AnonymousUser()},
+        )
+        self.assertIn(">2.059</td>", outright_html)
+        self.assertIn(">0</td>", outright_html)
         self.assertNotIn("salary-guaranteed", html)
         self.assertNotIn("salary-pre_arb_0", html)
         self.assertNotIn("salary-arbitration", html)

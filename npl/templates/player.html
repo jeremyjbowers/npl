@@ -60,7 +60,7 @@
         </div>
         <div>
             <dt class="font-bold">MLS</dt>
-            <dd>{% if p.roster_40man %}{{ p.mls_time|default:"—" }}{% else %}{{ p.mls_year|default:"—" }}{% endif %}</dd>
+            <dd>{% if p.mls_time %}{{ p.mls_time }}{% else %}{{ p.mls_year|default:"—" }}{% endif %}</dd>
         </div>
     </dl>
 
