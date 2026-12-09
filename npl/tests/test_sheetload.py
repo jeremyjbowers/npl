@@ -16,6 +16,7 @@ from npl.sheetload import (
     league_minimum,
     parse_key_sheet,
     parse_money,
+    parse_roster_managers,
     parse_service_sheet,
     parse_team_sheet,
     salary_class,
@@ -327,6 +328,35 @@ class KeyAndServiceTests(unittest.TestCase):
         self.assertEqual(row["mlb_days"], 28)
         self.assertEqual(row["nonroster_days"], 159)
         self.assertEqual(row["sos_service_years"], 0)
+
+
+class RosterManagerTests(unittest.TestCase):
+    def test_header_cells_above_the_player_table(self):
+        width = 22
+        rows = [[""] * width for _ in range(8)]
+        rows[2][14] = "GM: Michael Wagner (michaelcw96@gmail.com)"
+        rows[3][14] = "AGM: John Walsh (mailto:John.p.walsh21@gmail.com)"
+        rows[3][18] = "Co-Owner: Thomas Henderson (t.henderson0224@gmail.com)"
+        rows[4][1] = "POS"
+        rows[4][9] = "2027"
+        rows[4][17] = "BUYOUT"
+        rows[6][14] = "Fan: Someone (not-a-manager@example.com)"
+        rows[1][14] = "General Manager:  Jan Levine (jan.levine@gmail.com)      "
+
+        found = parse_roster_managers(rows)
+        self.assertEqual(
+            [(item["cell"], item["name"], item["email"], item["title"]) for item in found],
+            [
+                ("O2", "Jan Levine", "jan.levine@gmail.com", "General Manager"),
+                ("O3", "Michael Wagner", "michaelcw96@gmail.com", "GM"),
+                ("O4", "John Walsh", "John.p.walsh21@gmail.com", "AGM"),
+                ("S4", "Thomas Henderson", "t.henderson0224@gmail.com", "Co-Owner"),
+            ],
+        )
+
+    def test_a_note_without_a_name_and_email_is_ignored(self):
+        rows = [["General Manager: vacant"], ["See the rules at nationalpastime.org"]]
+        self.assertEqual(parse_roster_managers(rows), [])
 
 
 if __name__ == "__main__":

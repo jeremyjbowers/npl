@@ -638,3 +638,64 @@ def _header_money(row, header, name):
     if index is None or index >= len(row):
         return None
     return parse_money(row[index])
+
+
+# Title: Name (email), the way each club writes its people above the player table.
+# A mailto: prefix shows up on at least one Rats cell.
+_MANAGER_CELL = re.compile(
+    r"^\s*(?P<title>[^:()]{1,80}?)\s*:\s*(?P<name>.+?)\s*"
+    r"\(\s*(?:mailto:)?\s*"
+    r"(?P<email>[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,})\s*\)\s*$",
+    re.IGNORECASE,
+)
+
+# The player table starts at POS / BUYOUT. Emails under that are not managers.
+_ROSTER_HEADER_LABELS = {"POS", "ACTIVE ROSTER", "BUYOUT", "FINANCIALS"}
+
+
+def _column_letter(index):
+    """0 -> A, 14 -> O. Sheet columns are the cells reload_sheets already reads."""
+    number = index + 1
+    letters = []
+    while number:
+        number, remainder = divmod(number - 1, 26)
+        letters.append(chr(65 + remainder))
+    return "".join(reversed(letters))
+
+
+def parse_roster_managers(grid):
+    """Managers named on one team tab, above the player table.
+
+    Clubs write ``Title: Name (email)`` in the header, usually column O.
+    Bad Guys also uses column S. Rows from the POS header down are the roster.
+    """
+    rows = normalize(grid)
+    stop = len(rows)
+    header_at = _header_index(rows)
+    if header_at is not None:
+        stop = header_at
+    for index, row in enumerate(rows[:stop]):
+        if any(text.upper() in _ROSTER_HEADER_LABELS for text in _texts(row)):
+            stop = index
+            break
+
+    found = []
+    for index, row in enumerate(rows[:stop]):
+        for col, cell in enumerate(row):
+            match = _MANAGER_CELL.match(cell_text(cell).strip())
+            if not match:
+                continue
+            name = " ".join(match.group("name").split())
+            email = match.group("email").strip()
+            title = " ".join(match.group("title").split())
+            if not name or not email:
+                continue
+            found.append(
+                {
+                    "title": title,
+                    "name": name,
+                    "email": email,
+                    "cell": f"{_column_letter(col)}{index + 1}",
+                }
+            )
+    return found

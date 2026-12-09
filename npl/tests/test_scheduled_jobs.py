@@ -172,6 +172,7 @@ COMMAND_HELP_ARGUMENTS = {
     "load_mlb_stats": [],
     "load_new_players": [],
     "load_projected_salaries": ["--year", "--confirm"],
+    "load_roster_managers": ["--confirm"],
     "load_unowned_mlb": [],
     "mcp_serve": [],
     "post_deploy": [],
