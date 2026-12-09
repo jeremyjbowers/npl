@@ -328,6 +328,29 @@ class KeyAndServiceTests(unittest.TestCase):
         self.assertEqual(row["mlb_days"], 28)
         self.assertEqual(row["nonroster_days"], 159)
         self.assertEqual(row["sos_service_years"], 0)
+        self.assertEqual(row["sos_service_days"], 0)
+
+    def test_sos_service_days_are_the_mls_fraction(self):
+        # The sheet stores the fractional part. 0.14 is 140 days: the trailing
+        # zero is dropped. 0.075 is 75 days. A whole number stays a day count.
+        header = [
+            "Name", "SS#", "MLB#", "POS", "MLB", "MLS", "OPT", "STA", "Team",
+            "Option Used?", "Error?", "Missing SOS Service?",
+            "MLB Days", "Option Days", "NR Days", "SOS Service Years", "SOS Service Days",
+        ]
+        rows = [
+            header,
+            ["Wells, Tyler", "139", "669330", "RHP", "BAL", "4.14", "1", "", "15",
+             "FALSE", "FALSE", "FALSE", "187", "0", "0", "3", "0.14"],
+            ["Sale, Chris", "143", "519242", "LHP", "ATL", "14.075", "99", "", "1",
+             "FALSE", "FALSE", "FALSE", "187", "0", "0", "13", "0.075"],
+            ["Counted, Days", "1", "1", "P", "NYY", "3.085", "2", "", "1",
+             "FALSE", "FALSE", "FALSE", "10", "0", "0", "3", "85"],
+        ]
+        parsed = {row["mlb_id"]: row for row in parse_service_sheet(rows)}
+        self.assertEqual(parsed["669330"]["sos_service_days"], 140)
+        self.assertEqual(parsed["519242"]["sos_service_days"], 75)
+        self.assertEqual(parsed["1"]["sos_service_days"], 85)
 
 
 class RosterManagerTests(unittest.TestCase):

@@ -51,7 +51,7 @@
                 <td>{{ auction.player.position|default:"—" }}</td>
                 <td>{{ auction.player.mlb_org|default:"—" }}</td>
                 <td>{{ auction.player.service_time|default:"0.000" }}</td>
-                <td>{{ auction.player.options|default:"3" }}</td>
+                <td>{{ auction.player.options|default_if_none:"3" }}</td>
                 <td>{{ auction.player.get_npl_status|default:"—" }}</td>
                 <td>{{ auction.status_display }}</td>
                 <td>${{ auction.current_min_bid|intcomma }}</td>

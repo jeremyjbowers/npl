@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.core.management.base import CommandError
 from django.test import SimpleTestCase, TestCase
 
+from npl.books import apply_service_rows
 from npl.models import Contract, ContractYear, Player, Season, Team
 from npl.offseason.raises import percentile, pre_arb_salary, super_two_line
 from npl.offseason.service_accrual import (
@@ -188,6 +189,24 @@ class ServiceAccrualPlanTests(SimpleTestCase):
         self.assertEqual(second["options"], 2)
         self.assertTrue(second["option_used"])
 
+    def test_a_full_season_keeps_the_fractional_days(self):
+        # Chris Sale on the Service Time tab: 13 years, 0.075, 187 MLB days.
+        # 0.075 is 75 days. A full season caps at 172 and carries the 75.
+        plan = plan_service_accrual(
+            _counted(sos_service_years=13, sos_service_days=75, mlb_days=187, option_days=0, options=99)
+        )
+        self.assertEqual(plan["service"], Decimal("14.075"))
+        self.assertEqual(plan["options"], 99)
+        self.assertFalse(plan["option_used"])
+
+    def test_mlb_days_do_not_spend_an_option(self):
+        plan = plan_service_accrual(
+            _counted(sos_service_years=3, sos_service_days=140, mlb_days=187, option_days=0, options=1)
+        )
+        self.assertEqual(plan["service"], Decimal("4.140"))
+        self.assertEqual(plan["options"], 1)
+        self.assertFalse(plan["option_used"])
+
     def test_five_years_on_the_active_roster_sets_options_to_99(self):
         plan = plan_service_accrual(
             _counted(sos_service_years=4, mlb_days=172, option_days=0, options=1)
@@ -214,6 +233,128 @@ class ServiceAccrualPlanTests(SimpleTestCase):
         )
         self.assertEqual(plan["action"], "skip")
         self.assertEqual(plan["reason"], "no-start")
+
+
+class ServiceRowLoadTests(TestCase):
+    def _player(self, mlb_id, **fields):
+        defaults = {
+            "name": f"Player {mlb_id}",
+            "first_name": "Player",
+            "last_name": mlb_id,
+            "options": 3,
+        }
+        defaults.update(fields)
+        return Player.objects.create(mlb_id=mlb_id, **defaults)
+
+    def test_a_shared_scoresheet_id_does_not_copy_another_players_service(self):
+        carrigg = self._player(
+            "694249",
+            name="Cole Carrigg",
+            scoresheet_id="1703",
+            mls_time="0.104",
+            service_time="0.104",
+            options=3,
+        )
+        apply_service_rows(
+            [
+                {
+                    "name": "Kershaw, Clayton",
+                    "scoresheet_id": "1703",
+                    "mlb_id": "477132",
+                    "mls": "17.124",
+                    "options": "99",
+                    "option_used": False,
+                    "mlb_days": 187,
+                    "option_days": 0,
+                    "sos_service_years": 16,
+                    "sos_service_days": 124,
+                }
+            ]
+        )
+        carrigg.refresh_from_db()
+        self.assertEqual(carrigg.mls_time, "0.104")
+        self.assertEqual(carrigg.service_time, Decimal("0.104"))
+        self.assertEqual(carrigg.options, 3)
+        self.assertIsNone(carrigg.mlb_days)
+        self.assertFalse(Player.objects.filter(mlb_id="477132").exists())
+
+    def test_day_counts_land_on_the_mlb_id_and_the_roster_mls_stays(self):
+        wells = self._player(
+            "669330",
+            name="Tyler Wells",
+            mls_time="5.135",
+            service_time="5.135",
+            options=99,
+            five_plus_service=True,
+        )
+        apply_service_rows(
+            [
+                {
+                    "mlb_id": "669330",
+                    "scoresheet_id": "139",
+                    "mls": "4.140",
+                    "options": "1",
+                    "option_used": False,
+                    "mlb_days": 187,
+                    "option_days": 0,
+                    "nonroster_days": 0,
+                    "sos_service_years": 3,
+                    "sos_service_days": 140,
+                }
+            ]
+        )
+        wells.refresh_from_db()
+        self.assertEqual(wells.mls_time, "5.135")
+        self.assertEqual(wells.service_time, Decimal("5.135"))
+        self.assertEqual(wells.options, 99)
+        self.assertTrue(wells.five_plus_service)
+        self.assertEqual(wells.mlb_days, 187)
+        self.assertEqual(wells.option_days, 0)
+        self.assertEqual(wells.sos_service_years, 3)
+        self.assertEqual(wells.sos_service_days, 140)
+        self.assertFalse(wells.option_used)
+
+    def test_a_scoresheet_id_is_used_only_when_it_is_unique_and_there_is_no_mlb_id(self):
+        only = self._player("111", scoresheet_id="55", options=2, mls_time="1.000", service_time="1.000")
+        apply_service_rows(
+            [
+                {
+                    "mlb_id": "",
+                    "scoresheet_id": "55",
+                    "options": "0",
+                    "mls": "9.000",
+                    "mlb_days": 10,
+                    "option_days": 0,
+                    "sos_service_years": 1,
+                    "sos_service_days": 0,
+                    "option_used": False,
+                }
+            ]
+        )
+        only.refresh_from_db()
+        self.assertEqual(only.options, 2)
+        self.assertEqual(only.mls_time, "1.000")
+        self.assertEqual(only.mlb_days, 10)
+
+        self._player("222", scoresheet_id="55")
+        shared = self._player("333", scoresheet_id="77", mlb_days=None)
+        apply_service_rows(
+            [
+                {
+                    "mlb_id": "",
+                    "scoresheet_id": "55",
+                    "mlb_days": 50,
+                    "option_days": 0,
+                    "sos_service_years": 0,
+                    "sos_service_days": 0,
+                    "option_used": False,
+                }
+            ]
+        )
+        only.refresh_from_db()
+        shared.refresh_from_db()
+        self.assertEqual(only.mlb_days, 10)
+        self.assertIsNone(shared.mlb_days)
 
 
 class AccrueServiceTimeCommandTests(TestCase):

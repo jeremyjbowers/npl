@@ -183,6 +183,7 @@ COMMAND_HELP_ARGUMENTS = {
     "reapply_executed_moves": [],
     "reload": [],
     "reload_sheets": [],
+    "restore_roster_service": [],
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "simulate_week": ["--season", "--week"],

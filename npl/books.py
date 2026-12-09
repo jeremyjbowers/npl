@@ -3,7 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from npl import models
-from npl.service_time import mark_five_plus
+from npl.service_time import FIVE_PLUS, mark_five_plus
 from npl.sheetload import current_summary, league_minimum
 from npl.transactions.clubs import current_team, franchise_number
 
@@ -16,14 +16,22 @@ def _blank(text):
 
 
 def _player_for(row):
+    """The player this sheet row belongs to.
+
+    An MLB id is the only safe key. Scoresheet ids are reused: Cole Carrigg
+    and Clayton Kershaw both carry 1703, and a fallback would write Kershaw's
+    17.124 and 99 options onto Carrigg. When the row has no MLB id, a
+    scoresheet id is used only if exactly one player has it.
+    """
     mlb_id = _blank(row.get("mlb_id"))
     if mlb_id.isdigit():
-        found = models.Player.objects.filter(mlb_id=mlb_id).first()
-        if found:
-            return found
+        return models.Player.objects.filter(mlb_id=mlb_id).first()
     scoresheet_id = _blank(row.get("scoresheet_id"))
-    if scoresheet_id and scoresheet_id != "-":
-        return models.Player.objects.filter(scoresheet_id=scoresheet_id).first()
+    if not scoresheet_id or scoresheet_id == "-":
+        return None
+    matches = list(models.Player.objects.filter(scoresheet_id=scoresheet_id)[:2])
+    if len(matches) == 1:
+        return matches[0]
     return None
 
 
@@ -182,12 +190,69 @@ def apply_finances(team, parsed, year=None):
         team_season.save()
 
 
+def apply_service_counts(player, row):
+    """Store one season of roster days without replacing the roster MLS or Opt.
+
+    The team tab is the MLS and Opt owners compare to the site. The Service
+    Time tab is an earlier snapshot: a full season on that tab is one service
+    year behind the team tab, and its Opt is often one higher because the
+    option was used after the tab was written. Copying those two cells is
+    what put 4.140 and 1 option on Tyler Wells while the roster says 5.135
+    and 99. The day counts stay, so a later accrual can still read them.
+    """
+    fields = []
+    for field in (
+        "mlb_days",
+        "option_days",
+        "nonroster_days",
+        "sos_service_years",
+        "sos_service_days",
+    ):
+        if row.get(field) is not None:
+            setattr(player, field, row[field])
+            fields.append(field)
+    if "option_used" in row and row.get("option_used") is not None:
+        player.option_used = bool(row["option_used"])
+        fields.append("option_used")
+    if not fields:
+        return
+    player.save(update_fields=fields + ["last_modified"])
+
+
 def apply_service_rows(records):
     for record in records:
         player = _player_for(record)
         if player is None:
             continue
-        apply_player_row(player, record)
+        apply_service_counts(player, record)
+
+
+def apply_roster_service(player, row):
+    """MLS and Opt from the team tab, and a five-year flag that matches that MLS.
+
+    A blank service cell is left alone, so a repurchase whose sheet omits the
+    figure keeps the flag. A figure under 5.000 clears a flag that was copied
+    from another player's row.
+    """
+    mls = _blank(row.get("mls"))
+    options = _blank(row.get("options"))
+    touched = False
+    if "." in mls:
+        service = _service_decimal(mls)
+        if service is not None:
+            player.mls_time = mls
+            player.service_time = service
+            player.five_plus_service = service >= FIVE_PLUS
+            touched = True
+    elif mls.isdigit():
+        player.mls_year = mls
+        touched = True
+    if options.isdigit():
+        player.options = int(options)
+        touched = True
+    if touched:
+        player.save()
+    return touched
 
 
 def apply_key_sheet(parsed):
