@@ -3,7 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from npl import models
-from npl.service_time import mark_five_plus
+from npl.service_time import FIVE_PLUS, mark_five_plus
 from npl.sheetload import current_summary, league_minimum
 from npl.transactions.clubs import current_team, franchise_number
 
@@ -225,6 +225,34 @@ def apply_service_rows(records):
         if player is None:
             continue
         apply_service_counts(player, record)
+
+
+def apply_roster_service(player, row):
+    """MLS and Opt from the team tab, and a five-year flag that matches that MLS.
+
+    A blank service cell is left alone, so a repurchase whose sheet omits the
+    figure keeps the flag. A figure under 5.000 clears a flag that was copied
+    from another player's row.
+    """
+    mls = _blank(row.get("mls"))
+    options = _blank(row.get("options"))
+    touched = False
+    if "." in mls:
+        service = _service_decimal(mls)
+        if service is not None:
+            player.mls_time = mls
+            player.service_time = service
+            player.five_plus_service = service >= FIVE_PLUS
+            touched = True
+    elif mls.isdigit():
+        player.mls_year = mls
+        touched = True
+    if options.isdigit():
+        player.options = int(options)
+        touched = True
+    if touched:
+        player.save()
+    return touched
 
 
 def apply_key_sheet(parsed):
