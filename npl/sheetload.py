@@ -447,9 +447,12 @@ def parse_team_sheet(grid, include_without_contract=False):
         if not row:
             continue
         marker = cell_text(row[0]).strip() if row else ""
-        if marker not in {"1", "-"}:
-            continue
         name = cell_text(row[1]).strip() if len(row) > 1 else ""
+        # "1" is the 40-man and "-" is the minors. The foreign list leaves
+        # the first cell blank. A section title is blank there too, and it
+        # is not written as Last, First.
+        if marker not in {"1", "-"} and not (marker == "" and "," in name):
+            continue
         if not name or name.upper() in {"POS", "ACTIVE ROSTER"}:
             continue
         years = []
@@ -492,6 +495,7 @@ def parse_team_sheet(grid, include_without_contract=False):
                 "options": options,
                 "sta": sta,
                 "on_40_man": marker == "1",
+                "marker": marker,
                 "years": years,
                 "buyout": buyout,
                 "terms": terms,

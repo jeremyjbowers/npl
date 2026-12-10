@@ -995,6 +995,77 @@ class ProposalRulesAndHintsTests(TestCase):
             filed_year.refresh_from_db()
             self.assertTrue(filed_year.declined)
 
+    def test_a_foreign_list_club_option_can_be_declined(self):
+        """The foreign list leaves the sheet's first cell blank, so the option year has to load from that row."""
+        from decimal import Decimal
+
+        from django.conf import settings
+
+        from npl.forms import DeclineOptionForm
+        from npl.models import Contract, ContractYear, Season
+        from npl.sheetload import CLUB_OPTION
+
+        Season.objects.create(year=settings.LEAGUE_YEAR, phase=Season.OFFSEASON, is_current=True)
+        paddack = Player.objects.create(
+            mlb_id="663978",
+            name="Chris Paddack",
+            first_name="Chris",
+            last_name="Paddack",
+            team=self.team,
+            roster_40man=False,
+            roster_foreign=True,
+            roster_status="FOREIGN",
+            options=99,
+            service_time=Decimal("6.124"),
+        )
+        deal = Contract.objects.create(
+            player=paddack, team=self.team, total_years=2, total_amount=2_162_900, can_buyout=True, buyout_amount=180_200
+        )
+        ContractYear.objects.create(
+            contract=deal, year=settings.LEAGUE_YEAR - 1, amount=961_300, salary_class="guaranteed"
+        )
+        option = ContractYear.objects.create(
+            contract=deal, year=settings.LEAGUE_YEAR, amount=1_201_600, salary_class=CLUB_OPTION
+        )
+        guaranteed = Player.objects.create(
+            mlb_id="641541",
+            name="Jon Duplantier",
+            first_name="Jon",
+            last_name="Duplantier",
+            team=self.team,
+            roster_foreign=True,
+            roster_status="FOREIGN",
+        )
+        renewal = Contract.objects.create(player=guaranteed, team=self.team, total_years=1, total_amount=798_000)
+        ContractYear.objects.create(
+            contract=renewal, year=settings.LEAGUE_YEAR, amount=798_000, salary_class="pre_arb_0"
+        )
+
+        form = DeclineOptionForm(user=self.user)
+        ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
+        self.assertIn(paddack.mlb_id, ids)
+        self.assertNotIn(guaranteed.mlb_id, ids)
+
+        posted = self.client.post(
+            "/transactions/form/step2/?type=decline_option",
+            {"team": str(self.team.id), "player": paddack.mlb_id, "notes": ""},
+            follow=True,
+        )
+        self.assertEqual(posted.status_code, 200, posted.content[:800])
+        self.assertContains(posted, "is posted")
+        self.assertContains(posted, "The option year is marked declined.")
+        kept = TransactionProposal.objects.get(assets__player=paddack)
+        self.assertEqual(kept.kind, "decline_option")
+        self.assertEqual(kept.status, TransactionProposal.EXECUTED)
+        option.refresh_from_db()
+        paddack.refresh_from_db()
+        self.assertTrue(option.declined)
+        self.assertEqual(option.amount, 1_201_600)
+        self.assertEqual(option.salary_class, CLUB_OPTION)
+        self.assertEqual(paddack.team_id, self.team.id)
+        self.assertTrue(paddack.roster_foreign)
+        self.assertFalse(paddack.roster_40man)
+
     def test_illegal_filings_are_rejected(self):
         stranger = Player.objects.create(
             mlb_id="200002",

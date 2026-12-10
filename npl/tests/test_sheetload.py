@@ -155,6 +155,22 @@ class TeamSheetTests(unittest.TestCase):
         put(gore, 18, "Extension", italic=True)
         rows.append(gore)
 
+        foreign = blank_row()
+        put(foreign, 1, "FOREIGN")
+        rows.append(foreign)
+
+        # The foreign list leaves column A blank. The 2027 cell is the
+        # yellow club option, and the buyout sits on the contract.
+        paddack = blank_row()
+        put(paddack, 1, "Paddack, Chris")
+        put(paddack, 3, "663978")
+        put(paddack, 6, "6.124")
+        put(paddack, 7, "99")
+        put(paddack, 9, "$961,300")
+        put(paddack, 10, "$1,201,600", bg=(255, 255, 0))
+        put(paddack, 17, "$180,200")
+        rows.append(paddack)
+
         rows.append(blank_row())
         financials = blank_row()
         put(financials, 1, "FINANCIALS")
@@ -265,6 +281,17 @@ class TeamSheetTests(unittest.TestCase):
         self.assertEqual(gore["years"][0]["salary_class"], VESTING_OPTION)
         self.assertEqual(gore["years"][1]["salary_class"], PLAYER_OPTION)
         self.assertTrue(gore["terms_pending"])
+
+        self.assertNotIn("FOREIGN", by_name)
+        paddack = by_name["Paddack, Chris"]
+        self.assertEqual(paddack["marker"], "")
+        self.assertEqual(paddack["mlb_id"], "663978")
+        self.assertEqual(paddack["buyout"], 180200)
+        self.assertEqual(paddack["years"][0]["year"], 2026)
+        self.assertEqual(paddack["years"][0]["salary_class"], GUARANTEED)
+        self.assertEqual(paddack["years"][1]["year"], 2027)
+        self.assertEqual(paddack["years"][1]["salary_class"], CLUB_OPTION)
+        self.assertEqual(paddack["years"][1]["amount"], 1201600)
 
         self.assertEqual(parsed["projections"][2026]["salary_cap"], 182462308)
         self.assertEqual(parsed["projections"][2026]["payroll"], 182462308)
