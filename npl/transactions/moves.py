@@ -25,8 +25,21 @@ def apply_posted(proposal):
     if kind == "release":
         return apply_release(proposal)
     if kind == "decline_option":
+        _restore_declined_option(proposal)
         return []
     return apply_assignment(proposal)
+
+
+def _restore_declined_option(proposal):
+    """Mark the open option year declined. The salary figure stays as written.
+
+    The contract load deletes every year and writes the sheet back, so a
+    reload has to mark the new year. ``manifest_executed_moves`` only
+    passes filings that already posted.
+    """
+    from npl.transactions.service import _mark_declined_option
+
+    _mark_declined_option(proposal)
 
 
 def manifest_executed_moves():
@@ -34,6 +47,7 @@ def manifest_executed_moves():
 
     Oldest first. A player already in the posted state is skipped by the
     apply function, so a second run does not charge or credit the cap again.
+    A decline is marked on the contract year the sheet load just wrote.
     """
     proposals = (
         models.TransactionProposal.objects.filter(

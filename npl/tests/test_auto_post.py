@@ -401,6 +401,89 @@ class AutoPostTests(TestCase):
         with self.assertRaises(TransactionError):
             execute_proposal(self.director, proposal)
 
+    def test_a_contract_reload_keeps_a_posted_decline_and_leaves_a_proposal_alone(self):
+        """The contract load deletes every year. A posted decline is marked again. A proposed filing is not."""
+        self.season.phase = Season.OFFSEASON
+        self.season.save(update_fields=["phase", "last_modified"])
+        deal = Contract.objects.create(
+            player=self.player, team=self.team, total_years=1, total_amount=SALARY
+        )
+        year = ContractYear.objects.create(
+            contract=deal,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+        self._file("decline_option")
+        year.refresh_from_db()
+        self.assertTrue(year.declined)
+        posted = TransactionProposal.objects.get(assets__player=self.player)
+        self.assertEqual(posted.status, TransactionProposal.EXECUTED)
+
+        other = Player.objects.create(
+            mlb_id="910099",
+            name="Still Proposed",
+            first_name="Still",
+            last_name="Proposed",
+            team=self.team,
+            roster_40man=True,
+        )
+        other_deal = Contract.objects.create(
+            player=other, team=self.team, total_years=1, total_amount=SALARY
+        )
+        other_year = ContractYear.objects.create(
+            contract=other_deal,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+        waiting = TransactionProposal.objects.create(
+            kind="decline_option",
+            status=TransactionProposal.PROPOSED,
+            submitted_by=self.owner_user,
+            originating_team=self.team,
+        )
+        TransactionAsset.objects.create(
+            proposal=waiting,
+            asset_type="player",
+            player=other,
+            from_team=self.team,
+            mlb_id=other.mlb_id,
+            raw_label=other.name,
+        )
+
+        Contract.objects.all().delete()
+        reloaded = Contract.objects.create(
+            player=self.player, team=self.team, total_years=1, total_amount=SALARY
+        )
+        reloaded_year = ContractYear.objects.create(
+            contract=reloaded,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+        other_reloaded = Contract.objects.create(
+            player=other, team=self.team, total_years=1, total_amount=SALARY
+        )
+        other_reloaded_year = ContractYear.objects.create(
+            contract=other_reloaded,
+            year=settings.LEAGUE_YEAR,
+            amount=SALARY,
+            salary_class="club_option",
+        )
+
+        manifest_executed_moves()
+        reloaded_year.refresh_from_db()
+        other_reloaded_year.refresh_from_db()
+        posted.refresh_from_db()
+        waiting.refresh_from_db()
+        self.assertTrue(reloaded_year.declined)
+        self.assertEqual(reloaded_year.amount, SALARY)
+        self.assertEqual(reloaded_year.salary_class, "club_option")
+        self.assertEqual(posted.status, TransactionProposal.EXECUTED)
+        self.assertFalse(other_reloaded_year.declined)
+        self.assertEqual(waiting.status, TransactionProposal.PROPOSED)
+
     def test_a_decline_left_proposed_posts_when_a_director_approves_it(self):
         """A filing made before this change stays Proposed until a director posts it."""
         self.season.phase = Season.OFFSEASON
