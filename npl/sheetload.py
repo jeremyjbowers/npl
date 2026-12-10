@@ -495,6 +495,7 @@ def parse_team_sheet(grid, include_without_contract=False):
                 "options": options,
                 "sta": sta,
                 "on_40_man": marker == "1",
+                "marker": marker,
                 "years": years,
                 "buyout": buyout,
                 "terms": terms,

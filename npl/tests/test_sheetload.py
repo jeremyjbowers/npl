@@ -284,6 +284,7 @@ class TeamSheetTests(unittest.TestCase):
 
         self.assertNotIn("FOREIGN", by_name)
         paddack = by_name["Paddack, Chris"]
+        self.assertEqual(paddack["marker"], "")
         self.assertEqual(paddack["mlb_id"], "663978")
         self.assertEqual(paddack["buyout"], 180200)
         self.assertEqual(paddack["years"][0]["year"], 2026)

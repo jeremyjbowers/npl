@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from npl import models
 from npl.service_time import FIVE_PLUS, mark_five_plus
-from npl.sheetload import current_summary, league_minimum
+from npl.sheetload import OPTION_CLASSES, current_summary, league_minimum
 from npl.transactions.clubs import current_team, franchise_number
 
 
@@ -105,6 +105,45 @@ def apply_contracts(team, parsed):
                 amount=item["amount"],
                 salary_class=item.get("salary_class") or "guaranteed",
             )
+
+
+def add_missing_option_years(team, parsed):
+    """Write option years a blank first cell kept out of the contract load.
+
+    A ``1`` or ``-`` row is left alone. A year that is already stored is
+    left alone, including one a posted decline marked. This does not set
+    ``player.team`` and does not delete a contract or a year.
+    """
+    added = []
+    skipped = []
+    for row in parsed.get("players") or []:
+        if row.get("marker") != "":
+            continue
+        option_years = [
+            item for item in (row.get("years") or []) if item.get("salary_class") in OPTION_CLASSES
+        ]
+        if not option_years:
+            continue
+        player = _player_for(row)
+        if player is None:
+            skipped.append(row.get("name") or row.get("mlb_id") or "")
+            continue
+        contract = None
+        for item in option_years:
+            if models.ContractYear.objects.filter(contract__player=player, year=item["year"]).exists():
+                continue
+            if contract is None:
+                contract = models.Contract.objects.filter(player=player, team=team).order_by("-id").first()
+            if contract is None:
+                contract = models.Contract.objects.create(player=player, team=team)
+            year = models.ContractYear.objects.create(
+                contract=contract,
+                year=item["year"],
+                amount=item["amount"],
+                salary_class=item["salary_class"],
+            )
+            added.append(year)
+    return added, skipped
 
 
 def _set_if(obj, field, value):

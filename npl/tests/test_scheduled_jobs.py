@@ -130,6 +130,7 @@ class LogTextUnitTests(SimpleTestCase):
 # Arguments a commissioner types, in order. An empty list means the command takes none.
 COMMAND_HELP_ARGUMENTS = {
     "accrue_service_time": ["--confirm"],
+    "add_skipped_option_years": [],
     "activate_injured_list": ["--confirm"],
     "archive_download_fg_stats": ["season"],
     "assign_cash_and_ifa": ["--year"],
