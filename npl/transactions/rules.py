@@ -387,7 +387,11 @@ def _forty_man(team, code, assets, proposal_id, contract_terms=None):
 
 
 def _options_left(player):
-    if player.options is None or player.options >= 99:
+    # A blank sheet cell is stored as None. That prospect still has the
+    # three option years a new roster player starts with.
+    if player.options is None:
+        return 3
+    if player.options >= 99:
         return 0
     return player.options
 

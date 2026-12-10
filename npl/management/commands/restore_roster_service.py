@@ -8,9 +8,11 @@ from npl.sheetload import parse_service_sheet, parse_team_sheet
 
 class Command(BaseCommand):
     help = (
-        "Put MLS and Opt back to each team tab. Takes no arguments. "
-        "Day counts come from the Service Time tab and do not replace those cells. "
-        "Does not reload contracts or turn sheet reloads back on."
+        "Put MLS, Opt, and the status tag back to each team tab. Takes no arguments. "
+        "A graduation year such as 2028 clears a copied service figure, its day counts, "
+        "and a status tag the sheet does not list. A blank service cell is left alone. "
+        "Day counts for everyone else come from the Service Time tab and do not replace "
+        "MLS or Opt. Does not reload contracts or turn sheet reloads back on."
     )
 
     def handle(self, *args, **options):
@@ -20,7 +22,7 @@ class Command(BaseCommand):
             if not grid:
                 self.stdout.write(f"No sheet for {team}")
                 continue
-            parsed = parse_team_sheet(grid)
+            parsed = parse_team_sheet(grid, include_without_contract=True)
             count = 0
             for row in parsed.get("players") or []:
                 player = _player_for(row)
