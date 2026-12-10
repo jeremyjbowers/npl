@@ -266,14 +266,14 @@ def apply_roster_service(player, row):
     mls = _blank(row.get("mls"))
     options = _blank(row.get("options"))
     year = _graduation_year(mls)
-    touched = False
+    fields = []
     if "." in mls:
         service = _service_decimal(mls)
         if service is not None:
             player.mls_time = mls
             player.service_time = service
             player.five_plus_service = service >= FIVE_PLUS
-            touched = True
+            fields.extend(["mls_time", "service_time", "five_plus_service"])
     elif year:
         player.mls_year = year
         player.mls_time = None
@@ -287,16 +287,37 @@ def apply_roster_service(player, row):
         player.option_used = False
         _apply_status(player, row)
         player.options = int(options) if options.isdigit() else None
-        touched = True
+        fields.extend(
+            [
+                "mls_year",
+                "mls_time",
+                "service_time",
+                "five_plus_service",
+                "mlb_days",
+                "option_days",
+                "nonroster_days",
+                "sos_service_years",
+                "sos_service_days",
+                "option_used",
+                "sta",
+                "status",
+                "options",
+            ]
+        )
+        if player.has_been_qo:
+            fields.append("has_been_qo")
     elif mls.isdigit():
         player.mls_year = mls
-        touched = True
+        fields.append("mls_year")
     if not year and options.isdigit():
         player.options = int(options)
-        touched = True
-    if touched:
-        player.save()
-    return touched
+        fields.append("options")
+    if not fields:
+        return False
+    # Club assignment stays out of this write. A full save would store every
+    # column loaded with the player, including team.
+    player.save(update_fields=fields + ["last_modified"])
+    return True
 
 
 def apply_key_sheet(parsed):

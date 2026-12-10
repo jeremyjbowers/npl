@@ -20,6 +20,8 @@ def _team_tab():
         ["1", "Repurchase, Guy", "9", "111111", "OF", "COL", "", "", "", "$700,000", ""],
         ["-", "Nimmala, Arjun", "619", "805796", "SS", "TOR", "2028", "", "", ""],
         ["-", "Outright, Kid", "620", "805797", "SS", "TOR", "2029", "1", "OR", ""],
+        ["1", "Released, Guy", "77", "333333", "OF", "COL", "1.000", "3", "", "$700,000", ""],
+        ["1", "Nobody, New", "78", "444444", "OF", "COL", "2.000", "3", "", "$700,000", ""],
     ]
 
 
@@ -89,6 +91,7 @@ class RestoreRosterServiceTests(TestCase):
             first_name="Cole",
             last_name="Carrigg",
             scoresheet_id="1703",
+            team=team,
             mls_time="17.124",
             service_time="17.124",
             options=99,
@@ -99,6 +102,7 @@ class RestoreRosterServiceTests(TestCase):
             name="Tyler Wells",
             first_name="Tyler",
             last_name="Wells",
+            team=team,
             mls_time="4.140",
             service_time="4.140",
             options=1,
@@ -108,6 +112,7 @@ class RestoreRosterServiceTests(TestCase):
             name="Albert Suarez",
             first_name="Albert",
             last_name="Suarez",
+            team=team,
             mls_time="2.106",
             service_time="2.106",
             options=3,
@@ -117,6 +122,7 @@ class RestoreRosterServiceTests(TestCase):
             name="Guy Repurchase",
             first_name="Guy",
             last_name="Repurchase",
+            team=team,
             mls_time="",
             service_time="1.000",
             options=2,
@@ -136,6 +142,7 @@ class RestoreRosterServiceTests(TestCase):
             name="Arjun Nimmala",
             first_name="Arjun",
             last_name="Nimmala",
+            team=team,
             scoresheet_id="619",
             mls_time="4.067",
             service_time="4.067",
@@ -155,12 +162,34 @@ class RestoreRosterServiceTests(TestCase):
             name="Kid Outright",
             first_name="Kid",
             last_name="Outright",
+            team=team,
             mls_time="1.000",
             service_time="1.000",
             options=3,
             status="qo",
             sta="QO",
         )
+        released = Player.objects.create(
+            mlb_id="333333",
+            name="Released Guy",
+            first_name="Released",
+            last_name="Guy",
+            team=None,
+            mls_time="9.000",
+            service_time="9.000",
+            options=99,
+        )
+        stayer = Player.objects.create(
+            mlb_id="555555",
+            name="Stays Put",
+            first_name="Stays",
+            last_name="Put",
+            team=team,
+            mls_time="6.111",
+            service_time="6.111",
+            options=2,
+        )
+        before = Player.objects.count()
         contract = Contract.objects.create(player=carrigg, team=team, total_years=1, total_amount=760000)
 
         out = StringIO()
@@ -226,6 +255,20 @@ class RestoreRosterServiceTests(TestCase):
         self.assertEqual(outright.options, 1)
         self.assertEqual(outright.sta, "OR")
         self.assertEqual(outright.status, "or")
+
+        released.refresh_from_db()
+        self.assertIsNone(released.team_id)
+        self.assertEqual(released.mls_time, "9.000")
+        self.assertEqual(released.options, 99)
+
+        stayer.refresh_from_db()
+        self.assertEqual(stayer.team_id, team.id)
+        self.assertEqual(stayer.mls_time, "6.111")
+
+        carrigg.refresh_from_db()
+        self.assertEqual(carrigg.team_id, team.id)
+        self.assertFalse(Player.objects.filter(mlb_id="444444").exists())
+        self.assertEqual(Player.objects.count(), before)
 
         self.assertEqual(Contract.objects.get(pk=contract.pk).total_amount, 760000)
         self.assertIn("Restored 5 players", out.getvalue())
