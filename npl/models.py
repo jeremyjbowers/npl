@@ -844,9 +844,12 @@ class Player(BaseModel):
                     self.last_name = n.last + " " + n.suffix
 
     def set_options(self):
-        """A blank count is three years. Zero years left stays zero. Veterans stay at 99."""
+        """Zero years left stays zero. A count above three, other than 99, is three.
+
+        None stays None. The roster sheet left that cell blank, and a new
+        player still gets the field default of three when the count is omitted.
+        """
         if self.options is None:
-            self.options = 3
             return
         if self.options != 99 and self.options > 3:
             self.options = 3

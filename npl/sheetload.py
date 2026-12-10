@@ -421,8 +421,13 @@ def _financials(grid, year_cols, start):
     return projections, lines
 
 
-def parse_team_sheet(grid):
-    """One team tab: summary books, colored salaries, and the financials ledger."""
+def parse_team_sheet(grid, include_without_contract=False):
+    """One team tab: summary books, colored salaries, and the financials ledger.
+
+    Players with no salary, buyout, or terms are left out of the contract
+    load. The service repair passes ``include_without_contract`` so a
+    prospect whose MLS cell is a graduation year is still on the list.
+    """
     rows = normalize(grid)
     header_at = _header_index(rows)
     header = _texts(rows[header_at]) if header_at is not None else []
@@ -471,7 +476,7 @@ def parse_team_sheet(grid):
         if terms_at is not None and terms_at < len(row):
             terms = cell_text(row[terms_at]).strip()
             pending = pending or row[terms_at].italic
-        if not years and buyout is None and not terms:
+        if not years and buyout is None and not terms and not include_without_contract:
             continue
         sta = cell_text(row[8]).strip() if len(row) > 8 else ""
         options = cell_text(row[7]).strip() if len(row) > 7 else ""

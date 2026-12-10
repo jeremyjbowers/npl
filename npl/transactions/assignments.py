@@ -182,7 +182,9 @@ def _spend_option(proposal, player):
     if recorded is not None:
         player.options = recorded
         return
-    if player.options is None or not (0 < player.options < 99):
+    if player.options is None:
+        player.options = 3
+    if not (0 < player.options < 99):
         return
     player.options -= 1
     terms = dict(proposal.contract_terms or {})

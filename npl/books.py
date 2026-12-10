@@ -227,32 +227,97 @@ def apply_service_rows(records):
         apply_service_counts(player, record)
 
 
+def _graduation_year(mls):
+    """A four-digit year in the MLS column is a prospect's arrival year.
+
+    The Orphans tab puts 2028 on Arjun Nimmala. That is not 2,028 years of
+    service, and it is not a blank cell. A blank cell stays blank so a
+    repurchase whose sheet omits the figure keeps it.
+    """
+    text = _blank(mls)
+    if len(text) == 4 and text.isdigit() and text.startswith("20"):
+        return text
+    return ""
+
+
+def _apply_status(player, row):
+    sta = _blank(row.get("sta"))
+    if sta:
+        player.sta = sta
+        player.status = sta.lower()
+        if "QO" in [part.strip() for part in sta.split(",")]:
+            player.has_been_qo = True
+        return
+    player.sta = ""
+    player.status = ""
+
+
 def apply_roster_service(player, row):
     """MLS and Opt from the team tab, and a five-year flag that matches that MLS.
 
     A blank service cell is left alone, so a repurchase whose sheet omits the
     figure keeps the flag. A figure under 5.000 clears a flag that was copied
-    from another player's row.
+    from another player's row. A graduation year clears a service figure, the
+    day counts that would rebuild it, and a status tag the sheet does not
+    list. Willie Calhoun's service row still carries scoresheet 619, which
+    the team tab now uses for Arjun Nimmala, so a copied 4.067 and OR land
+    on a prospect who has no salary row for the contract load to see.
     """
     mls = _blank(row.get("mls"))
     options = _blank(row.get("options"))
-    touched = False
+    year = _graduation_year(mls)
+    fields = []
     if "." in mls:
         service = _service_decimal(mls)
         if service is not None:
             player.mls_time = mls
             player.service_time = service
             player.five_plus_service = service >= FIVE_PLUS
-            touched = True
+            fields.extend(["mls_time", "service_time", "five_plus_service"])
+    elif year:
+        player.mls_year = year
+        player.mls_time = None
+        player.service_time = None
+        player.five_plus_service = False
+        player.mlb_days = None
+        player.option_days = None
+        player.nonroster_days = None
+        player.sos_service_years = None
+        player.sos_service_days = None
+        player.option_used = False
+        _apply_status(player, row)
+        player.options = int(options) if options.isdigit() else None
+        fields.extend(
+            [
+                "mls_year",
+                "mls_time",
+                "service_time",
+                "five_plus_service",
+                "mlb_days",
+                "option_days",
+                "nonroster_days",
+                "sos_service_years",
+                "sos_service_days",
+                "option_used",
+                "sta",
+                "status",
+                "options",
+            ]
+        )
+        if player.has_been_qo:
+            fields.append("has_been_qo")
     elif mls.isdigit():
         player.mls_year = mls
-        touched = True
-    if options.isdigit():
+        fields.append("mls_year")
+    if not year and options.isdigit():
         player.options = int(options)
-        touched = True
-    if touched:
-        player.save()
-    return touched
+        fields.append("options")
+    if not fields:
+        return False
+    # Club assignment stays out of this write. A full save would store every
+    # column loaded with the player, including team.
+    player.save(update_fields=fields + ["last_modified"])
+    return True
 
 
 def apply_key_sheet(parsed):
