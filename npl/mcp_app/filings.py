@@ -3,7 +3,9 @@
 A read-write key acts as its owner. A nontender, an option, a recall, a
 release, an injured-list placement, a purchase, an in-limbo assignment, and
 a restricted-list placement post when filed. A decline option posts when
-filed and marks the option year declined, without a roster or cap change.
+filed and marks the option year declined. That amount is not his salary.
+He comes off the roster unless a later guaranteed year still binds him.
+The buyout is not charged.
 A trade, a signing, and a waiver wait for the league office. An MLB
 signing does not post on its own.
 Draft selections and auction bids are refused before they reach the

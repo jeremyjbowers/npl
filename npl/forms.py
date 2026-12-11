@@ -57,7 +57,7 @@ TRANSACTION_MENU = (
             {
                 "code": "decline_option",
                 "label": "Decline an Option",
-                "hint": "Offseason only. Posts when you file it. Decline a club option, a player option, or a vesting option. The option year is marked declined. The roster and the cap do not change.",
+                "hint": "Offseason only. Posts when you file it. Decline a club option, a player option, or a vesting option. The option year is marked declined and that amount is not his salary. He comes off the roster unless a later guaranteed year still binds him.",
             },
         ),
     },
@@ -597,7 +597,8 @@ class DeclineOptionForm(BaseTransactionForm):
     """Decline a club, player, or vesting option year.
 
     The year stays on the contract and is marked declined. The salary
-    figure is left as written.
+    figure stays written and does not count. He comes off the roster
+    unless a later guaranteed year still binds him. The buyout is not charged.
     """
 
     def __init__(self, *args, **kwargs):

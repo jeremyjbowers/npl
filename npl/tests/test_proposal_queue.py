@@ -174,8 +174,8 @@ class ProposalQueueTests(TestCase):
     def test_week_of_2026_11_23_loads_when_an_open_release_has_a_salary(self):
         """The list reads this year's salary for open releases and nontenders.
 
-        That read used to load every column on the year, including declined.
-        The week page returned 500 until the column existed.
+        A declined option is excluded. The query still reads the amount alone,
+        not the rest of the year.
         """
         player = self.this_week.assets.get().player
         contract = Contract.objects.create(
@@ -201,12 +201,16 @@ class ProposalQueueTests(TestCase):
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, "Ada This")
         self.assertContains(page, "Gil Option")
-        year_sql = " ".join(
-            query["sql"] for query in captured.captured_queries if "contractyear" in query["sql"].lower()
-        )
-        self.assertIn("npl_contractyear", year_sql.lower())
-        self.assertNotIn("declined", year_sql.lower())
-        self.assertNotIn("salary_class", year_sql.lower())
+        amount_reads = [
+            query["sql"]
+            for query in captured.captured_queries
+            if "npl_contractyear" in query["sql"].lower()
+            and 'select "npl_contractyear"."amount"' in query["sql"].lower()
+        ]
+        self.assertTrue(amount_reads)
+        for sql in amount_reads:
+            self.assertIn("declined", sql.lower())
+            self.assertNotIn("salary_class", sql.lower())
 
         self.client.force_login(self.director)
         detail = self.client.get(f"/transactions/proposals/{declined.id}/")

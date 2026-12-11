@@ -922,7 +922,8 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertContains(page, "Decline an Option")
         self.assertContains(page, "The option year is marked declined.")
         self.assertContains(page, "This posts when you file it.")
-        self.assertContains(page, "The roster and the cap do not change.")
+        self.assertContains(page, "He comes off the roster unless a later guaranteed year still binds him.")
+        self.assertContains(page, "The buyout on the contract is not charged.")
         form = DeclineOptionForm(user=self.user)
         ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
         self.assertIn(self.player.mlb_id, ids)
@@ -966,7 +967,8 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertTrue(year.declined)
         self.assertEqual(year.amount, 8_000_000)
         self.assertEqual(year.salary_class, CLUB_OPTION)
-        self.assertEqual(self.player.team_id, self.team.id)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
         with self.assertRaises(TransactionError):
             execute_proposal(self.user, kept)
 
@@ -1062,8 +1064,8 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertTrue(option.declined)
         self.assertEqual(option.amount, 1_201_600)
         self.assertEqual(option.salary_class, CLUB_OPTION)
-        self.assertEqual(paddack.team_id, self.team.id)
-        self.assertTrue(paddack.roster_foreign)
+        self.assertIsNone(paddack.team_id)
+        self.assertFalse(paddack.roster_foreign)
         self.assertFalse(paddack.roster_40man)
 
     def test_illegal_filings_are_rejected(self):

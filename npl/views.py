@@ -26,6 +26,7 @@ import pytz
 from npl import auctions, free_agents, models, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
+from npl.transactions.declines import result_sentence
 from npl.transactions.impact import lines_for_proposal, roster_roundup
 from npl.transactions.present import filing_headline, review_flags
 from npl.transactions.players import ledger_for_player
@@ -423,7 +424,7 @@ def transaction_form_step2(request):
                 if proposal.kind in ("purchase_contract", "non_tender", "release"):
                     posted = "The roster and the cap are updated."
                 elif proposal.kind == "decline_option":
-                    posted = "The option year is marked declined."
+                    posted = result_sentence(proposal)
                 else:
                     posted = "The roster is updated."
                 messages.success(
@@ -619,7 +620,7 @@ def _review_proposal(request, proposal):
             elif proposal.kind == "decline_option":
                 messages.success(
                     request,
-                    "Posted to the transaction log. The option year is marked declined.",
+                    f"Posted to the transaction log. {result_sentence(proposal)}",
                 )
             elif proposal.kind in (
                 "il_7",

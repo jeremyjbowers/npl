@@ -120,8 +120,9 @@ KINDS = {
 KINDS["contract_amnesty"]["effect"] = "Dropped without penalty. The contract is voided."
 KINDS["decline_option"]["effect"] = (
     "Offseason only. Posts when the club files it. Declines a club, player, or vesting option year. "
-    "The year is marked declined. The salary on that year is left as written. "
-    "The roster and the cap do not change."
+    "The year is marked declined. The salary figure stays written and does not count. "
+    "He comes off the roster unless a later guaranteed year still binds him. "
+    "The buyout on the contract is not charged."
 )
 KINDS["non_tender"]["effect"] = (
     "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season "
@@ -212,8 +213,9 @@ FORM_TYPE_TO_CODE = {
 
 # These post when the club files them. A director does not approve them.
 # Injured-list filings include a placement, a move between lists, a COVID
-# placement, and a return from the IL. A decline marks the option year and
-# leaves the roster and the cap as they are.
+# placement, and a return from the IL. A decline marks the option year,
+# stops counting that salary, and takes him off the roster unless a later
+# guaranteed year still binds him.
 AUTO_POST = frozenset({
     "non_tender",
     "il_7",
