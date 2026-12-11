@@ -118,11 +118,17 @@ KINDS = {
 }
 
 KINDS["contract_amnesty"]["effect"] = "Dropped without penalty. The contract is voided."
+KINDS["exercise_option"]["effect"] = (
+    "Offseason only. Posts when the club files it. Locks a club option as salary for that year. "
+    "A vesting year whose terms say it did not vest is a club option. "
+    "The amount does not change. He stays on the roster. The buyout is not charged."
+)
 KINDS["decline_option"]["effect"] = (
-    "Offseason only. Posts when the club files it. Declines a club, player, or vesting option year. "
+    "Offseason only. Posts when the club files it. Declines a club option. "
+    "A vesting year whose terms say it did not vest is a club option. "
     "The year is marked declined. The salary figure stays written and does not count. "
     "He comes off the roster unless a later guaranteed year still binds him. "
-    "The buyout on the contract is not charged."
+    "The buyout is debited from cash. A player option is not declined."
 )
 KINDS["non_tender"]["effect"] = (
     "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season "
@@ -205,6 +211,7 @@ FORM_TYPE_TO_CODE = {
     "release_player": "release",
     "non_tender": "non_tender",
     "decline_option": "decline_option",
+    "exercise_option": "exercise_option",
     "waiver_request": "waiver_request_outright",
     "waiver_claim": "waiver_claimed",
     "restricted_list": "restricted_place",
@@ -215,7 +222,8 @@ FORM_TYPE_TO_CODE = {
 # Injured-list filings include a placement, a move between lists, a COVID
 # placement, and a return from the IL. A decline marks the option year,
 # stops counting that salary, and takes him off the roster unless a later
-# guaranteed year still binds him.
+# guaranteed year still binds him, and debits the buyout from cash. An
+# exercise locks a club option as salary for that year.
 AUTO_POST = frozenset({
     "non_tender",
     "il_7",
@@ -231,6 +239,7 @@ AUTO_POST = frozenset({
     "in_limbo",
     "restricted_place",
     "decline_option",
+    "exercise_option",
 })
 
 IL_FORM_TO_CODE = {

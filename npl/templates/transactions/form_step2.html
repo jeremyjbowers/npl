@@ -91,15 +91,25 @@
         <ul class="mt-1 list-disc pl-5">
             <li>A foreign-list assignment needs a link showing the player is playing in a foreign league.</li>
         </ul>
+        {% elif transaction_type == 'exercise_option' %}
+        <h2 class="font-bold">Exercise an option</h2>
+        <ul class="mt-1 list-disc pl-5">
+            <li>Offseason only.</li>
+            <li>A club option. A vesting year whose terms say it did not vest is a club option. A vesting year whose terms say it vested is already locked.</li>
+            <li>This posts when you file it. A director does not have to approve it.</li>
+            <li>The option year becomes guaranteed salary. The amount does not change.</li>
+            <li>He stays on the roster. The buyout is not charged.</li>
+        </ul>
         {% elif transaction_type == 'decline_option' %}
         <h2 class="font-bold">Decline an option</h2>
         <ul class="mt-1 list-disc pl-5">
             <li>Offseason only.</li>
-            <li>A club option, a player option, or a vesting option.</li>
+            <li>A club option. A vesting year whose terms say it did not vest is a club option.</li>
             <li>This posts when you file it. A director does not have to approve it.</li>
             <li>The option year is marked declined. The salary figure stays written and does not count as his salary.</li>
             <li>He comes off the roster unless a later guaranteed year still binds him.</li>
-            <li>The buyout on the contract is not charged.</li>
+            <li>The buyout is debited from cash.</li>
+            <li>A player option is not declined. He is posted with the qualifying-offer free agents.</li>
         </ul>
         {% elif transaction_type == 'non_tender' %}
         <h2 class="font-bold">Non-tender</h2>

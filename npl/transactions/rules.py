@@ -16,11 +16,14 @@ from npl.transactions.catalog import SIGNING_CODES
 from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
     ARBITRATION,
+    CLUB_OPTION,
     GUARANTEED,
     OPTION_CLASSES,
+    PLAYER_OPTION,
     PRE_ARB_0,
     PRE_ARB_1,
     PRE_ARB_2,
+    VESTING_OPTION,
     cash_is_overdrawn,
     settle_books,
 )
@@ -48,6 +51,7 @@ MUST_BE_ON_CLUB = {
     "contract_amnesty",
     "non_tender",
     "decline_option",
+    "exercise_option",
     "restricted_place",
     "restricted_activate",
     "foreign_place",
@@ -170,6 +174,7 @@ def _players_on_club(team, code, assets, players):
                 "contract_amnesty",
                 "non_tender",
                 "decline_option",
+                "exercise_option",
                 "retirement",
                 "death",
                 "option_minors",
@@ -504,6 +509,8 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
         problems.extend(_nontender_contract(team, players))
     if code == "decline_option":
         problems.extend(_decline_option(team, players))
+    if code == "exercise_option":
+        problems.extend(_exercise_option(team, players))
     if code == "rule5_draft":
         forty = models.Player.objects.filter(team=team, roster_40man=True).count()
         if forty >= 40:
@@ -532,29 +539,80 @@ def open_option_year(player, team):
     """The earliest club, player, or vesting option this club has not declined."""
     if player is None or team is None:
         return None
+    return _open_year(player, team, OPTION_CLASSES)
+
+
+def open_club_option_year(player, team):
+    """The earliest club option this club has not declined."""
+    if player is None or team is None:
+        return None
+    return _open_year(player, team, (CLUB_OPTION,))
+
+
+def _open_year(player, team, salary_classes):
     return (
         models.ContractYear.objects.filter(
             contract__player=player,
             contract__team_id=team.id,
             year__gte=models.LeagueSettings.year(),
-            salary_class__in=OPTION_CLASSES,
+            salary_class__in=salary_classes,
             declined=False,
         )
+        .select_related("contract")
         .order_by("year")
         .first()
     )
 
 
 def _decline_option(team, players):
-    """A decline needs an open club, player, or vesting option year."""
+    """A decline needs an open club option. A missed vest is one. A player option is not."""
+    return _club_option_filing(team, players, "decline")
+
+
+def _exercise_option(team, players):
+    """An exercise locks a club option. A missed vest is one. A player option is not."""
+    return _club_option_filing(team, players, "exercise")
+
+
+def _club_option_filing(team, players, verb):
+    """Shared gate for decline and exercise.
+
+    A vest marked met is locked as salary before the filing is refused.
+    A vest with no result stays vesting and is refused. A missed vest has
+    already become a club option.
+    """
+    from npl.transactions.vesting import MET, settle_known_vests, vest_result
+
+    met = set()
+    for player in players:
+        if player.team_id != team.id:
+            continue
+        vesting = _open_year(player, team, (VESTING_OPTION,))
+        if vesting is not None and vest_result(vesting.contract.notes) == MET:
+            met.add(player.mlb_id)
+    settle_known_vests(team)
     problems = []
     for player in players:
         if player.team_id != team.id:
             continue
-        if open_option_year(player, team) is None:
+        if player.mlb_id in met:
+            problems.append(f"{player.name}'s vest was met, so that year is locked as salary.")
+            continue
+        if open_club_option_year(player, team) is not None:
+            continue
+        if _open_year(player, team, (PLAYER_OPTION,)) is not None:
             problems.append(
-                f"{player.name} does not have a club, player, or vesting option to decline."
+                f"{player.name} has a player option. The club does not {verb} it. "
+                "He is posted with the qualifying-offer free agents."
             )
+            continue
+        vesting = _open_year(player, team, (VESTING_OPTION,))
+        if vesting is not None and vest_result(vesting.contract.notes) is None:
+            problems.append(
+                f"{player.name}'s vesting terms are not marked, so the year is not a club option yet."
+            )
+            continue
+        problems.append(f"{player.name} does not have a club option to {verb}.")
     return problems
 
 
@@ -667,8 +725,8 @@ def _calendar_rules(code, players, on_date):
         )
     if code == "non_tender" and phase != models.Season.OFFSEASON:
         problems.append("Players can be nontendered in the offseason only. NPL Rules 8.4.2.")
-    if code == "decline_option" and phase != models.Season.OFFSEASON:
-        problems.append("An option can be declined in the offseason only.")
+    if code in ("decline_option", "exercise_option") and phase != models.Season.OFFSEASON:
+        problems.append("An option can be declined or exercised in the offseason only.")
     if code in SIGNING_CODES:
         closed = contract_signings_closed_reason()
         if closed:

@@ -2,8 +2,9 @@
 
 Purchases and non-tenders already apply when they post. A release uses
 that same departure. A decline marks the option year, stops counting that
-salary, and takes him off the roster unless a later guaranteed year binds
-him. The other filings in ``AUTO_POST`` use the assignment flags.
+salary, takes him off the roster unless a later guaranteed year binds
+him, and debits the buyout from cash. An exercise locks a club option as
+salary. The other filings in ``AUTO_POST`` use the assignment flags.
 ``manifest_executed_moves`` walks executed proposals from oldest to
 newest so a later recall is not undone by an earlier option, and so a
 sheet reload does not put a posted move back.
@@ -29,6 +30,10 @@ def apply_posted(proposal):
         from npl.transactions.declines import apply_decline
 
         return apply_decline(proposal)
+    if kind == "exercise_option":
+        from npl.transactions.exercises import apply_exercise
+
+        return apply_exercise(proposal)
     return apply_assignment(proposal)
 
 

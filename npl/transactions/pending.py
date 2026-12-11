@@ -182,10 +182,10 @@ def money_moves(code, team, assets, contract_terms=None):
             salary = _current_salary(player, team)
             if salary:
                 moves.append((team.id, "cap", salary))
-    # Declining the league-year option returns that amount to cap space.
-    # The buyout on the contract is not charged.
+    # Declining the league-year option returns that amount to cap space
+    # and debits the buyout from cash, once per contract.
     if code == "decline_option" and team is not None:
-        from npl.transactions.declines import cap_relief_for_decline
+        from npl.transactions.declines import buyout_debit_for_decline, cap_relief_for_decline
 
         for asset in assets:
             player = asset.get("player")
@@ -194,6 +194,9 @@ def money_moves(code, team, assets, contract_terms=None):
             salary = cap_relief_for_decline(player, team)
             if salary:
                 moves.append((team.id, "cap", salary))
+            buyout = buyout_debit_for_decline(player, team)
+            if buyout:
+                moves.append((team.id, "cash", -buyout))
     return moves
 
 

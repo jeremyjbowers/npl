@@ -122,10 +122,10 @@ class DeclineOptionRosterTests(TestCase):
         self.assertEqual(self.team.cap_space, CAP + OPTION)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - OPTION)
         self.assertEqual(self.team.contract_salary, PAYROLL - OPTION)
-        self.assertEqual(self.team.cash, CASH)
+        self.assertEqual(self.team.cash, CASH - BUYOUT)
         books = TeamSeason.objects.get(team=self.team)
         self.assertEqual(books.cap_space, CAP + OPTION)
-        self.assertEqual(books.cash, CASH)
+        self.assertEqual(books.cash, CASH - BUYOUT)
 
         log = Transaction.objects.get(proposal=proposal)
         self.assertEqual(log.raw_transaction_type, "Decline Option")
@@ -133,7 +133,7 @@ class DeclineOptionRosterTests(TestCase):
         self.assertIn("takes him off the roster", log.impact_summary)
         self.assertNotIn("40-man", log.impact_summary)
         self.assertNotIn("non-tender", log.impact_summary.lower())
-        self.assertNotIn(f"{BUYOUT:,}", log.impact_summary)
+        self.assertIn(f"removes ${BUYOUT:,} from cash", log.impact_summary)
 
         page = self.client.get("/teams/bosses/")
         self.assertNotContains(page, "Chris Paddack")
@@ -189,7 +189,7 @@ class DeclineOptionRosterTests(TestCase):
         self.assertEqual(arm.roster_status, "FOREIGN")
         self.assertEqual(_current_salary(arm, self.team), 0)
         self.assertEqual(self.team.cap_space, CAP + OPTION)
-        self.assertEqual(self.team.cash, CASH)
+        self.assertEqual(self.team.cash, CASH - BUYOUT)
 
         log = Transaction.objects.get(proposal=proposal)
         self.assertIn("later guaranteed year keeps him on the roster", log.impact_summary)
@@ -275,6 +275,7 @@ class DeclineOptionRosterTests(TestCase):
         self.assertIn("Settled 1 declined option.", text)
         self.assertIn("Chris Paddack — off the roster", text)
         self.assertIn(f"${OPTION:,} back to cap space", text)
+        self.assertIn(f"${BUYOUT:,} buyout from cash", text)
 
         paddack.refresh_from_db()
         option.refresh_from_db()
@@ -296,7 +297,7 @@ class DeclineOptionRosterTests(TestCase):
         self.assertEqual(_current_salary(paddack, self.team), 0)
         self.assertEqual(self.team.cap_space, CAP + OPTION)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - OPTION)
-        self.assertEqual(self.team.cash, CASH)
+        self.assertEqual(self.team.cash, CASH - BUYOUT)
         self.assertEqual(TransactionProposal.objects.count(), before_proposals)
         self.assertEqual(Transaction.objects.count(), before_ledger)
         self.assertEqual(Player.objects.count(), before_players)
@@ -311,6 +312,7 @@ class DeclineOptionRosterTests(TestCase):
         self.team.refresh_from_db()
         paddack.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP + OPTION)
+        self.assertEqual(self.team.cash, CASH - BUYOUT)
         self.assertIsNone(paddack.team_id)
         self.assertEqual(TransactionProposal.objects.count(), before_proposals)
 

@@ -27,6 +27,8 @@ from npl import auctions, free_agents, models, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
 from npl.transactions.declines import result_sentence
+from npl.transactions.exercises import result_sentence as exercise_sentence
+from npl.transactions.player_options import attach_player_options
 from npl.transactions.impact import lines_for_proposal, roster_roundup
 from npl.transactions.present import filing_headline, review_flags
 from npl.transactions.players import ledger_for_player
@@ -425,6 +427,8 @@ def transaction_form_step2(request):
                     posted = "The roster and the cap are updated."
                 elif proposal.kind == "decline_option":
                     posted = result_sentence(proposal)
+                elif proposal.kind == "exercise_option":
+                    posted = exercise_sentence(proposal)
                 else:
                     posted = "The roster is updated."
                 messages.success(
@@ -622,6 +626,11 @@ def _review_proposal(request, proposal):
                     request,
                     f"Posted to the transaction log. {result_sentence(proposal)}",
                 )
+            elif proposal.kind == "exercise_option":
+                messages.success(
+                    request,
+                    f"Posted to the transaction log. {exercise_sentence(proposal)}",
+                )
             elif proposal.kind in (
                 "il_7",
                 "il_56",
@@ -672,7 +681,7 @@ def free_agents_page(request):
     sheet = free_agents.load_free_agent_sheet()
     free_agents.link_free_agent_sheet(sheet["sections"], context["all_teams"])
     context["free_agent_year"] = sheet["year"]
-    context["sections"] = sheet["sections"]
+    context["sections"] = attach_player_options(sheet["sections"], sheet["year"])
     context["sheet_error"] = sheet["error"]
     return render(request, "free_agents.html", context)
 

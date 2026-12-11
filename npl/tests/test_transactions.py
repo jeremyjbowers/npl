@@ -923,7 +923,7 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertContains(page, "The option year is marked declined.")
         self.assertContains(page, "This posts when you file it.")
         self.assertContains(page, "He comes off the roster unless a later guaranteed year still binds him.")
-        self.assertContains(page, "The buyout on the contract is not charged.")
+        self.assertContains(page, "The buyout is debited from cash.")
         form = DeclineOptionForm(user=self.user)
         ids = set(form.fields["player"].queryset.values_list("mlb_id", flat=True))
         self.assertIn(self.player.mlb_id, ids)
@@ -948,7 +948,7 @@ class ProposalRulesAndHintsTests(TestCase):
                 code="decline_option",
                 assets=[{"asset_type": "player", "player": guaranteed}],
             )
-        self.assertIn("does not have a club, player, or vesting option", str(blocked.exception))
+        self.assertIn("does not have a club option to decline", str(blocked.exception))
 
         posted = self.client.post(
             "/transactions/form/step2/?type=decline_option",
@@ -972,9 +972,9 @@ class ProposalRulesAndHintsTests(TestCase):
         with self.assertRaises(TransactionError):
             execute_proposal(self.user, kept)
 
-        for mlb_id, name, salary_class in (
-            ("200021", "Vesting Player", VESTING_OPTION),
-            ("200022", "Player Option", PLAYER_OPTION),
+        for mlb_id, name, salary_class, message in (
+            ("200021", "Vesting Player", VESTING_OPTION, "vesting terms are not marked"),
+            ("200022", "Player Option", PLAYER_OPTION, "does not decline it"),
         ):
             first, last = name.split()
             player = Player.objects.create(
@@ -986,16 +986,19 @@ class ProposalRulesAndHintsTests(TestCase):
                 roster_40man=True,
             )
             filed_year = option_year(player, salary_class)
-            filed = create_proposal(
-                user=self.user,
-                team=self.team,
-                code="decline_option",
-                assets=[{"asset_type": "player", "player": player}],
-            )
-            self.assertEqual(filed.kind, "decline_option")
-            self.assertEqual(filed.status, TransactionProposal.EXECUTED)
+            with self.assertRaises(TransactionError) as rejected:
+                create_proposal(
+                    user=self.user,
+                    team=self.team,
+                    code="decline_option",
+                    assets=[{"asset_type": "player", "player": player}],
+                )
+            self.assertIn(message, str(rejected.exception))
             filed_year.refresh_from_db()
-            self.assertTrue(filed_year.declined)
+            player.refresh_from_db()
+            self.assertFalse(filed_year.declined)
+            self.assertEqual(filed_year.salary_class, salary_class)
+            self.assertEqual(player.team_id, self.team.id)
 
     def test_a_foreign_list_club_option_can_be_declined(self):
         """The foreign list leaves the sheet's first cell blank, so the option year has to load from that row."""

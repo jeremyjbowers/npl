@@ -5,11 +5,10 @@ from django.forms import widgets
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from datetime import datetime, timedelta
-from .models import ContractYear, LeagueSettings, Team, Player, TransactionSubmission, Owner
+from .models import Team, Player, TransactionSubmission, Owner
 from users.models import User
 from django.db import models
 from django.db.models import Q
-from npl.sheetload import OPTION_CLASSES
 from npl.transactions.catalog import ASSET_LABELS
 from npl.transactions.coverage import problems_for_trade
 from npl.transactions.rules import contract_signings_closed_reason, mlb_signing_closed_reason
@@ -55,9 +54,14 @@ TRANSACTION_MENU = (
                 "hint": "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season cannot be nontendered. A one-year deal for the season that just ended can. No cap or cash cost.",
             },
             {
+                "code": "exercise_option",
+                "label": "Exercise an Option",
+                "hint": "Offseason only. Posts when you file it. Locks a club option as his salary for that year. He stays on the roster. The buyout is not charged. A vesting year marked as vested is already locked. A vesting year marked did not vest is a club option.",
+            },
+            {
                 "code": "decline_option",
                 "label": "Decline an Option",
-                "hint": "Offseason only. Posts when you file it. Decline a club option, a player option, or a vesting option. The option year is marked declined and that amount is not his salary. He comes off the roster unless a later guaranteed year still binds him.",
+                "hint": "Offseason only. Posts when you file it. Decline a club option. The option year is marked declined and that amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. A player option is not declined.",
             },
         ),
     },
@@ -593,35 +597,68 @@ class NonTenderForm(BaseTransactionForm):
     )
 
 
-class DeclineOptionForm(BaseTransactionForm):
-    """Decline a club, player, or vesting option year.
+class ExerciseOptionForm(BaseTransactionForm):
+    """Lock a club option as salary for that year.
 
-    The year stays on the contract and is marked declined. The salary
-    figure stays written and does not count. He comes off the roster
-    unless a later guaranteed year still binds him. The buyout is not charged.
+    The amount does not change. He stays on the roster. The buyout is not
+    charged. A vesting year whose terms say it did not vest is a club option.
     """
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.setup_player_field(
             label="Player",
-            help_text="A player with a club option, a player option, or a vesting option.",
+            help_text="A player with a club option. A vesting year marked did not vest is included.",
         )
 
     def get_player_queryset(self):
         if not self.user_team:
             return Player.objects.none()
-        open_options = ContractYear.objects.filter(
-            contract__team=self.user_team,
-            contract__player__team=self.user_team,
-            year__gte=LeagueSettings.year(),
-            salary_class__in=OPTION_CLASSES,
-            declined=False,
-        ).values("contract__player_id")
+        from npl.transactions.vesting import club_option_player_ids
+
         return Player.objects.filter(
             team=self.user_team,
             active=True,
-            mlb_id__in=open_options,
+            mlb_id__in=club_option_player_ids(self.user_team),
+        )
+
+    notes = forms.CharField(
+        required=False,
+        max_length=500,
+        widget=forms.Textarea(attrs={
+            "class": "textarea",
+            "rows": 3,
+            "placeholder": "Optional note",
+        }),
+        label="Notes",
+    )
+
+
+class DeclineOptionForm(BaseTransactionForm):
+    """Decline a club option year.
+
+    The year stays on the contract and is marked declined. The salary
+    figure stays written and does not count. He comes off the roster
+    unless a later guaranteed year still binds him. The buyout is debited
+    from cash. A player option is not declined.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.setup_player_field(
+            label="Player",
+            help_text="A player with a club option. A vesting year marked did not vest is included.",
+        )
+
+    def get_player_queryset(self):
+        if not self.user_team:
+            return Player.objects.none()
+        from npl.transactions.vesting import club_option_player_ids
+
+        return Player.objects.filter(
+            team=self.user_team,
+            active=True,
+            mlb_id__in=club_option_player_ids(self.user_team),
         )
 
     notes = forms.CharField(
@@ -1213,6 +1250,7 @@ TRANSACTION_FORM_MAP = {
     'recall_option': RecallOptionForm,
     'release_player': ReleasePlayerForm,
     'non_tender': NonTenderForm,
+    'exercise_option': ExerciseOptionForm,
     'decline_option': DeclineOptionForm,
     'waiver_request': WaiverRequestForm,
     'waiver_claim': WaiverClaimForm,

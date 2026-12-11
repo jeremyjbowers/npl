@@ -111,7 +111,13 @@ SETUP = {
     "minor_signing": {"phase": models.Season.OFFSEASON, "home": "free", "contract": True},
     "ifa_signing": {"phase": models.Season.OFFSEASON, "home": "free", "contract": True},
     "extension": {"phase": models.Season.OFFSEASON, "home": "club", "roster": {"roster_40man": True}, "contract": True},
-    "exercise_option": {"phase": models.Season.OFFSEASON, "home": "club", "roster": {"roster_40man": True}, "contract": True},
+    "exercise_option": {
+        "phase": models.Season.OFFSEASON,
+        "home": "club",
+        "roster": {"roster_40man": True},
+        "contract": True,
+        "option_year": True,
+    },
     "exercise_vesting_option": {
         "phase": models.Season.OFFSEASON,
         "home": "club",
@@ -688,6 +694,13 @@ def _side_effects(proposal, player, code):
         _expect(player.team_id is None, "The decline left him on the club.")
         _expect(not player.roster_40man, "The decline left him on the 40-man.")
         _expect(not player.roster_foreign, "The decline left him on the foreign list.")
+    elif code == "exercise_option":
+        year = models.ContractYear.objects.get(contract__player=player)
+        _expect(year.salary_class == "guaranteed", "The option year was not locked as salary.")
+        _expect(year.amount == 4_000_000, "The option salary was changed.")
+        _expect(not year.declined, "Exercising marked the year declined.")
+        _expect(player.team_id is not None, "Exercising took him off the club.")
+        _expect(player.roster_40man, "Exercising took him off the 40-man.")
     elif code == "non_tender":
         _expect(player.team_id is None, "The non-tender did not release him from the club.")
         _expect(not player.roster_40man, "The non-tender left him on the 40-man.")
@@ -717,6 +730,8 @@ def _side_effect_sentence(code):
         return "Waivers were opened on the player."
     if code == "decline_option":
         return "The option year was marked declined."
+    if code == "exercise_option":
+        return "The option year is locked as salary."
     return ""
 
 
