@@ -1,5 +1,6 @@
 """Offseason free agents leave their clubs. The 5.000 Triple-A group does not."""
 
+import datetime
 from decimal import Decimal
 from io import StringIO
 
@@ -7,7 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 
-from npl.models import Contract, ContractYear, Player, Team
+from npl.models import Contract, ContractYear, Player, Team, Transaction, TransactionType
 
 
 def _player(mlb_id, name, team, **fields):
@@ -97,3 +98,31 @@ class ReleaseOffseasonFreeAgentTests(TestCase):
             player.refresh_from_db()
             self.assertEqual(player.team_id, self.team.id)
             self.assertTrue(player.is_owned)
+
+    def test_a_standing_purchase_keeps_an_outrighted_player_on_the_club(self):
+        bought = _player(
+            "720008",
+            "Purchased Outright",
+            self.team,
+            service_time=Decimal("4.000"),
+            roster_outrighted=True,
+        )
+        _contract(bought, self.team, self.year)
+        kind, _created = TransactionType.objects.get_or_create(
+            code="purchase_contract",
+            defaults={"transaction_type": "Contract: Purchased"},
+        )
+        Transaction.objects.create(
+            date=datetime.date(2026, 12, 5),
+            player=bought,
+            mlb_id=bought.mlb_id,
+            team=self.team,
+            transaction_type=kind,
+            raw_transaction_type="Contract: Purchased",
+        )
+        out = StringIO()
+        call_command("release_offseason_free_agents", "--confirm", stdout=out)
+        self.assertNotIn("Purchased Outright", out.getvalue())
+        bought.refresh_from_db()
+        self.assertEqual(bought.team_id, self.team.id)
+        self.assertTrue(bought.is_owned)
