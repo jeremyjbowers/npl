@@ -6,10 +6,10 @@ from django.core.management.base import BaseCommand
 from django.db.models import Exists, OuterRef
 
 from npl import models
+from npl.offseason.outrights import mls_service, reached_three_years, standing_purchase
 
 
 SIX_YEARS = Decimal("6.000")
-THREE_YEARS = Decimal("3.000")
 
 
 def release_candidates(year=None):
@@ -27,10 +27,11 @@ def release_candidates(year=None):
         player.mlb_id: player
         for player in players.filter(has_league_year=False, service_time__gte=SIX_YEARS)
     }
-    outright = {
-        player.mlb_id: player
-        for player in players.filter(roster_outrighted=True, service_time__gte=THREE_YEARS)
-    }
+    outright = {}
+    for player in players.filter(roster_outrighted=True).exclude(team=None):
+        if not reached_three_years(player) or standing_purchase(player):
+            continue
+        outright[player.mlb_id] = player
     rows = []
     for mlb_id in set(veterans) | set(outright):
         player = veterans.get(mlb_id) or outright[mlb_id]
@@ -38,7 +39,7 @@ def release_candidates(year=None):
         if mlb_id in veterans:
             reasons.append(f"no {year} contract year and service {player.service_time} (6.000 or more)")
         if mlb_id in outright:
-            reasons.append(f"assigned outright and service {player.service_time} (3.000 or more)")
+            reasons.append(f"assigned outright and service {mls_service(player)} (3.000 or more)")
         rows.append((player, reasons))
     rows.sort(
         key=lambda item: (
@@ -59,11 +60,12 @@ class Command(BaseCommand):
     help = (
         "List players who are offseason free agents under two roster rules. "
         "One group has no contract year in the league year and service of 6.000 or more. "
-        "The other is in ASSIGNED OUTRIGHT with service of 3.000 or more. "
+        "The other is assigned outright with service of 3.000 or more, "
+        "unless a purchase in this league year's log still stands. "
         "Arguments, in order: --confirm. "
         "Without --confirm, nothing is changed. "
         "With --confirm, the club assignment is cleared. "
-        "reload_sheets puts them back on their clubs until the roster sheet moves them."
+        "The roster sheet is not read. A player who already has no club is not put back on one."
     )
 
     def add_arguments(self, parser):
@@ -82,10 +84,7 @@ class Command(BaseCommand):
         for player, reasons in rows:
             self.stdout.write(describe(player, reasons))
 
-        note = (
-            "The roster sheet still lists these players on their clubs. "
-            "reload_sheets will put them back until those rows move."
-        )
+        note = "The roster sheet is not read. A player who already has no club is not put back on one."
         if not options["confirm"]:
             self.stdout.write(f"{len(rows)} players. Pass --confirm to clear the club assignment.")
             self.stdout.write(note)
