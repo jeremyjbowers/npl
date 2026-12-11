@@ -57,7 +57,7 @@ def tool_manifest():
                 "and restricted-list placement update the roster when filed. A decline "
                 "option posts when filed and marks the option year declined. That amount "
                 "is not his salary. He comes off the roster unless a later guaranteed year "
-                "still binds him. The buyout is not charged. A trade, a signing, and a waiver wait for "
+                "still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for "
                 "the league office. An MLB signing does not post on its own."
             ),
             "method": "POST",

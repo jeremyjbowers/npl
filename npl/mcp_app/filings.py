@@ -5,7 +5,8 @@ release, an injured-list placement, a purchase, an in-limbo assignment, and
 a restricted-list placement post when filed. A decline option posts when
 filed and marks the option year declined. That amount is not his salary.
 He comes off the roster unless a later guaranteed year still binds him.
-The buyout is not charged.
+The buyout is debited from cash. Exercising a club option locks that year
+as salary.
 A trade, a signing, and a waiver wait for the league office. An MLB
 signing does not post on its own.
 Draft selections and auction bids are refused before they reach the

@@ -4,11 +4,12 @@ Web forms, the JSON API, and MCP tools all call these functions.
 Executing a proposal writes the historical Transaction ledger and applies
 the roster and the cap. A non-tender, injured list (including a move
 between lists and a return), option, purchase, recall, release, in-limbo
-assignment, restricted list, and decline option post when the club files
-them. An MLB signing does not. Trades, signings, and waivers stay with the
-directors. Declining an option marks that option year declined. The
-salary figure stays written and does not count. He comes off the roster
-unless a later guaranteed year still binds him. The buyout is not charged.
+assignment, restricted list, decline option, and exercise option post when
+the club files them. An MLB signing does not. Trades, signings, and waivers
+stay with the directors. Declining an option marks that option year declined.
+The salary figure stays written and does not count. He comes off the roster
+unless a later guaranteed year still binds him. The buyout is debited from
+cash. Exercising a club option locks that year as salary.
 """
 
 import datetime
@@ -525,24 +526,13 @@ def _post_proposal(proposal):
     _open_stint(proposal, when)
     from npl.transactions.moves import apply_posted
 
+    # A decline and an exercise apply once here. A second decline pass would
+    # take the next option year on the same contract.
     apply_posted(proposal)
-    _mark_declined_option(proposal)
     proposal.status = models.TransactionProposal.EXECUTED
     proposal.executed_at = timezone.now()
     proposal.save(update_fields=["status", "executed_at", "last_modified"])
     return proposal
-
-
-def _mark_declined_option(proposal):
-    """Mark the open option declined and settle the roster and the cap.
-
-    ``apply_posted`` already does this when the filing posts. A second call
-    finds no open year, so the cap is not credited twice. The salary figure
-    stays written.
-    """
-    from npl.transactions.declines import apply_decline
-
-    apply_decline(proposal)
 
 
 def _open_trade(proposal, when):
