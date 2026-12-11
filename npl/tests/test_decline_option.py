@@ -1,5 +1,6 @@
 """Declining a club option drops the salary and, when nothing later is guaranteed, the roster spot."""
 
+from datetime import timedelta
 from decimal import Decimal
 from io import StringIO
 from unittest.mock import patch
@@ -10,7 +11,8 @@ from django.core.management import call_command
 from django.test import TestCase
 from django.utils import timezone
 
-from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction, TransactionAsset, TransactionProposal
+from npl.models import Contract, ContractYear, JobRun, Owner, Player, ScheduledJob, Season, Team, TeamSeason, Transaction, TransactionAsset, TransactionProposal
+from npl.scheduler import run_due_jobs
 from npl.sheetload import CLUB_OPTION, GUARANTEED
 from npl.transactions.pending import _current_salary
 from npl.transactions.service import create_proposal
@@ -310,4 +312,56 @@ class DeclineOptionRosterTests(TestCase):
         paddack.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP + OPTION)
         self.assertIsNone(paddack.team_id)
+        self.assertEqual(TransactionProposal.objects.count(), before_proposals)
+
+    def test_the_seeded_one_off_runs_the_heal_once_and_turns_off(self):
+        paddack = self._foreign("663978", "Chris Paddack")
+        deal = Contract.objects.create(
+            player=paddack,
+            team=self.team,
+            total_years=2,
+            total_amount=2_162_900,
+            can_buyout=True,
+            buyout_amount=BUYOUT,
+        )
+        ContractYear.objects.create(
+            contract=deal,
+            year=settings.LEAGUE_YEAR,
+            amount=OPTION,
+            salary_class=CLUB_OPTION,
+            declined=True,
+            decline_settled=False,
+        )
+        proposal = TransactionProposal.objects.create(
+            kind="decline_option",
+            status=TransactionProposal.EXECUTED,
+            submitted_by=self.owner_user,
+            originating_team=self.team,
+            executed_at=timezone.now(),
+        )
+        TransactionAsset.objects.create(
+            proposal=proposal,
+            asset_type="player",
+            player=paddack,
+            from_team=self.team,
+            mlb_id=paddack.mlb_id,
+            raw_label=paddack.name,
+        )
+        before_proposals = TransactionProposal.objects.count()
+        job = ScheduledJob.objects.get(name="Settle declined options")
+        job.next_run = timezone.now() - timedelta(minutes=1)
+        job.save(update_fields=["next_run", "last_modified"])
+
+        run_due_jobs()
+        run_due_jobs()
+
+        job.refresh_from_db()
+        paddack.refresh_from_db()
+        run = job.runs.get()
+        self.assertEqual(run.status, JobRun.SUCCESS)
+        self.assertIn("Chris Paddack — off the roster", run.stdout)
+        self.assertFalse(job.enabled)
+        self.assertEqual(job.runs.count(), 1)
+        self.assertIsNone(paddack.team_id)
+        self.assertFalse(paddack.roster_foreign)
         self.assertEqual(TransactionProposal.objects.count(), before_proposals)
