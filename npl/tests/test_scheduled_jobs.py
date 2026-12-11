@@ -187,6 +187,7 @@ COMMAND_HELP_ARGUMENTS = {
     "restore_roster_service": [],
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
+    "settle_declined_options": [],
     "simulate_week": ["--season", "--week"],
     "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],
     "turn_over_rosters": ["--from-year", "--to-year", "--confirm"],
@@ -249,11 +250,11 @@ class CommandHelpUnitTests(SimpleTestCase):
         self.assertIn("&quot;load_fg_stats&quot;: &quot;&quot;", html)
 
 
-SEEDED_COMMANDS = ("reload_sheets", "live_update")
+SEEDED_COMMANDS = ("reload_sheets", "live_update", "settle_declined_options")
 
 
 def hold_seeded_jobs():
-    """The roster and stat jobs are due on the hour. Hold them so a tick test does not run them."""
+    """Hold the seeded jobs so a tick test does not run the hourly reload or the decline one-off."""
     models.ScheduledJob.objects.filter(command__in=SEEDED_COMMANDS).update(
         next_run=timezone.now() + timedelta(days=30)
     )
@@ -472,6 +473,19 @@ class SeededRosterJobTests(TestCase):
         self.assertEqual(job.mode, models.ScheduledJob.RECURRING)
         self.assertTrue(job.enabled)
         self.assertFalse(job.is_running)
+
+    def test_settle_declined_options_is_a_one_off_after_deploy(self):
+        job = models.ScheduledJob.objects.get(name="Settle declined options")
+        self.assertEqual(job.command, "settle_declined_options")
+        self.assertEqual(job.args, "")
+        self.assertEqual(job.mode, models.ScheduledJob.ONCE)
+        self.assertEqual(job.cron, "")
+        self.assertTrue(job.enabled)
+        self.assertFalse(job.is_running)
+        self.assertEqual(job.run_at, job.next_run)
+        self.assertIsNotNone(job.run_at)
+        self.assertGreater(job.run_at, timezone.now() - timedelta(minutes=5))
+        self.assertLess(job.run_at, timezone.now() + timedelta(minutes=21))
 
 
 class ScheduledJobE2ETests(TestCase):

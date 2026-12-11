@@ -75,6 +75,12 @@ def reserve_delta(code, team, assets, contract_terms=None):
         for player in players:
             if player.team_id == team.id and counts_on_reserve(player):
                 delta -= 1
+    if code == "decline_option":
+        from npl.transactions.declines import decline_leaves_roster
+
+        for player in players:
+            if player.team_id == team.id and counts_on_reserve(player) and decline_leaves_roster(player, team):
+                delta -= 1
     if code == "il_activate" or (code == "il_move" and listed in {"il_7", "il_56", "il_covid"}):
         for player in players:
             if player.team_id == team.id and player.roster_eosIL:
@@ -155,6 +161,31 @@ def _activation_source(assets, team_id):
     if len(labels) == 1:
         return labels[0]
     return "injured list"
+
+
+def _decline_action(name, assets, team):
+    """Sentence for a decline. None when this club is not declining anyone."""
+    from npl.transactions.declines import decline_leaves_roster
+
+    who = _player_label(assets, team.id)
+    leaves = False
+    stays = False
+    for asset in assets:
+        player = asset.get("player")
+        if player is None or getattr(player, "team_id", None) != team.id:
+            continue
+        if decline_leaves_roster(player, team):
+            leaves = True
+        else:
+            stays = True
+    if not leaves and not stays:
+        return None
+    if stays and not leaves:
+        return (
+            f"{name} declines {who}'s option. "
+            "A later guaranteed year keeps him on the roster."
+        )
+    return f"{name} declines {who}'s option and takes him off the roster."
 
 
 def _section_action(code, name, assets, team_id, contract_terms):
@@ -246,6 +277,11 @@ def impact_lines(code, team, assets, contract_terms=None):
                 action = f"{name} places {who} on the foreign list."
             lines.append(_with_counts(action, name, forty, reserve))
             continue
+        if code == "decline_option" and team is not None and team_id == team.id:
+            action = _decline_action(name, assets or [], team)
+            if action:
+                lines.append(_with_counts(action, name, forty, reserve))
+                continue
         if team is not None and team_id == team.id:
             action = _section_action(code, name, assets or [], team_id, contract_terms)
             if action:

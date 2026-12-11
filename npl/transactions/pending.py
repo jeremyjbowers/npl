@@ -88,9 +88,8 @@ def _current_salary(player, team):
     """This year's salary, or zero when that year is not on file.
 
     The proposals list asks for this on every open release, nontender, and
-    purchase while it builds the page. Read the amount alone. Loading the
-    whole year pulled in ``declined`` and returned 500 for the week of
-    2026-11-23 until that column's migration finished.
+    purchase while it builds the page. Read the amount alone. A declined
+    option year does not count.
     """
     contract_id = (
         models.Contract.objects.filter(player=player, team=team)
@@ -101,7 +100,9 @@ def _current_salary(player, team):
         return 0
     amount = (
         models.ContractYear.objects.filter(
-            contract_id=contract_id, year=models.LeagueSettings.year()
+            contract_id=contract_id,
+            year=models.LeagueSettings.year(),
+            declined=False,
         )
         .values_list("amount", flat=True)
         .first()
@@ -179,6 +180,18 @@ def money_moves(code, team, assets, contract_terms=None):
             if player is None:
                 continue
             salary = _current_salary(player, team)
+            if salary:
+                moves.append((team.id, "cap", salary))
+    # Declining the league-year option returns that amount to cap space.
+    # The buyout on the contract is not charged.
+    if code == "decline_option" and team is not None:
+        from npl.transactions.declines import cap_relief_for_decline
+
+        for asset in assets:
+            player = asset.get("player")
+            if player is None:
+                continue
+            salary = cap_relief_for_decline(player, team)
             if salary:
                 moves.append((team.id, "cap", salary))
     return moves
@@ -274,6 +287,15 @@ def forty_man_delta(code, team, assets, contract_terms=None):
         for asset in assets:
             player = asset.get("player")
             if player is not None and player.roster_40man and player.team_id == team.id:
+                delta -= 1
+    if code == "decline_option":
+        from npl.transactions.declines import decline_leaves_roster
+
+        for asset in assets:
+            player = asset.get("player")
+            if player is None or not player.roster_40man or player.team_id != team.id:
+                continue
+            if decline_leaves_roster(player, team):
                 delta -= 1
     # A restricted-list player may not have roster_40man set; nontender still removes him.
     if code == "non_tender":

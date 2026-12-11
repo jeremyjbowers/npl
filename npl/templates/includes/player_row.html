@@ -20,9 +20,13 @@
     {% if team %}
         {% if p.contract %}
             {% for year in p.contract.years %}
+            {% if year.declined %}
+            <td title="Declined">—</td>
+            {% else %}
             {% with cell_class=year.salary_class|salary_cell_class %}
             <td{% if cell_class %} class="{{ cell_class }}"{% endif %}{% if year.salary_label %} title="{{ year.salary_label }}"{% endif %}>{% if year.amount != "-" %}${% endif %}{{ year.amount|intcomma }}</td>
             {% endwith %}
+            {% endif %}
             {% endfor %}
             {% with cell_class=p.contract|buyout_cell_class %}
             <td{% if cell_class %} class="{{ cell_class }}"{% endif %}>{% if p.contract.buyout_amount %}${{ p.contract.buyout_amount|intcomma }}{% else %}—{% endif %}</td>

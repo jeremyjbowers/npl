@@ -1216,7 +1216,17 @@ class ContractYear(BaseModel):
     salary_class = models.CharField(max_length=32, choices=SALARY_CLASSES, default="guaranteed")
     declined = models.BooleanField(
         default=False,
-        help_text="The club filed a decline for this club, player, or vesting option. The salary figure stays as written.",
+        help_text=(
+            "The club filed a decline for this club, player, or vesting option. "
+            "The salary figure stays as written. It does not count as his salary."
+        ),
+    )
+    decline_settled = models.BooleanField(
+        default=False,
+        help_text=(
+            "Roster and cap for this declined option have been applied. "
+            "A second pass does not credit the cap again."
+        ),
     )
 
     class Meta:

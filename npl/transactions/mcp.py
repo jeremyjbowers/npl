@@ -55,8 +55,9 @@ def tool_manifest():
                 "Draft selections and auction bids are refused. A nontender, option, "
                 "recall, release, injured-list placement, purchase, in-limbo assignment, "
                 "and restricted-list placement update the roster when filed. A decline "
-                "option posts when filed and marks the option year declined. It does not "
-                "change the roster or the cap. A trade, a signing, and a waiver wait for "
+                "option posts when filed and marks the option year declined. That amount "
+                "is not his salary. He comes off the roster unless a later guaranteed year "
+                "still binds him. The buyout is not charged. A trade, a signing, and a waiver wait for "
                 "the league office. An MLB signing does not post on its own."
             ),
             "method": "POST",

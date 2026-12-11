@@ -340,7 +340,7 @@ class AutoPostTests(TestCase):
         self.assertEqual(self.team.cap_space, CAP)
         self.assertEqual(self.team.mlb_payroll, PAYROLL)
 
-    def test_decline_option_posts_and_leaves_the_roster_and_cap_alone(self):
+    def test_decline_option_posts_and_takes_him_off_when_nothing_later_is_guaranteed(self):
         self.season.phase = Season.OFFSEASON
         self.season.save(update_fields=["phase", "last_modified"])
         deal = Contract.objects.create(
@@ -362,8 +362,8 @@ class AutoPostTests(TestCase):
         self.assertEqual(posted.status_code, 200)
         self.assertContains(posted, "is posted")
         self.assertContains(posted, "The option year is marked declined.")
-        self.assertNotContains(posted, "The roster is updated.")
-        self.assertNotContains(posted, "The roster and the cap are updated.")
+        self.assertContains(posted, "He is off the roster.")
+        self.assertContains(posted, "That option salary returned to cap space.")
         self.assertNotContains(posted, "proposed for the Monday processing window")
 
         proposal = TransactionProposal.objects.get()
@@ -376,25 +376,26 @@ class AutoPostTests(TestCase):
         self.assertEqual(year.salary_class, "club_option")
         self.player.refresh_from_db()
         self.team.refresh_from_db()
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.player.roster_status, "MLB")
-        self.assertEqual(self.team.cap_space, CAP)
-        self.assertEqual(self.team.mlb_payroll, PAYROLL)
-        self.assertEqual(self.team.contract_salary, PAYROLL)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
+        self.assertEqual(self.player.roster_status, "")
+        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL - SALARY)
+        self.assertEqual(self.team.contract_salary, PAYROLL - SALARY)
         ledger = Transaction.objects.get(proposal=proposal)
         self.assertEqual(ledger.player_id, self.player.mlb_id)
         self.assertEqual(ledger.team_id, self.team.id)
+        self.assertIn(f"adds ${SALARY:,} to cap space", ledger.impact_summary)
 
         manifest_executed_moves()
         year.refresh_from_db()
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertTrue(year.declined)
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
-        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL - SALARY)
 
         with self.assertRaises(TransactionError):
             execute_proposal(self.owner_user, proposal)
@@ -483,6 +484,10 @@ class AutoPostTests(TestCase):
         self.assertEqual(posted.status, TransactionProposal.EXECUTED)
         self.assertFalse(other_reloaded_year.declined)
         self.assertEqual(waiting.status, TransactionProposal.PROPOSED)
+        self.player.refresh_from_db()
+        self.team.refresh_from_db()
+        self.assertIsNone(self.player.team_id)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)
 
     def test_a_decline_left_proposed_posts_when_a_director_approves_it(self):
         """A filing made before this change stays Proposed until a director posts it."""
@@ -525,8 +530,8 @@ class AutoPostTests(TestCase):
         self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
         self.assertTrue(year.declined)
         self.assertEqual(year.amount, SALARY)
-        self.assertEqual(self.player.team_id, self.team.id)
-        self.assertTrue(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
-        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+        self.assertIsNone(self.player.team_id)
+        self.assertFalse(self.player.roster_40man)
+        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL - SALARY)
         self.assertTrue(Transaction.objects.filter(proposal=proposal, player=self.player).exists())

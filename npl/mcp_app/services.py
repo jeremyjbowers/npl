@@ -957,6 +957,8 @@ def _payroll_lines(team, year):
         for item in contract.contractyear_set.all():
             if year and item.year != int(year):
                 continue
+            if item.declined:
+                continue
             lines.append(
                 {
                     "year": item.year,
