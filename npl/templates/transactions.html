@@ -17,9 +17,9 @@
         <a class="underline" href="/transactions/other/">other transactions</a>
         {% endif %}
     </p>
-    {% if user.is_authenticated %}
+    {% if owner_team or user.is_staff %}
     <p class="mt-2 text-sm"><a class="underline" href="/transactions/form/">Submit a transaction</a> lists every move a club can file.</p>
-    {% else %}
+    {% elif not user.is_authenticated %}
     <p class="mt-2 text-sm"><a class="underline" href="/accounts/login/">Log in</a> to file a transaction. The form lists every move a club can send.</p>
     {% endif %}
 </header>

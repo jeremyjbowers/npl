@@ -252,6 +252,19 @@ def team_detail(request, short_name):
     context["roster_sections"] = rosters.build_sections(players)
     return render(request, "team.html", context)
 
+def user_can_file(user):
+    """A director can file for any club. Everyone else only files for a club they own."""
+    if getattr(user, "is_staff", False):
+        return True
+    return teams_for_user(user).exists()
+
+
+def _no_club_filing(request):
+    context = utils.build_context(request)
+    context["can_file"] = False
+    return render(request, "transactions/form_step1.html", context)
+
+
 def get_next_processing_deadline():
     """Monday at 1:00 PM Eastern when a filing made now is processed."""
     from npl.transactions.weeks import deadline_for, processing_monday
@@ -265,6 +278,8 @@ def get_next_processing_week():
 @login_required
 def transaction_form_step1(request):
     """Step 1: Choose transaction type"""
+    if not user_can_file(request.user):
+        return _no_club_filing(request)
     if request.method == 'POST':
         form = TransactionTypeForm(request.POST)
         if form.is_valid():
@@ -283,6 +298,7 @@ def transaction_form_step1(request):
         'next_deadline': get_next_processing_deadline(),
         'league_phase': models.Season.league_phase(),
         'league_phase_label': dict(models.Season.PHASE_CHOICES).get(models.Season.league_phase(), ""),
+        'can_file': True,
     })
     
     return render(request, 'transactions/form_step1.html', context)
@@ -354,6 +370,8 @@ def trade_roster(request):
 @login_required
 def transaction_form_step2(request):
     """Step 2: Transaction-specific form"""
+    if not user_can_file(request.user):
+        return _no_club_filing(request)
     transaction_type = request.GET.get('type')
     
     if not transaction_type or transaction_type not in TRANSACTION_FORM_MAP:
@@ -771,6 +789,8 @@ def search(request):
 @login_required
 def my_wishlist(request):
     context = utils.build_context(request)
+    if context.get("owner_team") is None:
+        return render(request, "my/wishlist.html", context)
     context["wishlist"] = models.Wishlist.objects.get(team=context["owner_team"])
 
     # context['my_open_picks'] = models.DraftPick.objects.filter(team=context['team'], year=2025, season="offseason", draft_type="open")
@@ -807,6 +827,11 @@ def my_wishlist(request):
 @login_required
 def wishlist_bulk(request):
     context = utils.build_context(request, with_teams=False)
+    if context.get("owner_team") is None:
+        return JsonResponse(
+            {"success": False, "message": "This account is not linked to a club."},
+            status=403,
+        )
     wishlist = None
     wl = models.Wishlist.objects.filter(team=context["owner_team"])
     if len(wl) > 0:
@@ -825,6 +850,11 @@ def wishlist_bulk(request):
 @login_required
 def interesting_action(request, playerid):
     context = utils.build_context(request, with_teams=False)
+    if context.get("owner_team") is None:
+        return JsonResponse(
+            {"success": False, "message": "This account is not linked to a club."},
+            status=403,
+        )
     wl = models.Wishlist.objects.get(team=context["owner_team"])
     pl = models.Player.objects.get(mlb_id=playerid)
     w = models.WishlistPlayer.objects.get(wishlist=wl, player=pl)

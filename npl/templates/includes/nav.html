@@ -1,3 +1,5 @@
+{% load npl_tags %}
+{% can_file as show_filing %}
 <nav class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2" aria-label="Primary">
     <div class="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
         <a href="/" class="text-lg font-bold no-underline">THE NPL</a>
@@ -34,7 +36,9 @@
                 <button type="button" class="underline" aria-haspopup="true">Transactions ▼</button>
                 <div class="nav-dropdown-panel">
                     {% if user.is_authenticated %}
+                    {% if show_filing %}
                     <a href="/transactions/form/" class="block py-0.5 text-sm underline">Submit a transaction</a>
+                    {% endif %}
                     <a href="/transactions/list/" class="block py-0.5 text-sm underline">My submissions</a>
                     {% endif %}
                     <a href="/transactions/trades/" class="block py-0.5 text-sm underline">Trades</a>
@@ -108,7 +112,9 @@
         <a href="/players/search/" class="block underline">Players</a>
         <a href="/free-agents/" class="block underline">Free Agents</a>
         {% if user.is_authenticated %}
+        {% if show_filing %}
         <a href="/transactions/form/" class="block underline">Submit a transaction</a>
+        {% endif %}
         <div>
             <p class="mb-1 font-bold">Account</p>
             {% if owner_team %}

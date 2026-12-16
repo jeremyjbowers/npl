@@ -130,6 +130,7 @@ class LogTextUnitTests(SimpleTestCase):
 # Arguments a commissioner types, in order. An empty list means the command takes none.
 COMMAND_HELP_ARGUMENTS = {
     "accrue_service_time": ["--confirm"],
+    "add_login_accounts": ["--confirm"],
     "add_skipped_option_years": [],
     "activate_injured_list": ["--confirm"],
     "archive_download_fg_stats": ["season"],
@@ -189,6 +190,7 @@ COMMAND_HELP_ARGUMENTS = {
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "settle_declined_options": [],
+    "settle_offseason_outrights": ["--confirm"],
     "settle_vesting": [],
     "simulate_week": ["--season", "--week"],
     "sync_mlb_players": ["--season", "--dry-run", "--existing-only", "--mlb-ids", "--limit"],

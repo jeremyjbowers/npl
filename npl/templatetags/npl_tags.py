@@ -65,3 +65,21 @@ def smooth_timedelta(timedeltaobj):
         timetot += " and {} seconds".format(int(secs))
     return timetot
 
+
+@register.simple_tag(takes_context=True)
+def can_file(context):
+    """Whether this account may open the filing form.
+
+    Pages that build their own context already know the club. The sign-in
+    page does not, so the nav asks here instead of assuming every login
+    owns a club.
+    """
+    user = context.get("user")
+    if getattr(user, "is_staff", False):
+        return True
+    if "owner_team" in context:
+        return context["owner_team"] is not None
+    from npl.transactions.service import teams_for_user
+
+    return teams_for_user(user).exists()
+

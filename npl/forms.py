@@ -12,6 +12,7 @@ from django.db.models import Q
 from npl.transactions.catalog import ASSET_LABELS
 from npl.transactions.coverage import problems_for_trade
 from npl.transactions.rules import contract_signings_closed_reason, mlb_signing_closed_reason
+from npl.transactions.service import teams_for_user
 
 
 # What a manager can file from the site. Each headline on the menu links
@@ -167,34 +168,27 @@ class BaseTransactionForm(forms.Form):
         self.user = kwargs.pop('user', None)
         super().__init__(*args, **kwargs)
         
-        # Auto-populate team choices for logged-in user
-        if self.user and hasattr(self.user, 'owner'):
-            # Use the correct reverse relationship - Team.objects.filter(owners=user.owner)
-            teams = Team.objects.filter(owners=self.user.owner)
-            if teams.exists():
-                team_choices = [(team.id, team.full_name) for team in teams]
-                self.fields['team'] = forms.ChoiceField(
-                    choices=team_choices,
-                    widget=forms.Select(attrs={'class': 'select'}),
-                    label="Team"
-                )
-                # Auto-select if only one team
-                if len(team_choices) == 1:
-                    self.fields['team'].initial = team_choices[0][0]
-                    self.fields['team'].widget = forms.HiddenInput()
-                    
-                # Store the user's team for player filtering
-                self.user_team = teams.first() if len(team_choices) == 1 else None
-            else:
-                self.user_team = None
-        else:
-            # Fallback for users without owner relationship
+        # A club owner files for that club. A director with no club can still
+        # pick one. Anyone else gets no team field, so the form cannot file.
+        self.user_team = None
+        clubs = list(teams_for_user(self.user)) if self.user else []
+        if clubs:
+            team_choices = [(team.id, team.full_name) for team in clubs]
+            self.fields['team'] = forms.ChoiceField(
+                choices=team_choices,
+                widget=forms.Select(attrs={'class': 'select'}),
+                label="Team"
+            )
+            if len(team_choices) == 1:
+                self.fields['team'].initial = team_choices[0][0]
+                self.fields['team'].widget = forms.HiddenInput()
+                self.user_team = clubs[0]
+        elif self.user and getattr(self.user, "is_staff", False):
             self.fields['team'] = forms.ModelChoiceField(
                 queryset=Team.objects.filter(active=True),
                 widget=forms.Select(attrs={'class': 'select'}),
                 label="Team"
             )
-            self.user_team = None
 
     def get_player_queryset(self):
         """Override this method in subclasses to filter players appropriately"""
