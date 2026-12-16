@@ -55,6 +55,12 @@ class AccountNavTests(TestCase):
         self.assertIn('href="https://npldash.onrender.com/" class="underline" target="_blank" rel="noopener"', html)
         self.assertNotIn('href="/teams/navigators/" class="block py-0.5 text-sm font-bold underline" target="_blank"', html)
 
+    def test_the_login_page_still_offers_a_club_the_filing_link(self):
+        self.client.force_login(self.user)
+        login = self.client.get("/accounts/login/")
+        self.assertEqual(login.status_code, 200)
+        self.assertContains(login, "Submit a transaction")
+
     def test_signed_in_user_without_a_club_still_gets_the_menu(self):
         other = User.objects.create_user(email="solo@example.com", password="secret")
         self.client.force_login(other)

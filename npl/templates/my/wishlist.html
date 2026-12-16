@@ -3,6 +3,12 @@
 {% block title %}Wishlist — The NPL{% endblock %}
 
 {% block content %}
+{% if not owner_team %}
+<header class="mb-4">
+    <h1 class="text-2xl font-bold">Wishlist</h1>
+    <p>This account is not linked to a club.</p>
+</header>
+{% else %}
 <header class="mb-4">
     <h1 class="text-2xl font-bold">Wishlist</h1>
     <p class="text-sm">Drag a row to rank it. The order saves on its own.</p>
@@ -38,9 +44,11 @@
         </tbody>
     </table>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block extrascript %}
+{% if owner_team %}
 <script src="https://cdn.jsdelivr.net/npm/sortablejs@1.15.6/Sortable.min.js"></script>
 <script>
 document.addEventListener("DOMContentLoaded", function () {
@@ -75,4 +83,5 @@ document.addEventListener("DOMContentLoaded", function () {
     });
 });
 </script>
+{% endif %}
 {% endblock %}

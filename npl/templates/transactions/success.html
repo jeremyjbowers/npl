@@ -49,7 +49,7 @@
     {% endif %}
 
     <p class="mt-6 space-x-4">
-        <a href="/transactions/form/">Submit another</a>
+        {% if owner_team or user.is_staff %}<a href="/transactions/form/">Submit another</a>{% endif %}
         <a href="/transactions/list/">My transactions</a>
         <a href="/">Home</a>
     </p>
