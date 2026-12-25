@@ -8,7 +8,9 @@ class RequireLoginMiddleware:
     """Send anonymous browsers to the login page.
 
     Bearer APIs under /api/ keep their own 401 handling. Auth and robots stay
-    public so owners can sign in and crawlers can read Disallow.
+    public so owners can sign in and crawlers can read Disallow. /.well-known/
+    stays public so an MCP client that looks for OAuth discovery gets a plain
+    404 there, not the HTML login page.
     """
 
     EXEMPT_PREFIXES = (
@@ -17,6 +19,7 @@ class RequireLoginMiddleware:
         "/admin/login",
         "/api/",
         "/static/",
+        "/.well-known/",
     )
     EXEMPT_PATHS = frozenset({"/robots.txt"})
 
