@@ -7,10 +7,10 @@ import os
 from typing import Any
 
 import httpx
-from asgiref.sync import sync_to_async
 from mcp.server.fastmcp import FastMCP
 
 from npl.mcp_app import filings, services
+from npl.mcp_app.db import db_sync
 from npl.mcp_app.context import get_current_owner, require_current_owner
 
 
@@ -119,27 +119,27 @@ def _register_local_tools(mcp: FastMCP) -> None:
     async def get_season_context() -> str:
         """Current NPL season, phase, cap, and the authenticated owner's team."""
         owner = get_current_owner()
-        data = await sync_to_async(services.get_season_context)(owner=owner)
+        data = await db_sync(services.get_season_context, owner=owner)
         return _dump(data)
 
     @mcp.tool()
     async def list_teams() -> str:
         """List NPL clubs with division, owners, payroll, cap space, cash, and IFA pool. owners is id and name for each Owner."""
-        data = await sync_to_async(services.list_teams)()
+        data = await db_sync(services.list_teams)
         return _dump(data)
 
     @mcp.tool()
     async def get_team_roster(abbreviation: str | None = None) -> str:
         """Roster sections for one club. Omit abbreviation to use your club. WAR is the full MLB season. npl_lines are the club-split sim stats."""
         owner = get_current_owner()
-        data = await sync_to_async(services.get_team_roster)(abbreviation=abbreviation, owner=owner)
+        data = await db_sync(services.get_team_roster, abbreviation=abbreviation, owner=owner)
         return _dump(data)
 
     @mcp.tool()
     async def get_roster_compliance(abbreviation: str | None = None) -> str:
         """40-man and 85-man counts against the roster limits, plus any warnings."""
         owner = get_current_owner()
-        data = await sync_to_async(services.get_roster_compliance)(
+        data = await db_sync(services.get_roster_compliance,
             abbreviation=abbreviation, owner=owner
         )
         return _dump(data)
@@ -158,7 +158,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 100,
     ) -> str:
         """Search players. sort is name or war. war ranks by full-season MLB WAR. offset pages past the limit. total is the full match count."""
-        data = await sync_to_async(services.search_players)(
+        data = await db_sync(services.search_players,
             name=name,
             position=position,
             owned=owned,
@@ -184,7 +184,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 200,
     ) -> str:
         """Unowned players ranked by full-season MLB WAR. That WAR is not split by NPL club. Pass offset for the next page. pool is mlb_current, milb_current, mlb_prior, or milb_prior."""
-        data = await sync_to_async(services.list_free_agents)(
+        data = await db_sync(services.list_free_agents,
             name=name,
             position=position,
             level=level,
@@ -199,7 +199,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
     @mcp.tool()
     async def get_player(mlb_id: str) -> str:
         """One player: contract, full-season MLB WAR, club-split sim lines, and the NPL clubs he has been on."""
-        data = await sync_to_async(services.get_player)(mlb_id)
+        data = await db_sync(services.get_player, mlb_id)
         return _dump(data)
 
     @mcp.tool()
@@ -213,7 +213,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 500,
     ) -> str:
         """List draft picks. season is offseason or midseason. draft_type is open, aa, or balance. held=true is picks no player has been taken with."""
-        data = await sync_to_async(services.list_draft_picks)(
+        data = await db_sync(services.list_draft_picks,
             team=team,
             year=year,
             season=season,
@@ -233,7 +233,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 1000,
     ) -> str:
         """Unused draft picks still held by clubs, grouped by club name."""
-        data = await sync_to_async(services.list_pick_inventory)(
+        data = await db_sync(services.list_pick_inventory,
             team=team,
             year=year,
             season=season,
@@ -249,7 +249,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 200,
     ) -> str:
         """List trades. Each deal includes the players, draft picks, and cash each club received, plus club names."""
-        data = await sync_to_async(services.list_trades)(team=team, season=season, limit=limit)
+        data = await db_sync(services.list_trades, team=team, season=season, limit=limit)
         return _dump(data)
 
     @mcp.tool()
@@ -259,21 +259,21 @@ def _register_local_tools(mcp: FastMCP) -> None:
         limit: int = 200,
     ) -> str:
         """List posted ledger rows, including club names, draft-pick text, and cash."""
-        data = await sync_to_async(services.list_transactions)(team=team, year=year, limit=limit)
+        data = await db_sync(services.list_transactions, team=team, year=year, limit=limit)
         return _dump(data)
 
     @mcp.tool()
     async def get_my_wishlist() -> str:
         """Your club's wishlist, with rank, tier, notes, and tags."""
         owner = require_current_owner()
-        data = await sync_to_async(services.get_my_wishlist)(owner)
+        data = await db_sync(services.get_my_wishlist, owner)
         return _dump(data)
 
     @mcp.tool()
     async def list_auctions() -> str:
         """Open auctions. Bid amounts of other clubs stay hidden. my_bid is your club's bid."""
         owner = get_current_owner()
-        data = await sync_to_async(services.list_auctions)(owner=owner)
+        data = await db_sync(services.list_auctions, owner=owner)
         return _dump(data)
 
     @mcp.tool()
@@ -284,7 +284,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
     ) -> str:
         """Cash and IFA adjustments plus payroll_lines, the contract salary of each player. book is payroll, cash, or ifa. Omit abbreviation for your club."""
         owner = get_current_owner()
-        data = await sync_to_async(services.list_team_ledger)(
+        data = await db_sync(services.list_team_ledger,
             abbreviation=abbreviation, owner=owner, year=year, book=book
         )
         return _dump(data)
@@ -574,13 +574,13 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
     @mcp.tool()
     async def list_transaction_proposals() -> str:
         """Proposals your clubs have filed or been asked to agree to. This is not the posted ledger."""
-        data = await sync_to_async(filings.list_transaction_proposals)()
+        data = await db_sync(filings.list_transaction_proposals)
         return _dump(data)
 
     @mcp.tool()
     async def get_transaction_proposal(proposal_id: int) -> str:
         """One proposal your club is party to, including assets and who still has to agree."""
-        data = await sync_to_async(filings.get_transaction_proposal)(proposal_id)
+        data = await db_sync(filings.get_transaction_proposal, proposal_id)
         return _dump(data)
 
     @mcp.tool()
@@ -598,7 +598,7 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
         amount: int | None = None,
     ) -> str:
         """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. That amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
-        data = await sync_to_async(filings.create_transaction_proposal)(
+        data = await db_sync(filings.create_transaction_proposal,
             code=code,
             team=team,
             player=player,
@@ -616,25 +616,25 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
     @mcp.tool()
     async def agree_transaction(proposal_id: int) -> str:
         """Agree to a proposal waiting on your club. Needs a read-write key. The player stays put until the league office posts the move."""
-        data = await sync_to_async(filings.agree_transaction)(proposal_id)
+        data = await db_sync(filings.agree_transaction, proposal_id)
         return _dump(data)
 
     @mcp.tool()
     async def decline_transaction(proposal_id: int) -> str:
         """Decline a proposal waiting on your club. Needs a read-write key."""
-        data = await sync_to_async(filings.decline_transaction)(proposal_id)
+        data = await db_sync(filings.decline_transaction, proposal_id)
         return _dump(data)
 
     @mcp.tool()
     async def withdraw_transaction(proposal_id: int) -> str:
         """Withdraw a proposal your club filed. Needs a read-write key."""
-        data = await sync_to_async(filings.withdraw_transaction)(proposal_id)
+        data = await db_sync(filings.withdraw_transaction, proposal_id)
         return _dump(data)
 
     @mcp.tool()
     async def list_open_waivers() -> str:
         """Open waivers a club can claim. This is not an auction."""
-        data = await sync_to_async(filings.list_open_waivers)()
+        data = await db_sync(filings.list_open_waivers)
         return _dump(data)
 
     @mcp.tool()
@@ -644,5 +644,5 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
         team: str | int | None = None,
     ) -> str:
         """Claim a player on an open waiver. This is not an auction bid. Needs a read-write key."""
-        data = await sync_to_async(filings.claim_waiver)(waiver_id, notes=notes or "", team=team)
+        data = await db_sync(filings.claim_waiver, waiver_id, notes=notes or "", team=team)
         return _dump(data)

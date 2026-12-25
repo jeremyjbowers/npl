@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from contextlib import asynccontextmanager
 
-from asgiref.sync import sync_to_async
 from mcp.server.transport_security import TransportSecuritySettings
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
@@ -20,6 +19,7 @@ from npl.mcp_app.context import (
     set_current_owner,
     set_current_token,
 )
+from npl.mcp_app.db import db_sync
 from npl.mcp_app.tools import build_mcp
 
 
@@ -45,7 +45,7 @@ class OwnerBearerMiddleware:
         if not raw:
             raw = headers.get("x-npl-token", "").strip() or None
 
-        loaded = await sync_to_async(load_token)(raw)
+        loaded = await db_sync(load_token, raw)
         if loaded is None:
             body = b'{"error":"Unauthorized","detail":"Valid NPL API token required"}'
             await send(
