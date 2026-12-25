@@ -43,3 +43,24 @@ class SalaryCapTests(TestCase):
         payload = get_season_context()
         self.assertEqual(payload["year"], 2027)
         self.assertEqual(payload["salary_cap"], 186_928_269)
+
+    def test_future_projection_seasons_do_not_become_current(self):
+        # The books import stores one season per projected contract year.
+        Season.objects.create(year=2027, league_min=780_000)
+        for year in (2028, 2029, 2030, 2031):
+            Season.objects.create(year=year, salary_cap=182_462_308)
+        self.assertEqual(Season.current().year, 2027)
+        payload = get_season_context()
+        self.assertEqual(payload["year"], 2027)
+        self.assertEqual(payload["league_min"], 780_000)
+        self.assertEqual(payload["salary_cap"], 186_928_269)
+
+    def test_a_season_marked_current_still_wins(self):
+        Season.objects.create(year=2027)
+        Season.objects.create(year=2031, is_current=True)
+        self.assertEqual(Season.current().year, 2031)
+
+    def test_without_the_league_year_the_latest_earlier_season_is_used(self):
+        Season.objects.create(year=2026)
+        Season.objects.create(year=2030)
+        self.assertEqual(Season.current().year, 2026)
