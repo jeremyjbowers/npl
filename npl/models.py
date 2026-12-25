@@ -110,8 +110,15 @@ class Season(BaseModel):
     @classmethod
     def current(cls):
         season = cls.objects.filter(is_current=True).order_by("-year").first()
+        if season is not None:
+            return season
+        # No season is marked current. Fall back to the league year, not
+        # the latest row: the books import stores future seasons (through
+        # the last projected contract year) to hold their cap figures.
+        year = LeagueSettings.year()
+        season = cls.objects.filter(year=year).order_by("-id").first()
         if season is None:
-            season = cls.objects.order_by("-year").first()
+            season = cls.objects.filter(year__lte=year).order_by("-year", "-id").first()
         return season
 
     @classmethod
