@@ -8,6 +8,7 @@ walks executed proposals to fix roster or cap drift; run it via
 from django.db import transaction
 
 from npl import models
+from npl.payroll import refresh_books
 from npl.sheetload import settle_books
 from npl.transactions.pending import _current_salary
 
@@ -73,31 +74,24 @@ def manifest_executed_purchases():
 
 
 def _charge(team, salary):
-    """Lower cap space by this salary. Payroll rises by the same amount.
+    """Charge the new luxury tax to cash, then recalculate payroll and cap space.
 
     Passing the cap charges the new luxury tax to cash, the same way a
-    filing is checked before it is stored.
+    filing is checked before it is stored. Payroll and cap space come from
+    the contracts and the ledger, which already include this player.
     """
     salary = int(salary)
     settled = settle_books(team.cap_space, team.cash, cap_delta=-salary)
-    team.cap_space = settled["cap_after"]
     team.cash = settled["cash_after"]
-    team.mlb_payroll = (team.mlb_payroll or 0) + salary
-    team.contract_salary = (team.contract_salary or 0) + salary
     if settled["luxury_tax"]:
         team.cash_borrowing = (team.cash_borrowing or 0) + settled["luxury_tax"]
     team.save()
 
     season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
-    if season is None:
-        return
-    row = models.TeamSeason.objects.filter(team=team, season=season).first()
-    if row is None:
-        return
-    row.cap_space = team.cap_space
-    row.cash = team.cash
-    row.mlb_payroll = team.mlb_payroll
-    row.contract_salary = team.contract_salary
-    if settled["luxury_tax"]:
-        row.cash_borrowing = (row.cash_borrowing or 0) + settled["luxury_tax"]
-    row.save()
+    row = models.TeamSeason.objects.filter(team=team, season=season).first() if season else None
+    if row is not None:
+        row.cash = team.cash
+        if settled["luxury_tax"]:
+            row.cash_borrowing = (row.cash_borrowing or 0) + settled["luxury_tax"]
+        row.save()
+    refresh_books(team)

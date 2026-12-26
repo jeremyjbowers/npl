@@ -4,6 +4,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from npl.tests.books_helpers import seed_books
 from npl.models import (
     Contract,
     ContractYear,
@@ -64,6 +65,7 @@ class AutoPostTests(TestCase):
             mlb_payroll=PAYROLL,
             contract_salary=PAYROLL,
         )
+        seed_books(self.team, PAYROLL, CAP)
         self.client.force_login(self.owner_user)
 
     def _file(self, code, player=None, **kwargs):
@@ -352,6 +354,7 @@ class AutoPostTests(TestCase):
             amount=SALARY,
             salary_class="club_option",
         )
+        seed_books(self.team, PAYROLL, CAP)
         self.assertIn("decline_option", AUTO_POST)
 
         posted = self.client.post(
@@ -381,7 +384,7 @@ class AutoPostTests(TestCase):
         self.assertEqual(self.player.roster_status, "")
         self.assertEqual(self.team.cap_space, CAP + SALARY)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - SALARY)
-        self.assertEqual(self.team.contract_salary, PAYROLL - SALARY)
+        self.assertEqual(self.team.contract_salary, 0)
         ledger = Transaction.objects.get(proposal=proposal)
         self.assertEqual(ledger.player_id, self.player.mlb_id)
         self.assertEqual(ledger.team_id, self.team.id)
@@ -415,6 +418,7 @@ class AutoPostTests(TestCase):
             amount=SALARY,
             salary_class="club_option",
         )
+        seed_books(self.team, PAYROLL, CAP)
         self._file("decline_option")
         year.refresh_from_db()
         self.assertTrue(year.declined)
@@ -487,7 +491,9 @@ class AutoPostTests(TestCase):
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
-        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        # His salary came off. Still Proposed joined after the books were
+        # seeded, and his option year counts until his decline posts.
+        self.assertEqual(self.team.cap_space, CAP + SALARY - SALARY)
 
     def test_a_decline_left_proposed_posts_when_a_director_approves_it(self):
         """A filing made before this change stays Proposed until a director posts it."""
@@ -502,6 +508,7 @@ class AutoPostTests(TestCase):
             amount=SALARY,
             salary_class="club_option",
         )
+        seed_books(self.team, PAYROLL, CAP)
         proposal = TransactionProposal.objects.create(
             kind="decline_option",
             status=TransactionProposal.PROPOSED,

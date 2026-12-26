@@ -40,9 +40,10 @@ class CurrentYearColumnTests(SimpleTestCase):
     def test_reload_sheets_reads_the_team_tabs(self):
         with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
             "npl.management.commands.reload_sheets.manifest_executed_moves"
-        ) as manifest:
+        ) as manifest, patch("npl.management.commands.reload_sheets.refresh_all") as refresh:
             Command().handle()
         manifest.assert_called_once_with()
+        refresh.assert_called_once_with()
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
             [
@@ -61,10 +62,11 @@ class CurrentYearColumnTests(SimpleTestCase):
 
         with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
             "npl.management.commands.reload_sheets.manifest_executed_moves"
-        ) as manifest:
+        ) as manifest, patch("npl.management.commands.reload_sheets.refresh_all") as refresh:
             with self.assertRaises(CommandError) as raised:
                 Command().handle()
         manifest.assert_called_once_with()
+        refresh.assert_called_once_with()
         self.assertIn("initial_load_teams", str(raised.exception))
         self.assertEqual(
             [call.args[0] for call in mocked.call_args_list],
@@ -106,9 +108,12 @@ class CurrentYearBooksTests(TestCase):
             },
         )
         team.refresh_from_db()
-        self.assertEqual(team.mlb_payroll, 200)
+        # The sheet's payroll and cap space are not read. The site works
+        # them out from the 2027 contract year and the 2027 cap row.
+        self.assertEqual(team.mlb_payroll, 20)
         self.assertEqual(team.contract_salary, 20)
-        self.assertEqual(team.cap_space, 4)
+        self.assertEqual(team.cap_space, models.SalaryCap.amount_for(2027) - 20)
+        self.assertEqual(team.cash, 5)
 
 
 class AssignTeamsTests(TestCase):

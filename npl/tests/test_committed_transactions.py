@@ -8,6 +8,7 @@ from django.contrib.auth import get_user_model
 from django.core.management import call_command
 from django.test import TestCase
 
+from npl.tests.books_helpers import seed_books
 from npl.models import (
     Contract,
     ContractYear,
@@ -79,6 +80,7 @@ class CommittedPurchaseCheckTests(TestCase):
             contract_salary=PAYROLL,
             cash=CASH,
         )
+        seed_books(self.team, PAYROLL, CAP)
 
     def _approve(self, when=WHEN):
         proposal = create_proposal(

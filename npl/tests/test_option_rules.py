@@ -9,6 +9,7 @@ from django.core.management import call_command
 from django.test import TestCase
 
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team
+from npl.tests.books_helpers import seed_books
 from npl.sheetload import CLUB_OPTION, GUARANTEED, PLAYER_OPTION, VESTING_OPTION
 from npl.transactions.service import TransactionError, create_proposal
 from npl.transactions.vesting import MET, MISSED, vest_result
@@ -142,6 +143,7 @@ class OptionRuleTests(TestCase):
     def test_a_missed_vest_becomes_a_club_option_and_can_be_declined(self):
         arm = self._player("660814", "Missed Vest")
         deal, year = self._year(arm, VESTING_OPTION, OPTION, notes="Did not vest", buyout=BUYOUT)
+        seed_books(self.team, PAYROLL, CAP)
         posted = create_proposal(
             user=self.user,
             team=self.team,
@@ -342,6 +344,7 @@ class OptionRuleTests(TestCase):
             amount=1_000_000,
             salary_class=GUARANTEED,
         )
+        seed_books(self.team, PAYROLL, CAP)
         create_proposal(
             user=self.user,
             team=self.team,

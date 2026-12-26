@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
+from npl.tests.books_helpers import seed_books
 from npl.sheetload import GUARANTEED, PRE_ARB_0
 from npl.transactions.nontenders import manifest_executed_non_tenders
 from npl.transactions.service import create_proposal
@@ -68,6 +69,7 @@ class ApprovedNonTenderTests(TestCase):
             contract_salary=PAYROLL,
             cash=CASH,
         )
+        seed_books(self.team, PAYROLL, CAP)
         self.client.force_login(self.director)
 
     def _proposal(self):
@@ -96,7 +98,8 @@ class ApprovedNonTenderTests(TestCase):
         self.assertFalse(self.player.roster_40man)
         self.assertEqual(self.team.cap_space, CAP + SALARY)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - SALARY)
-        self.assertEqual(self.team.contract_salary, PAYROLL - SALARY)
+        # Contract salary is the contracts alone. Legumina was the only one.
+        self.assertEqual(self.team.contract_salary, 0)
 
         season_books = TeamSeason.objects.get(team=self.team)
         self.assertEqual(season_books.cap_space, CAP + SALARY)
@@ -173,6 +176,7 @@ class ApprovedNonTenderTests(TestCase):
             team=self.team,
             roster_doubleA=True,
         )
+        seed_books(self.team, PAYROLL, CAP)
 
         self.client.force_login(self.owner_user)
         form = NonTenderForm(user=self.owner_user)
@@ -198,7 +202,7 @@ class ApprovedNonTenderTests(TestCase):
         self.assertFalse(duplantier.roster_40man)
         self.assertEqual(self.team.cap_space, CAP + renewed)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - renewed)
-        self.assertEqual(self.team.contract_salary, PAYROLL - renewed)
+        self.assertEqual(self.team.contract_salary, SALARY)
         season_books = TeamSeason.objects.get(team=self.team)
         self.assertEqual(season_books.cap_space, CAP + renewed)
 

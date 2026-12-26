@@ -78,10 +78,7 @@ class Command(BaseCommand):
             parsed = parse_team_sheet(sheet)
             books = current_summary(parsed, models.LeagueSettings.year())
             if books:
-                if books.get("payroll") is not None:
-                    t.mlb_payroll = books["payroll"]
-                if books.get("cap_space") is not None:
-                    t.cap_space = books["cap_space"]
+                # Payroll and cap space come from the site's own tables (npl.payroll).
                 if books.get("cash") is not None:
                     t.cash = books["cash"]
                     t.cash_borrowing = max(0, -books["cash"])

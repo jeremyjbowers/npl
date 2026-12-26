@@ -13,6 +13,7 @@ from django.utils import timezone
 
 from npl.models import Contract, ContractYear, JobRun, Owner, Player, ScheduledJob, Season, Team, TeamSeason, Transaction, TransactionAsset, TransactionProposal
 from npl.scheduler import run_due_jobs
+from npl.tests.books_helpers import seed_books
 from npl.sheetload import CLUB_OPTION, GUARANTEED
 from npl.transactions.pending import _current_salary
 from npl.transactions.service import create_proposal
@@ -93,6 +94,7 @@ class DeclineOptionRosterTests(TestCase):
             amount=OPTION,
             salary_class=CLUB_OPTION,
         )
+        seed_books(self.team, PAYROLL, CAP)
 
         posted = self.client.post(
             "/transactions/form/step2/?type=decline_option",
@@ -121,7 +123,7 @@ class DeclineOptionRosterTests(TestCase):
         self.assertEqual(_current_salary(paddack, self.team), 0)
         self.assertEqual(self.team.cap_space, CAP + OPTION)
         self.assertEqual(self.team.mlb_payroll, PAYROLL - OPTION)
-        self.assertEqual(self.team.contract_salary, PAYROLL - OPTION)
+        self.assertEqual(self.team.contract_salary, 0)
         self.assertEqual(self.team.cash, CASH - BUYOUT)
         books = TeamSeason.objects.get(team=self.team)
         self.assertEqual(books.cap_space, CAP + OPTION)
@@ -161,6 +163,7 @@ class DeclineOptionRosterTests(TestCase):
             amount=LATER,
             salary_class=GUARANTEED,
         )
+        seed_books(self.team, PAYROLL, CAP)
 
         proposal = create_proposal(
             user=self.owner_user,
@@ -217,9 +220,13 @@ class DeclineOptionRosterTests(TestCase):
             year=settings.LEAGUE_YEAR,
             amount=OPTION,
             salary_class=CLUB_OPTION,
-            declined=True,
             decline_settled=False,
         )
+        # The books were stored while the option still counted. The decline
+        # was marked later and never settled.
+        seed_books(self.team, PAYROLL, CAP)
+        ContractYear.objects.filter(pk=option.pk).update(declined=True)
+        option.refresh_from_db()
         free_agent = Player.objects.create(
             mlb_id="663980",
             name="Unassigned Arm",

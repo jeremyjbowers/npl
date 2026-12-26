@@ -3,6 +3,7 @@
 from decimal import Decimal, InvalidOperation
 
 from npl import models
+from npl.payroll import refresh_books
 from npl.service_time import FIVE_PLUS, mark_five_plus
 from npl.sheetload import OPTION_CLASSES, current_summary, league_minimum
 from npl.transactions.clubs import current_team, franchise_number
@@ -155,24 +156,19 @@ def apply_finances(team, parsed, year=None):
     """Summary row, yearly projections, and the FINANCIALS ledger."""
     year = year or models.LeagueSettings.year()
     summary = current_summary(parsed, year)
-    contract_salary = 0
-    for row in parsed.get("players") or []:
-        for item in row.get("years") or []:
-            if item["year"] == year:
-                contract_salary += item["amount"]
     carried = 0
     for line in parsed.get("lines") or []:
         if line["year"] == year and "carried" in f"{line['label']} {line['detail']}".lower():
             carried += line["amount"]
 
+    # Payroll, contract salary, and cap space are worked out from the
+    # site's own tables once the ledger below is stored. The sheet's
+    # figures for them are not read.
     if summary:
-        _set_if(team, "mlb_payroll", summary.get("payroll"))
-        _set_if(team, "cap_space", summary.get("cap_space"))
         _set_if(team, "cash", summary.get("cash"))
         _set_if(team, "luxury_cap_space", summary.get("luxury"))
         if summary.get("cash") is not None:
             team.cash_borrowing = max(0, -summary["cash"])
-    team.contract_salary = contract_salary
     team.carried_salary = carried
     if parsed.get("founded"):
         team.initial_season = parsed["founded"]
@@ -207,11 +203,8 @@ def apply_finances(team, parsed, year=None):
         team_season = models.TeamSeason.objects.filter(team=team, season=season).first()
         if team_season is None:
             team_season = models.TeamSeason(team=team, season=season)
-        _set_if(team_season, "mlb_payroll", figures.get("payroll"))
-        _set_if(team_season, "cap_space", figures.get("cap_space"))
         _set_if(team_season, "cash", figures.get("cash"))
         if season_year == year:
-            team_season.contract_salary = contract_salary
             team_season.carried_salary = carried
             if summary:
                 _set_if(team_season, "luxury_cap_space", summary.get("luxury"))
@@ -220,13 +213,14 @@ def apply_finances(team, parsed, year=None):
                 _set_if(team_season, "roster_30_man", summary.get("roster_30"))
                 if summary.get("cash") is not None:
                     team_season.cash_borrowing = max(0, -summary["cash"])
-                if summary.get("payroll") is not None:
-                    team_season.mlb_payroll = summary["payroll"]
-                if summary.get("cap_space") is not None:
-                    team_season.cap_space = summary["cap_space"]
                 if summary.get("cash") is not None:
                     team_season.cash = summary["cash"]
         team_season.save()
+
+    refresh_books(team, year)
+    for season_year in parsed.get("projections") or {}:
+        if int(season_year) != int(year):
+            refresh_books(team, season_year)
 
 
 def apply_service_counts(player, row):
@@ -382,14 +376,13 @@ def apply_key_sheet(parsed):
             team = models.Team.objects.filter(short_name=short_name).first()
         if team is None:
             continue
-        _set_if(team, "cap_space", row.get("cap_space"))
+        # Cap space is worked out from the site's own tables, not this tab.
         _set_if(team, "cash", row.get("cash"))
         _set_if(team, "ifa", row.get("ifa"))
         team.save()
         team_season = models.TeamSeason.objects.filter(team=team, season=season).first()
         if team_season is None:
             team_season = models.TeamSeason(team=team, season=season)
-        _set_if(team_season, "cap_space", row.get("cap_space"))
         _set_if(team_season, "cash", row.get("cash"))
         _set_if(team_season, "ifa", row.get("ifa"))
         _set_if(team_season, "roster_85_man", row.get("roster_85"))
