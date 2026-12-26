@@ -11,6 +11,7 @@ sheet reload does not put a posted move back.
 """
 
 from npl import models
+from npl.payroll import refresh_all
 from npl.transactions.assignments import apply_assignment
 from npl.transactions.catalog import AUTO_POST
 from npl.transactions.nontenders import apply_non_tender, apply_release
@@ -55,4 +56,6 @@ def manifest_executed_moves():
     for proposal in proposals:
         for player, salary in apply_posted(proposal):
             applied.append((proposal.kind, player, salary))
+    # A contract reload can change payroll without any move applying here.
+    refresh_all()
     return applied

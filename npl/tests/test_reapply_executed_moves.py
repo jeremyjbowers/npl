@@ -8,6 +8,7 @@ from django.core.management import call_command
 from django.test import TestCase
 from io import StringIO
 
+from npl.tests.books_helpers import seed_books
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason
 from npl.sheetload import GUARANTEED
 from npl.transactions.service import create_proposal
@@ -61,6 +62,7 @@ class ReapplyExecutedMovesTests(TestCase):
             mlb_payroll=PAYROLL,
             contract_salary=PAYROLL,
         )
+        seed_books(self.team, PAYROLL, CAP)
 
     def test_reapply_fixes_an_executed_non_tender_left_on_the_roster(self):
         proposal = create_proposal(

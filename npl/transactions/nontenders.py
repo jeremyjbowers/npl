@@ -10,6 +10,7 @@ to fix any that still show the old roster or cap; run it via
 from django.db import transaction
 
 from npl import models
+from npl.payroll import refresh_books
 from npl.sheetload import settle_books
 from npl.transactions.pending import _current_salary
 
@@ -86,23 +87,18 @@ def _manifest_departures(kind, apply):
 
 
 def _release_cap(team, salary):
-    """Raise cap space by this salary and lower payroll by the same amount."""
+    """Settle cash for this salary leaving, then recalculate payroll and cap space.
+
+    The player is already off the club, so the recalculation drops his salary.
+    """
     salary = int(salary)
     settled = settle_books(team.cap_space, team.cash, cap_delta=salary)
-    team.cap_space = settled["cap_after"]
     team.cash = settled["cash_after"]
-    team.mlb_payroll = max(0, (team.mlb_payroll or 0) - salary)
-    team.contract_salary = max(0, (team.contract_salary or 0) - salary)
     team.save()
 
     season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
-    if season is None:
-        return
-    row = models.TeamSeason.objects.filter(team=team, season=season).first()
-    if row is None:
-        return
-    row.cap_space = team.cap_space
-    row.cash = team.cash
-    row.mlb_payroll = team.mlb_payroll
-    row.contract_salary = team.contract_salary
-    row.save()
+    row = models.TeamSeason.objects.filter(team=team, season=season).first() if season else None
+    if row is not None:
+        row.cash = team.cash
+        row.save()
+    refresh_books(team)

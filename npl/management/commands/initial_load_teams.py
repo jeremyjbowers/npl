@@ -98,7 +98,8 @@ class Command(BaseCommand):
             elif renaming:
                 team_obj.full_name = full_name
                 team_obj.short_name = short_name
-            for field in ("cap_space", "cash", "ifa"):
+            # Cap space comes from the site's own tables (npl.payroll), not the Key tab.
+            for field in ("cash", "ifa"):
                 if row.get(field) is not None:
                     setattr(team_obj, field, row[field])
             number = franchise_number(full_name)
@@ -110,7 +111,6 @@ class Command(BaseCommand):
             if team_season is None:
                 team_season = models.TeamSeason(team=team_obj, season=self.season)
             for field, source in (
-                ("cap_space", "cap_space"),
                 ("cash", "cash"),
                 ("ifa", "ifa"),
                 ("roster_85_man", "roster_85"),

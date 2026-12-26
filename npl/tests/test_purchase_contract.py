@@ -5,6 +5,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
+from npl.tests.books_helpers import seed_books
 from npl.transactions.purchases import manifest_executed_purchases
 from npl.transactions.service import create_proposal
 
@@ -64,6 +65,7 @@ class ApprovedPurchaseTests(TestCase):
             contract_salary=PAYROLL,
             cash=CASH,
         )
+        seed_books(self.team, PAYROLL, CAP)
         self.client.force_login(self.director)
 
     def _proposal(self):
@@ -96,7 +98,8 @@ class ApprovedPurchaseTests(TestCase):
         self.assertEqual(self.player.player_level, "MLB")
         self.assertEqual(self.team.cap_space, CAP - SALARY)
         self.assertEqual(self.team.mlb_payroll, PAYROLL + SALARY)
-        self.assertEqual(self.team.contract_salary, PAYROLL + SALARY)
+        # Contract salary is the contracts alone. Petty's is the only one.
+        self.assertEqual(self.team.contract_salary, SALARY)
         self.assertEqual(self.team.cash, CASH)
 
         season_books = TeamSeason.objects.get(team=self.team)
@@ -163,6 +166,7 @@ class ApprovedPurchaseTests(TestCase):
         self.player.roster_40man = True
         self.player.roster_doubleA = False
         self.player.save()
+        seed_books(self.team, PAYROLL, CAP)
         create_proposal(
             user=self.owner_user,
             team=self.team,

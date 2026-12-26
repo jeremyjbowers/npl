@@ -25,6 +25,7 @@ from django.db.models import Q
 
 from npl import models
 from npl.offseason.raises import super_two_line
+from npl.payroll import refresh_books
 from npl.service_time import service_amount
 from npl.sheetload import GUARANTEED, league_minimum
 from npl.transactions.commit_check import LEFT_THE_CLUB, log_bounds, row_code
@@ -304,7 +305,8 @@ def apply_decision(decision):
     Returns the action that was written, or None when nothing changed.
     Moving him to the non-roster also returns his league-year salary to
     cap space. The contract year stays, so a later purchase can charge it.
-    Leaving the club does not change the cap.
+    Leaving the club does not change the cap: his league-year salary
+    becomes a carried-salary line on the club's ledger.
     """
     player = models.Player.objects.select_related("team").get(pk=decision.player.pk)
     if player.team_id is None or not player.roster_outrighted:
@@ -355,6 +357,10 @@ def apply_decision(decision):
                 _release_cap(player.team, salary)
         return "non_roster"
     team_id = player.team_id
+    team = player.team
+    # Leaving the club does not change the cap: the league-year salary stays
+    # on its books as a carried-salary ledger line.
+    carried = league_year_salary(player) or 0
     updates = {}
     for field in player._meta.fields:
         if field.get_internal_type() == "BooleanField" and field.name.startswith("roster_"):
@@ -374,4 +380,14 @@ def apply_decision(decision):
     ).update(**updates)
     if not written:
         return None
+    if carried:
+        models.ClubLedgerEntry.objects.create(
+            team=team,
+            year=models.LeagueSettings.year(),
+            book=models.ClubLedgerEntry.PAYROLL,
+            label=player.name[:255],
+            detail="Carried salary: outright, left the club",
+            amount=carried,
+        )
+        refresh_books(team)
     return "free_agent"

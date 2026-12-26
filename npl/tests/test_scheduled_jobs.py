@@ -184,6 +184,7 @@ COMMAND_HELP_ARGUMENTS = {
     "purge_sim": ["--season", "--week"],
     "purge_spam_users": ["--delete", "--include-protected"],
     "reapply_executed_moves": [],
+    "recalculate_cap_space": ["--year", "--dry-run"],
     "reload": [],
     "reload_sheets": [],
     "restore_roster_service": [],

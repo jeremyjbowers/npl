@@ -7,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 
 from npl.forms import InjuredListForm
+from npl.tests.books_helpers import seed_books
 from npl.models import InjuredListStint, Owner, Player, Season, Team, TransactionProposal
 from npl.transactions.catalog import AUTO_POST
 from npl.transactions.moves import manifest_executed_moves
@@ -42,6 +43,7 @@ class InjuredListFormTests(TestCase):
         self.season = Season.objects.create(
             year=settings.LEAGUE_YEAR, phase=Season.REGULAR, is_current=True
         )
+        seed_books(self.team, 0, CAP)
         self.client.force_login(self.user)
 
     def _fill_40(self):

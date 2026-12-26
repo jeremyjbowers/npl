@@ -8,6 +8,7 @@ from django.conf import settings
 from django.core.management import call_command
 from django.test import TestCase
 
+from npl.tests.books_helpers import seed_books
 from npl.models import Contract, ContractYear, Player, Season, Team, TeamSeason, Transaction, TransactionProposal, TransactionType
 from npl.offseason.outrights import normalize_mls
 from npl.rosters import is_active_mlb
@@ -294,6 +295,7 @@ class OutrightSalaryCutTests(TestCase):
         self.mejia = self._outright("681347", "Juan Mejia", Decimal("1.038"), 1_365_001, "pre_arb_1")
         self.soriano = self._outright("681348", "George Soriano", Decimal("0.116"), 780_000, "pre_arb_0")
         self.shewmake = self._outright("681349", "Braden Shewmake", Decimal("1.049"), 1_100_001, "pre_arb_1")
+        seed_books(self.team, 5_450_106, 20_000_000)
 
     def _outright(self, mlb_id, name, service, amount, salary_class):
         player = _player(
@@ -344,7 +346,8 @@ class OutrightSalaryCutTests(TestCase):
         self.team.refresh_from_db()
         self.books.refresh_from_db()
         self.assertEqual(self.team.mlb_payroll, 5_450_106 - relieved)
-        self.assertEqual(self.team.contract_salary, 5_450_106 - relieved)
+        # Grove's salary stays as a carried-salary ledger line, not a contract.
+        self.assertEqual(self.team.contract_salary, 0)
         self.assertEqual(self.team.cap_space, 20_000_000 + relieved)
         self.assertEqual(self.team.cash, 1_000_000)
         self.assertEqual(self.books.mlb_payroll, self.team.mlb_payroll)
@@ -375,10 +378,7 @@ class OutrightSalaryCutTests(TestCase):
             amount=4_000_000,
             salary_class="guaranteed",
         )
-        self.team.mlb_payroll = 10_000_000
-        self.team.contract_salary = 10_000_000
-        self.team.cap_space = 30_000_000
-        self.team.save()
+        seed_books(self.team, 10_000_000, 30_000_000)
         call_command("settle_offseason_outrights", "--confirm", stdout=StringIO())
         for player in (guaranteed, at_twice, over, extended):
             player.refresh_from_db()

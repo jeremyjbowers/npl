@@ -11,6 +11,7 @@ from django.db import transaction
 from django.db.models import Q
 
 from npl import models
+from npl.payroll import refresh_books
 from npl.sheetload import GUARANTEED, OPTION_CLASSES
 from npl.transactions.nontenders import _clear_from_club
 from npl.transactions.rules import open_club_option_year
@@ -229,31 +230,20 @@ def _buyout_due(year):
 
 
 def _apply_books(team, salary, buyout):
-    """Return option salary to the cap and debit the buyout from cash.
+    """Debit the buyout from cash, then recalculate payroll and cap space.
 
-    Cutting payroll does not refund luxury tax already paid. A blank cash
-    balance becomes the buyout debit when there is one to charge.
+    The declined year no longer counts, so the recalculation returns that
+    option salary to the cap. Cutting payroll does not refund luxury tax
+    already paid. A blank cash balance becomes the buyout debit when there
+    is one to charge.
     """
-    salary = int(salary or 0)
     buyout = int(buyout or 0)
-    if salary:
-        team.cap_space = (team.cap_space or 0) + salary
-        team.mlb_payroll = max(0, (team.mlb_payroll or 0) - salary)
-        team.contract_salary = max(0, (team.contract_salary or 0) - salary)
     if buyout:
         team.cash = (team.cash or 0) - buyout
-    team.save()
-
-    season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
-    if season is None:
-        return
-    row = models.TeamSeason.objects.filter(team=team, season=season).first()
-    if row is None:
-        return
-    if salary:
-        row.cap_space = team.cap_space
-        row.mlb_payroll = team.mlb_payroll
-        row.contract_salary = team.contract_salary
-    if buyout:
-        row.cash = team.cash
-    row.save()
+        team.save()
+        season = models.Season.objects.filter(year=models.LeagueSettings.year()).first()
+        row = models.TeamSeason.objects.filter(team=team, season=season).first() if season else None
+        if row is not None:
+            row.cash = team.cash
+            row.save()
+    refresh_books(team)
