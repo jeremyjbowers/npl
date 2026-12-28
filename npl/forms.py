@@ -5,7 +5,7 @@ from django.forms import widgets
 from django.contrib.auth.decorators import login_required
 from django.utils import timezone
 from datetime import datetime, timedelta
-from .models import Team, Player, TransactionSubmission, Owner
+from .models import DraftPick, Team, Player, TransactionSubmission, Owner
 from users.models import User
 from django.db import models
 from django.db.models import Q
@@ -1053,11 +1053,22 @@ class TradeProposalForm(BaseTransactionForm):
             for player in Player.objects.filter(pk__in=player_ids).select_related("team")
         }
 
+        pick_ids = []
+        for piece in raw_pieces:
+            if isinstance(piece, dict) and self._pk(piece.get("draft_pick")) is not None:
+                pick_ids.append(self._pk(piece.get("draft_pick")))
+        draft_picks = {
+            pick.pk: pick
+            for pick in DraftPick.objects.filter(pk__in=pick_ids).select_related("team", "original_team")
+        }
+        if len(pick_ids) != len(set(pick_ids)):
+            raise forms.ValidationError("A pick is in this trade twice.")
+
         pieces = []
         resolved = []
         problems = []
         for index, piece in enumerate(raw_pieces, start=1):
-            built, asset, error = self._piece(piece, index, clubs, players)
+            built, asset, error = self._piece(piece, index, clubs, players, draft_picks)
             if error:
                 problems.append(error)
                 continue
@@ -1073,7 +1084,7 @@ class TradeProposalForm(BaseTransactionForm):
         cleaned["counterparty_teams"] = [club_id for club_id in club_ids if club_id != filing]
         return cleaned
 
-    def _piece(self, piece, index, clubs, players):
+    def _piece(self, piece, index, clubs, players, draft_picks=None):
         if not isinstance(piece, dict):
             return None, None, f"Piece {index} could not be read."
         kind = (piece.get("kind") or "").strip()
@@ -1121,6 +1132,16 @@ class TradeProposalForm(BaseTransactionForm):
             percent = piece.get("percent")
             contract_terms = {"year": year, "percent": percent, "salary": piece.get("salary")}
             label = f"Coverage of {player.name}, {year}"
+        elif kind == "draft_pick" and self._pk(piece.get("draft_pick")) is not None:
+            pick = (draft_picks or {}).get(self._pk(piece.get("draft_pick")))
+            if pick is None:
+                return None, None, f"Piece {index}: that draft pick is not on the site."
+            if pick.team_id != giver.pk:
+                holder = pick.team.short_name if pick.team_id else "no club"
+                return None, None, f"{pick.label} belongs to {holder}, so that club has to be the one sending it."
+            if pick.is_used:
+                return None, None, f"{pick.label} has already been used."
+            label = pick.label
         elif kind == "draft_pick" and not label:
             return None, None, f"Piece {index} needs a description of the pick."
         elif kind == "future_considerations" and not label:
@@ -1135,6 +1156,8 @@ class TradeProposalForm(BaseTransactionForm):
         }
         if player is not None and kind in {"player", "coverage", "future_considerations"}:
             built["player"] = player.pk
+        if kind == "draft_pick" and self._pk(piece.get("draft_pick")) is not None:
+            built["draft_pick"] = self._pk(piece.get("draft_pick"))
         asset = {
             "asset_type": kind,
             "from_team": giver,

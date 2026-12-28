@@ -91,5 +91,43 @@
     {% empty %}
     <p>No players are rostered.</p>
     {% endfor %}
+
+    <section class="mb-8" id="draft-picks" aria-labelledby="heading-draft-picks">
+        <h2 id="heading-draft-picks" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+            Draft picks ({{ draft_picks|length }})
+            <a href="#top" class="ml-2 text-xs font-normal">top</a>
+        </h2>
+        {% if draft_picks %}
+        <p class="mb-2 text-xs">Slot pool ${{ draft_slot_pool|intcomma }}. Slot money from rounds 1-5 is added to cash at the roster freeze. It moves with the pick in a trade.</p>
+        <div class="overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Draft</th>
+                        <th scope="col">Round</th>
+                        <th scope="col" class="text-right">Pick</th>
+                        <th scope="col" class="text-right">Overall</th>
+                        <th scope="col" class="text-right">Slot</th>
+                        <th scope="col">From</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for pick in draft_picks %}
+                    <tr>
+                        <td>{{ pick.year }} Rule 4</td>
+                        <td>{{ pick.round_name }}</td>
+                        <td class="text-right">{{ pick.pick_number|default:"—" }}</td>
+                        <td class="text-right">{{ pick.overall_pick_number|default:"—" }}</td>
+                        <td class="text-right">{% if pick.slot_value %}${{ pick.slot_value|intcomma }}{% else %}—{% endif %}</td>
+                        <td>{% if pick.original_team_id and pick.original_team_id != pick.team_id %}{{ pick.original_team.short_name }}{% else %}Own{% endif %}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No picks for the upcoming draft.</p>
+        {% endif %}
+    </section>
 </article>
 {% endblock %}

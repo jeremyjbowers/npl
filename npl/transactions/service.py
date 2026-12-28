@@ -141,6 +141,25 @@ def _terms_present(terms):
     return any(value not in (None, "", []) for value in terms.values())
 
 
+def _check_draft_picks(normalized):
+    """A traded pick has to belong to the club sending it and still be unused."""
+    seen = set()
+    for asset in normalized:
+        pick = asset.get("draft_pick")
+        if pick is None:
+            continue
+        if asset.get("asset_type") != ASSET_DRAFT_PICK:
+            raise TransactionError(f"{pick.label} has to be sent as a draft_pick piece.")
+        if pick.pk in seen:
+            raise TransactionError(f"{pick.label} is in this trade twice.")
+        seen.add(pick.pk)
+        if pick.team_id != asset["from_team"].pk:
+            holder = pick.team.short_name if pick.team_id else "no club"
+            raise TransactionError(f"{pick.label} belongs to {holder}, so that club has to be the one sending it.")
+        if pick.is_used:
+            raise TransactionError(f"{pick.label} has already been used.")
+
+
 def _normalize_asset(raw, originating_team, counterparty):
     if not isinstance(raw, dict):
         raise TransactionError("Each asset must be an object.")
@@ -151,8 +170,18 @@ def _normalize_asset(raw, originating_team, counterparty):
     if player is None and raw.get("mlb_id"):
         player = models.Player.objects.filter(mlb_id=str(raw["mlb_id"])).first()
     draft_pick = raw.get("draft_pick")
-    if draft_pick is not None and not isinstance(draft_pick, models.DraftPick):
-        draft_pick = models.DraftPick.objects.filter(pk=draft_pick).first()
+    if draft_pick not in (None, "") and not isinstance(draft_pick, models.DraftPick):
+        pick_id = draft_pick
+        try:
+            draft_pick = models.DraftPick.objects.filter(pk=int(pick_id)).first()
+        except (TypeError, ValueError):
+            draft_pick = None
+        if draft_pick is None:
+            raise TransactionError(f"Draft pick {pick_id} is not on the site. list_pick_inventory gives each pick's id.")
+    elif draft_pick == "":
+        draft_pick = None
+    if draft_pick is not None:
+        asset_type = raw.get("asset_type") or ASSET_DRAFT_PICK
     from_team = _resolve_team(raw.get("from_team")) if raw.get("from_team") else originating_team
     to_team = _resolve_team(raw.get("to_team")) if raw.get("to_team") else counterparty
     amount = raw.get("amount")
@@ -168,7 +197,7 @@ def _normalize_asset(raw, originating_team, counterparty):
         "to_team": to_team,
         "mlb_id": raw.get("mlb_id") or (player.mlb_id if player else None),
         "scoresheet_id": raw.get("scoresheet_id") or None,
-        "raw_label": raw.get("raw_label") or (player.name if player else None),
+        "raw_label": raw.get("raw_label") or (player.name if player else None) or (draft_pick.label if draft_pick else None),
         "qualifier": raw.get("qualifier") or sheet_asset_qualifier(raw.get("raw_label")) or "",
         "amount": amount,
         "contract_terms": raw.get("contract_terms") or None,
@@ -268,6 +297,7 @@ def create_proposal(
             involved.update(_payer_team_ids(asset))
         if team.pk not in involved:
             raise TransactionError("Your club has to send or receive something in the trade.")
+        _check_draft_picks(normalized)
         for club in parties:
             if club.pk not in involved:
                 raise TransactionError(

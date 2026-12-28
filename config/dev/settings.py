@@ -200,6 +200,9 @@ MAILGUN_API_KEY = os.environ.get("MAILGUN_API_KEY", None)
 ## SHEETS
 ROSTER_SHEET_ID = "1On6uRXLRQ3pzl2FHYRgWKCedsCdl6UNbNaSF6pwlGiw"
 LEAGUE_SHEET_ID = "1UQv_vnBBWUT8BiFRd7tAbvW4COWJ61BNkme7iyzf5po"
+# The Rule 4 draft sheet. It is the authority for who holds each pick and its
+# slot value. Its roster and cash columns are not read: the site keeps those.
+RULE4_SHEET_ID = os.environ.get("RULE4_SHEET_ID", "1T3LRIda4bGoZU681rwMosRCnPnkxT8s-B3uaz-vxOWI")
 
 ## LOOKUPS
 ROSTER_TEAM_IDS = [
