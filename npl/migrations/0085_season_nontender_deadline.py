@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("npl", "0083_draftpick_rule4_slots"),
+        ("npl", "0084_qualifying_offer_amount"),
     ]
 
     operations = [
