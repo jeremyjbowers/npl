@@ -76,6 +76,9 @@ def auction_bid_api(request, auctionid):
         )
         return JsonResponse(payload)
 
+    if auction.open_bidding:
+        return _open_bid(request, context, auction, payload)
+
     # Check if auction is expired
     if auction.is_expired():
         payload['message'] = "Bidding for this auction has ended."
@@ -144,6 +147,87 @@ def auction_bid_api(request, auctionid):
 
     return JsonResponse(payload)
 
+def _open_bid(request, context, auction, payload):
+    from npl import open_auctions
+
+    team = context.get("owner_team")
+    if not (context.get("owner") and team):
+        payload["message"] = "This bid was not cast by an owner of an NPL team."
+        return JsonResponse(payload)
+    raw = request.POST.get("bid") or request.GET.get("bid") or ""
+    try:
+        result = open_auctions.place_bid(auction.pk, team, raw)
+    except open_auctions.BidError as error:
+        payload["message"] = str(error)
+        return JsonResponse(payload)
+    fmt = lambda value: open_auctions.format_amount(auction, value)
+    payload["success"] = True
+    payload["auction"] = {"player": auction.player.name, "closes": result["closes"]}
+    payload["your_max"] = str(result["your_max"])
+    payload["price"] = str(result["price"])
+    payload["leading"] = result["leading"]
+    payload["next_minimum"] = str(result["next_minimum"])
+    if result["leading"]:
+        payload["message"] = (
+            f"You lead {auction.player.name} at {fmt(result['price'])}. Your maximum is {fmt(result['your_max'])}. "
+            f"Bidding closes {open_auctions.format_time(result['closes'])}."
+        )
+    else:
+        payload["message"] = (
+            f"Your maximum of {fmt(result['your_max'])} is in, but another club's maximum is higher. "
+            f"The price is now {fmt(result['price'])}."
+        )
+    return JsonResponse(payload)
+
+
+def _open_auction_context(owner_team, now):
+    """Offseason (points) and IFA (dollars) auctions with open bidding."""
+    from npl import open_auctions
+
+    rows = (
+        _auction_queryset()
+        .filter(open_bidding=True, active=True, closes__gte=now)
+        .select_related("holding_team")
+        .order_by("closes", "player__name")
+    )
+    live = {"points": [], "ifa": []}
+    upcoming = []
+    for auction in rows:
+        auction.kind_label = "IFA" if auction.auction_kind == models.Auction.IFA else "FA"
+        if auction.opens and auction.opens > now:
+            auction.opening_display = open_auctions.format_amount(auction, auction.opening_bid)
+            upcoming.append(auction)
+            continue
+        state = open_auctions.standing(auction)
+        fmt = lambda value, a=auction: open_auctions.format_amount(a, value)
+        auction.price_display = fmt(state["price"]) if state["price"] is not None else "—"
+        auction.minimum_display = fmt(auction.opening_bid)
+        auction.next_minimum = state["next_minimum"]
+        auction.next_minimum_display = fmt(state["next_minimum"])
+        auction.bid_total = state["bids"]
+        auction.step = "0.1" if open_auctions.is_points(auction) and auction.opening_bid is not None and auction.opening_bid < 11 else "1"
+        mine = None
+        if owner_team is not None:
+            mine = next((bid for bid in auction.mlbauctionbid_set.all() if bid.team_id == owner_team.id), None)
+        auction.your_max_display = fmt(mine.value()) if mine else ""
+        auction.you_lead = bool(state["leader"] is not None and owner_team is not None and state["leader"].id == owner_team.id)
+        auction.can_bid = owner_team is not None
+        auction.extended = bool(auction.original_closes and auction.closes > auction.original_closes)
+        live["ifa" if auction.auction_kind == models.Auction.IFA else "points"].append(auction)
+    recent = list(
+        models.Auction.objects.filter(open_bidding=True, closes__lt=now, closes__gte=now - timedelta(days=7))
+        .select_related("player")
+        .order_by("-closes")[:50]
+    )
+    return {
+        "points_auctions": live["points"],
+        "ifa_auctions": live["ifa"],
+        "upcoming_auctions": upcoming,
+        "recent_open_auctions": recent,
+        "offseason_open": models.LeagueSettings.offseason_auctions_are_open(),
+    }
+
+
 def _auction_queryset():
     bids = models.MLBAuctionBid.objects.select_related("team").order_by("-max_bid")
     return (
@@ -160,9 +244,10 @@ def auction_list(request):
 
     active_auctions = (
         _auction_queryset()
-        .filter(closes__gte=context['time'], active=True)
+        .filter(closes__gte=context['time'], active=True, open_bidding=False)
         .exclude(is_nomination=True)
     )
+    context.update(_open_auction_context(owner_team, context["time"]))
 
     context['auctions'] = []
     for auction in active_auctions:
@@ -1130,6 +1215,17 @@ def nominate_player_api(request, playerid):
     closes = auction.closes.strftime("%A, %B %d at %I:%M %p ET")
     payload["success"] = True
     payload["nomination_id"] = auction.id
+    if auction.open_bidding:
+        from npl import open_auctions
+
+        payload["message"] = (
+            f"{player.name} is nominated for {label} bidding. Bidding opens "
+            f"{open_auctions.format_time(auction.opens)} at "
+            f"{open_auctions.format_amount(auction, auction.opening_bid)} and closes "
+            f"{open_auctions.format_time(auction.closes)} unless a late bid extends it. "
+            "If nobody bids, your club signs him at the minimum."
+        )
+        return JsonResponse(payload)
     payload["message"] = (
         f"{player.name} is on this week's {label} auction. It closes {closes}. "
         "Bid your highest price. The winner pays $1 more than the second-highest bid."
@@ -1174,10 +1270,20 @@ def nominations_list(request):
         nomination_qs.filter(
             is_nomination=False,
             active=True,
+            open_bidding=False,
             nomination_details__isnull=False,
         ).order_by("-created")[:10]
     )
 
+    # Offseason and IFA nominators stay hidden: clubs are not told who holds
+    # the minimum-bid rights (Rule 7.2.4.3). Owners see their own.
+    owner_team = context.get("owner_team")
+    context["my_open_nominations"] = []
+    if owner_team is not None:
+        context["my_open_nominations"] = list(
+            nomination_qs.filter(open_bidding=True, nomination_details__nominating_team=owner_team)
+            .order_by("-created")[:25]
+        )
     return render(request, "nominations_list.html", context)
 
 LOG_PAGES = {

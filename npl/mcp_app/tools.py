@@ -42,7 +42,9 @@ INSTRUCTIONS = (
     "signing does not post on its own. "
     "agree_transaction, decline_transaction, "
     "and withdraw_transaction answer a proposal. claim_waiver claims an open "
-    "waiver and is not an auction bid. A read-only key can look these up and "
+    "waiver and is not an auction bid. nominate_free_agent and place_auction_bid "
+    "run offseason and IFA auctions (open bidding: a bid is your maximum and can only go up). "
+    "A read-only key can look these up and "
     "cannot file. list_transaction_proposals is what has been filed. "
     "list_transactions is the posted ledger. "
     "Tools named staff_ are for league staff only and refuse any other key. "
@@ -278,7 +280,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
 
     @mcp.tool()
     async def list_auctions() -> str:
-        """Open auctions. Bid amounts of other clubs stay hidden. my_bid is your club's bid."""
+        """Open and upcoming auctions. Other clubs' bids and identities stay hidden. my_bid is your club's bid (your maximum in an open auction). Open offseason and IFA auctions also show the current price, next_minimum, bid_count and whether you lead."""
         owner = get_current_owner()
         data = await db_sync(services.list_auctions, owner=owner)
         return _dump(data)
@@ -653,6 +655,18 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
     ) -> str:
         """Claim a player on an open waiver. This is not an auction bid. Needs a read-write key."""
         data = await db_sync(filings.claim_waiver, waiver_id, notes=notes or "", team=team)
+        return _dump(data)
+
+    @mcp.tool()
+    async def nominate_free_agent(player: str | int, kind: str = "fa") -> str:
+        """Nominate an unowned player for auction. player is the mlb_id. kind is fa (free agent) or ifa. In the offseason he posts the next day at 3 PM ET for open bidding, and if nobody bids your club signs him at the minimum. Needs a read-write key."""
+        data = await db_sync(filings.nominate_free_agent, player, kind=kind)
+        return _dump(data)
+
+    @mcp.tool()
+    async def place_auction_bid(auction_id: int, amount: str) -> str:
+        """Bid in an open offseason or IFA auction (see list_auctions). amount is your maximum: whole points from 11, 0.1-9.9 for a minor-league contract when the auction allows it, or whole dollars for IFA. The site bids for you only as high as needed. Bids can be raised, never lowered. Needs a read-write key."""
+        data = await db_sync(filings.place_auction_bid, auction_id, amount)
         return _dump(data)
 
 

@@ -41,9 +41,12 @@ def next_friday_3pm(current_time=None):
 
 
 OUT_OF_SEASON = (
-    "In-season free-agent auctions run during the regular season. "
-    "Offseason auctions are a separate process."
+    "Nominations open in the regular season, and in the offseason once the directors open offseason free agency."
 )
+
+
+def offseason_open(phase):
+    return phase != models.Season.REGULAR and models.LeagueSettings.offseason_auctions_are_open()
 
 
 def previously_owned_ids(mlb_ids):
@@ -95,7 +98,8 @@ def nomination_state(player, phase=None, season=None, today=None, previously_own
             previously_owned=previously_owned,
         )
         show_ifa = eligible
-        if phase != models.Season.REGULAR:
+        window_open = phase == models.Season.REGULAR or offseason_open(phase)
+        if not window_open:
             fa_reason = OUT_OF_SEASON
             if eligible:
                 ifa_reason = OUT_OF_SEASON
@@ -109,7 +113,7 @@ def nomination_state(player, phase=None, season=None, today=None, previously_own
         else:
             fa_reason = ""
             can_fa = True
-        if eligible and phase == models.Season.REGULAR:
+        if eligible and window_open:
             ifa_reason = ""
             can_ifa = True
     return {
@@ -173,6 +177,9 @@ def nominate_player(team, player, kind, reason=""):
             f"{player.name} is already on an auction that closes {existing.closes.strftime('%A, %B %d at %I:%M %p ET')}."
         )
 
+    if offseason_open(models.Season.league_phase()):
+        return _nominate_offseason(team, player, kind, now)
+
     if kind == "fa":
         auction_kind = models.Auction.IN_SEASON
         label = "free-agent"
@@ -197,4 +204,23 @@ def nominate_player(team, player, kind, reason=""):
             reason=reason,
         )
     auction.nomination_label = label
+    return auction
+
+
+def _nominate_offseason(team, player, kind, now):
+    """Offseason and IFA nominations post the next day for open bidding.
+
+    The nominating club is bound to sign him at the minimum if nobody
+    bids (Rules 6.2.3 and 7.2.4.1). Other clubs are not told who
+    nominated him.
+    """
+    from npl import open_auctions
+
+    auction_kind = models.AuctionMinimum.IFA if kind == "ifa" else models.AuctionMinimum.OFFSEASON
+    try:
+        opens = open_auctions.next_posting_time(auction_kind, now)
+        auction = open_auctions.post_auction(player, auction_kind, opens, nominating_team=team)
+    except open_auctions.BidError as error:
+        raise NominationError(str(error))
+    auction.nomination_label = "IFA" if kind == "ifa" else "offseason free-agent"
     return auction

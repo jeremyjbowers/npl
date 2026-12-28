@@ -923,8 +923,25 @@ def list_auctions(owner=None):
             if team is not None and bid.team_id == team.id:
                 my_bid = str(bid.max_bid_decimal) if bid.max_bid_decimal is not None else bid.max_bid
         player = auction.player
+        extra = {}
+        if auction.open_bidding:
+            from npl import open_auctions
+
+            state = open_auctions.standing(auction)
+            extra = {
+                "open_bidding": True,
+                "opens": auction.opens.isoformat() if auction.opens else None,
+                "minimum": str(auction.opening_bid) if auction.opening_bid is not None else None,
+                "price": str(state["price"]) if state["price"] is not None else None,
+                "next_minimum": str(state["next_minimum"]),
+                "bid_count": state["bids"],
+                "leading": bool(team is not None and state["leader"] is not None and state["leader"].id == team.id),
+                "holding_status": auction.holding_status or None,
+                "holding_team": (auction.holding_team.abbreviation if auction.holding_team_id else None),
+            }
         payload.append(
             {
+                **extra,
                 "id": auction.id,
                 "player": player.name if player else None,
                 "mlb_id": player.mlb_id if player else None,

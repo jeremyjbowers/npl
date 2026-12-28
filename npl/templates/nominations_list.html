@@ -6,8 +6,30 @@
 {% block content %}
 <header class="mb-4">
     <h1 class="text-2xl font-bold">Player Nominations</h1>
-    <p class="mt-1 max-w-2xl text-sm">During the season, nominating a free agent who has appeared in the majors puts him on Friday's auction. IFA is only offered for a player who meets the international free-agent rules. One bid per club. The winner pays $1 more than the second-highest bid. Offseason auctions are separate.</p>
+    <p class="mt-1 max-w-2xl text-sm">During the season, nominating a free agent who has appeared in the majors puts him on Friday's auction. IFA is only offered for a player who meets the international free-agent rules. One bid per club. The winner pays $1 more than the second-highest bid. Offseason and IFA nominations post the next day at 3 PM ET on the <a class="underline" href="/auctions/">auctions page</a>. If nobody bids, the nominating club signs him at the minimum. Other clubs are not told who nominated him.</p>
 </header>
+
+{% if my_open_nominations %}
+<div class="mb-6">
+    <h2 class="mb-2 text-lg font-bold">Your offseason and IFA nominations</h2>
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead><tr><th scope="col">Player</th><th scope="col">Opens (ET)</th><th scope="col">Closes (ET)</th><th scope="col">Minimum</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                {% for auction in my_open_nominations %}
+                <tr>
+                    <td><a href="/players/{{ auction.player.mlb_id }}/">{{ auction.player.name }}</a></td>
+                    <td>{{ auction.opens|date:"n/j/Y G:i" }}</td>
+                    <td>{{ auction.closes|date:"n/j/Y G:i" }}</td>
+                    <td>{{ auction.minimum_label }}</td>
+                    <td>{{ auction.result_note|default:"—" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endif %}
 
 <div class="mb-6">
     <h2 class="mb-2 text-lg font-bold">Pending review ({{ pending_nominations|length }})</h2>
