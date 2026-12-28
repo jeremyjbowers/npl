@@ -3,6 +3,7 @@ from decimal import Decimal
 
 from npl.sheetload import buyout_cell_class as buyout_marker
 from npl.sheetload import salary_cell_class as salary_marker
+from npl.sheetload import salary_cell_tag as salary_tag
 
 register = template.Library()
 
@@ -10,6 +11,35 @@ register = template.Library()
 @register.filter(name="salary_cell_class")
 def salary_cell_class(value):
     return salary_marker(value)
+
+
+@register.filter(name="salary_cell_tag")
+def salary_cell_tag(value):
+    return salary_tag(value)
+
+
+_STATIC_VERSIONS = {}
+
+
+@register.simple_tag
+def static_version(path):
+    """Short hash of a static file's contents.
+
+    The stylesheet URL carries it so a CDN or browser copy of an older
+    npl.css is never reused after a deploy changes the file.
+    """
+    if path not in _STATIC_VERSIONS:
+        import hashlib
+
+        from django.contrib.staticfiles import finders
+
+        found = finders.find(path)
+        digest = ""
+        if found:
+            with open(found, "rb") as handle:
+                digest = hashlib.md5(handle.read()).hexdigest()[:10]
+        _STATIC_VERSIONS[path] = digest
+    return _STATIC_VERSIONS[path]
 
 
 @register.filter(name="buyout_cell_class")

@@ -1,11 +1,11 @@
-{% load static %}
+{% load static npl_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}The NPL{% endblock %}</title>
-    <link rel="stylesheet" href="{% static 'css/npl.css' %}">
+    <link rel="stylesheet" href="{% static 'css/npl.css' %}?v={% static_version 'css/npl.css' %}">
     {% block extra_head %}{% endblock %}
 </head>
 <body class="bg-white text-black text-sm leading-tight">
@@ -64,9 +64,6 @@
             </div>
         </div>
 
-        <p class="border-b border-gray-200 px-3 py-1 text-xs">
-            This site is in beta. Keep using the Google forms and sheets until this note is gone.
-        </p>
     </div>
 
     <main id="content" class="px-3 py-4">

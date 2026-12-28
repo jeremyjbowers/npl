@@ -39,15 +39,7 @@
         · P {{ pos_counts.P }}
         {% if pos_counts.UT %}· UT {{ pos_counts.UT }}{% endif %}
     </p>
-    {% if pending_player_count %}
-    <p class="mt-2 text-xs text-gray-600">Grey rows are in a proposal that has not been processed. The letters in parentheses name the move. They stay on the club until Monday.</p>
-    {% endif %}
-    <p class="salary-key mt-3 text-xs">
-        <span class="salary-club_option">Club option</span>
-        · <span class="salary-vesting_option">Vesting option</span>
-        · <span class="salary-player_option">Player option</span>
-        · <span class="salary-buyout">Buyout</span>
-    </p>
+    <p class="salary-key mt-2 text-xs">Option years are tagged <span class="salary-club_option">CO</span> club, <span class="salary-vesting_option">VO</span> vesting and <span class="salary-player_option">PO</span> player.</p>
     </div>
     {% for section in roster_sections %}
     <section class="mb-8" id="{{ section.anchor }}" aria-labelledby="heading-{{ section.anchor }}">
