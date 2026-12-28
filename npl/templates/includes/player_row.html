@@ -23,8 +23,8 @@
             {% if year.declined %}
             <td title="Declined">—</td>
             {% else %}
-            {% with cell_class=year.salary_class|salary_cell_class %}
-            <td{% if cell_class %} class="{{ cell_class }}"{% endif %}{% if year.salary_label %} title="{{ year.salary_label }}"{% endif %}>{% if year.amount != "-" %}${% endif %}{{ year.amount|intcomma }}</td>
+            {% with cell_class=year.salary_class|salary_cell_class tag=year.salary_class|salary_cell_tag %}
+            <td{% if cell_class %} class="{{ cell_class }}"{% endif %}{% if year.salary_label %} title="{{ year.salary_label }}"{% endif %}>{% if year.amount != "-" %}${% endif %}{{ year.amount|intcomma }}{% if tag %} <abbr class="opt-tag" title="{{ tag.1 }}">{{ tag.0 }}</abbr>{% endif %}</td>
             {% endwith %}
             {% endif %}
             {% endfor %}

@@ -113,6 +113,11 @@ class OptionColorTests(SimpleTestCase):
         self.assertIn('class="salary-player_option"', html)
         self.assertIn('class="salary-buyout"', html)
         self.assertIn("$250,000", html)
+        # Each option year carries a text tag so it reads without color.
+        self.assertIn('<abbr class="opt-tag" title="Club option">CO</abbr>', html)
+        self.assertIn('<abbr class="opt-tag" title="Vesting option">VO</abbr>', html)
+        self.assertIn('<abbr class="opt-tag" title="Player option or opt-out">PO</abbr>', html)
+        self.assertEqual(html.count('class="opt-tag"'), 3)
         self.assertIn(">3.000</td>", html)
         self.assertIn(">1</td>", html)
 
@@ -172,9 +177,9 @@ class OptionColorTests(SimpleTestCase):
             request=request,
         )
         self.assertEqual(html.count('class="salary-key'), 1)
-        self.assertIn(">Club option<", html)
-        self.assertIn(">Vesting option<", html)
-        self.assertIn(">Player option<", html)
-        self.assertIn(">Buyout<", html)
+        self.assertIn('<span class="salary-club_option">CO</span> club', html)
+        self.assertIn('<span class="salary-vesting_option">VO</span> vesting', html)
+        self.assertIn('<span class="salary-player_option">PO</span> player', html)
+        self.assertIn(">Buyout<", html)  # the column header
         self.assertIn('colspan="17"', html)
         self.assertIn("<td>—</td>", html)

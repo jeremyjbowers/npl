@@ -35,6 +35,18 @@ OPTION_CELL_CLASS = {
 }
 BUYOUT_CELL_CLASS = "salary-buyout"
 
+# Short tag printed in an option-year cell so the year reads without color.
+OPTION_CELL_TAG = {
+    CLUB_OPTION: ("CO", "Club option"),
+    VESTING_OPTION: ("VO", "Vesting option"),
+    PLAYER_OPTION: ("PO", "Player option or opt-out"),
+}
+
+
+def salary_cell_tag(name):
+    """(tag, label) for an option year, or None for every other year."""
+    return OPTION_CELL_TAG.get(name or "")
+
 
 def salary_cell_class(name):
     """CSS class for a contract year. Only option years are marked."""
