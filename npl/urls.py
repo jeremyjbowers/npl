@@ -110,6 +110,8 @@ urlpatterns = [
     path("teams/<str:short_name>/cards/", game_views.team_cards, name="team_cards"),
     path("teams/<str:short_name>/cards/<int:year>/<int:week>/", game_views.team_cards, name="team_cards_week"),
     path("teams/<str:short_name>/", views.team_detail),
+    path("teams/<str:short_name>/financials/", views.team_financials, name="team_financials"),
+    path("teams/<str:short_name>/transactions/", views.team_transactions, name="team_transactions"),
     path("teams/my/wishlist/", views.my_wishlist),
     path("robots.txt", views.robots_txt),
     path("", views.index, name='index'),

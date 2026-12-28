@@ -213,7 +213,14 @@ def player_detail(request, playerid):
     context["transaction_blocks"] = group_log(ledger_for_player(context["p"]))
     return render(request, "player.html", context)
 
-def team_detail(request, short_name):
+TEAM_TABS = (
+    ("roster", "Roster", ""),
+    ("financials", "Financials", "financials/"),
+    ("transactions", "Transactions", "transactions/"),
+)
+
+
+def _team_context(request, short_name, tab):
     context = utils.build_context(request)
     context["team"] = get_object_or_404(
         models.Team.objects.select_related("league", "division").prefetch_related("owners"),
@@ -225,12 +232,22 @@ def team_detail(request, short_name):
     context["viewer_owns"] = request.user.is_authenticated and any(
         owner.user_id == request.user.id for owner in context["owners"]
     )
+    base = f"/teams/{(team.short_name or '').lower()}/"
+    context["team_tab"] = tab
+    context["team_tabs"] = [
+        {"key": key, "label": label, "href": base + suffix} for key, label, suffix in TEAM_TABS
+    ]
+    return context
+
+
+def team_detail(request, short_name):
+    """Roster tab: the default team page."""
+    context = _team_context(request, short_name, "roster")
+    team = context["team"]
 
     from npl.transactions.pending import (
         annotate_players,
-        attach_money,
         hints_for_team,
-        money_for_teams,
         open_proposals,
     )
 
@@ -245,18 +262,55 @@ def team_detail(request, short_name):
         .defer("stats", "scoresheet_defense", "scoresheet_offense")
         .prefetch_related(Prefetch("contract_set", queryset=contracts))
     )
-    proposals = open_proposals()
-    players = annotate_players(players, hints_for_team(team, proposals))
-    attach_money(team, money_for_teams(proposals))
+    players = annotate_players(players, hints_for_team(team, open_proposals()))
     context["pending_player_count"] = sum(1 for player in players if getattr(player, "pending_hint", None))
     context.update(rosters.summarize(players))
     context["roster_sections"] = rosters.build_sections(players)
-    from npl.draft_picks import team_pick_summary
+    return render(request, "team.html", context)
 
+
+def team_financials(request, short_name):
+    """Financials tab: cap, cash, carried salary and draft picks (picks carry slot money)."""
+    context = _team_context(request, short_name, "financials")
+    team = context["team"]
+
+    from npl.draft_picks import team_pick_summary
+    from npl.transactions.pending import attach_money, money_for_teams, open_proposals
+
+    attach_money(team, money_for_teams(open_proposals()))
     picks = team_pick_summary(team)
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]
     context["carried_salary_years"] = payroll.carried_salary_years(team)
+    return render(request, "team.html", context)
+
+
+TEAM_LOG_PAGE_SIZE = 100
+
+
+def team_transactions(request, short_name):
+    """Transactions tab: posted ledger lines that involve this club, newest first."""
+    context = _team_context(request, short_name, "transactions")
+    team = context["team"]
+    rows = (
+        models.Transaction.objects.filter(
+            Q(team=team) | Q(acquiring_team=team) | Q(trade__teams=team)
+        )
+        .distinct()
+        .select_related("player", "team", "acquiring_team", "transaction_type", "trade")
+        .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
+        .prefetch_related(*trade_card_prefetches())
+        .order_by("-date", "-id")
+    )
+    paginator = Paginator(rows, TEAM_LOG_PAGE_SIZE)
+    try:
+        page = paginator.page(request.GET.get("page"))
+    except PageNotAnInteger:
+        page = paginator.page(1)
+    except EmptyPage:
+        page = paginator.page(paginator.num_pages)
+    context["page_obj"] = page
+    context["blocks"] = group_log(page.object_list)
     return render(request, "team.html", context)
 
 def user_can_file(user):
