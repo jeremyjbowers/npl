@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-from npl.mcp_app import filings, roster_status, services, staff
+from npl.mcp_app import filings, roster_status, services, staff, staff_records
 from npl.mcp_app.db import db_sync
 from npl.mcp_app.context import get_current_owner, require_current_owner
 
@@ -45,7 +45,10 @@ INSTRUCTIONS = (
     "waiver and is not an auction bid. A read-only key can look these up and "
     "cannot file. list_transaction_proposals is what has been filed. "
     "list_transactions is the posted ledger. "
-    "Tools named staff_ are for league staff only and refuse any other key."
+    "Tools named staff_ are for league staff only and refuse any other key. "
+    "staff_list_models, staff_describe_model, staff_search_objects, staff_get_object, "
+    "staff_create_object, staff_update_object, and staff_delete_object read and edit "
+    "any record, like the Django admin; writes preview until dry_run is false."
 )
 
 
@@ -701,5 +704,83 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         """Staff only. Roster fixes made with staff_set_roster_status, newest first, with the flags before and after and who made them."""
         data = await db_sync(
             roster_status.list_roster_corrections, team=team, mlb_id=mlb_id, limit=limit
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_list_models() -> str:
+        """Staff only. Every database model the staff_*_object tools can reach, with its row count, whether it can be created or deleted here, and a caution when a direct edit skips league logic. These generic tools are the MCP version of the Django admin, for edge cases no purpose-built tool covers. Prefer a purpose-built tool when one fits."""
+        return _dump(await db_sync(staff_records.list_models))
+
+    @mcp.tool()
+    async def staff_describe_model(model: str) -> str:
+        """Staff only. A model's fields: type, null, choices, related model, whether writable and why not. model is a name such as Player, contractyear, or npl.player. Secret fields (password and API key hashes) are left out."""
+        return _dump(await db_sync(staff_records.describe_model, model))
+
+    @mcp.tool()
+    async def staff_search_objects(
+        model: str,
+        filters: dict[str, Any] | None = None,
+        q: str | None = None,
+        order_by: list[str] | None = None,
+        fields: list[str] | None = None,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> str:
+        """Staff only. Find records of any model. filters is an object of Django lookups, such as {"mlb_id": "607208"} or {"team__abbreviation": "DUR", "year__gte": 2027}. q searches the model's text fields (contains, any case). order_by is field names, - for descending. fields limits the columns returned. Foreign keys come back as the related row's key (id, or mlb_id for a player). limit is at most 200; page with next_offset."""
+        data = await db_sync(
+            staff_records.search_objects,
+            model,
+            filters=filters,
+            q=q,
+            order_by=order_by,
+            fields=fields,
+            limit=limit,
+            offset=offset,
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_get_object(model: str, pk: str | int) -> str:
+        """Staff only. One record by primary key, with every field, the text of each related row, and the model's caution."""
+        return _dump(await db_sync(staff_records.get_object, model, pk))
+
+    @mcp.tool()
+    async def staff_create_object(
+        model: str,
+        values: dict[str, Any],
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Create a record of any model, like Add in the Django admin. values maps field names to values; a foreign key takes the related row's key (key in staff_describe_model: id, or mlb_id for a player), a many-to-many a list of ids. The model's validation and the admin's save logic run, so a one-off ScheduledJob (mode once, run_at) gets its next_run as in the admin. dry_run true (the default) saves inside a transaction and rolls it back, so the preview shows the exact row. Show it to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. This writes only the row: it posts no league move."""
+        data = await db_sync(
+            staff_records.create_object, model, values, dry_run=dry_run, note=note or ""
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_update_object(
+        model: str,
+        pk: str | int,
+        values: dict[str, Any],
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Change fields on one record of any model, like Change in the Django admin. values maps field names to new values; only those fields are validated and changed, though save() may recompute others (the preview shows every field that changes). dry_run true (the default) rolls the save back. Show the preview to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. Account privileges and secrets can't be changed. This changes only the row: it does not post, undo, or replay a league move. Read the caution."""
+        data = await db_sync(
+            staff_records.update_object, model, pk, values, dry_run=dry_run, note=note or ""
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_delete_object(
+        model: str,
+        pk: str | int,
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Delete one record of any model. dry_run true (the default) deletes inside a transaction and rolls it back, so by_model shows every row the delete would cascade to. Show it to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. Accounts and API keys can't be deleted here."""
+        data = await db_sync(
+            staff_records.delete_object, model, pk, dry_run=dry_run, note=note or ""
         )
         return _dump(data)
