@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("npl", "0081_proposal_books_applied_at"),
+        ("npl", "0082_roster_correction"),
     ]
 
     operations = [
