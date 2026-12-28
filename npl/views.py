@@ -36,6 +36,7 @@ from npl.transactions.trades import (
     group_log,
     join_parties,
     receives_for_proposal,
+    attach_carried_salary,
     trade_card_prefetches,
     trade_rows_q,
 )
@@ -250,6 +251,11 @@ def team_detail(request, short_name):
     context["pending_player_count"] = sum(1 for player in players if getattr(player, "pending_hint", None))
     context.update(rosters.summarize(players))
     context["roster_sections"] = rosters.build_sections(players)
+    from npl.draft_picks import team_pick_summary
+
+    picks = team_pick_summary(team)
+    context["draft_picks"] = picks["picks"]
+    context["draft_slot_pool"] = picks["slot_pool"]
     context["carried_salary_years"] = payroll.carried_salary_years(team)
     return render(request, "team.html", context)
 
@@ -347,6 +353,11 @@ def trade_roster(request):
         models.Player.objects.filter(team__in=teams).select_related("team").order_by("name")
     )
     years = years_by_player(players)
+    from npl.draft_picks import open_picks, pick_brief
+
+    picks_by_team = {team.pk: [] for team in teams}
+    for pick in open_picks(teams):
+        picks_by_team.setdefault(pick.team_id, []).append(pick_brief(pick))
     by_team = {team.pk: [] for team in teams}
     for player in players:
         by_team.setdefault(player.team_id, []).append(
@@ -361,7 +372,12 @@ def trade_roster(request):
             "phase": models.Season.league_phase(),
             "league_year": league_year(),
             "teams": [
-                {"id": team.pk, "name": team.short_name, "players": by_team.get(team.pk, [])}
+                {
+                    "id": team.pk,
+                    "name": team.short_name,
+                    "players": by_team.get(team.pk, []),
+                    "picks": picks_by_team.get(team.pk, []),
+                }
                 for team in teams
             ],
         }
@@ -576,6 +592,7 @@ def proposal_detail_page(request, proposal_id):
         "flags": flags,
         "checks_pass": not flags,
         "receives": receives_for_proposal(proposal),
+        "assets": attach_carried_salary(proposal),
         "trade_parties": join_parties(party_names),
         "posted_trade": posted_trade,
     })

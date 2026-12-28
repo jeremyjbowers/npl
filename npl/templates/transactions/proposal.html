@@ -16,7 +16,7 @@
     </nav>
 
     <header class="mb-4 border-b border-gray-300 pb-3">
-        <h1 class="text-2xl font-bold">proposal {{ proposal.id }}: {% if headline.club_name %}{% if headline.club.short_name %}<a class="underline" href="/teams/{{ headline.club.short_name|lower }}/">{{ headline.club_name }}</a>{% else %}{{ headline.club_name }}{% endif %} {% endif %}{{ headline.verb }}{% for piece in headline.pieces %}{% if not forloop.first %}{% if forloop.last %} and{% else %},{% endif %}{% endif %} {% if piece.player %}{% include "includes/linked_player.html" with player=piece.player label=piece.label %}{% else %}{{ piece.label }}{% endif %}{% if piece.position or piece.mlb %} ({% if piece.position %}{{ piece.position }}{% endif %}{% if piece.position and piece.mlb %}, {% endif %}{{ piece.mlb }}){% endif %}{% if piece.suffix %} {{ piece.suffix }}{% endif %}{% endfor %}</h1>
+        <h1 class="text-2xl font-bold">proposal {{ proposal.id }}: {% if headline.summary %}{{ headline.summary }}{% else %}{% if headline.club_name %}{% if headline.club.short_name %}<a class="underline" href="/teams/{{ headline.club.short_name|lower }}/">{{ headline.club_name }}</a>{% else %}{{ headline.club_name }}{% endif %} {% endif %}{{ headline.verb }}{% for piece in headline.pieces %}{% if not forloop.first %}{% if forloop.last %} and{% else %},{% endif %}{% endif %} {% if piece.player %}{% include "includes/linked_player.html" with player=piece.player label=piece.label %}{% else %}{{ piece.label }}{% endif %}{% if piece.position or piece.mlb %} ({% if piece.position %}{{ piece.position }}{% endif %}{% if piece.position and piece.mlb %}, {% endif %}{{ piece.mlb }}){% endif %}{% if piece.suffix %} {{ piece.suffix }}{% endif %}{% endfor %}{% endif %}</h1>
         {% if proposal.created %}
         <p class="mt-2">Filed week {{ proposal.created|date:"W" }}, {{ proposal.created|date:"M j, Y, g:i A" }} ET</p>
         {% endif %}
@@ -41,6 +41,7 @@
                     {% if asset.player %}{% include "includes/linked_player.html" with player=asset.player label=asset.player.name %}{% else %}{{ asset.raw_label|default:asset.asset_type }}{% endif %}
                     {% if asset.from_team %} from <a class="underline" href="/teams/{{ asset.from_team.short_name|lower }}/">{{ asset.from_team.short_name }}</a>{% endif %}
                     {% if asset.amount %} · ${{ asset.amount|intcomma }}{% endif %}
+                    {% include "includes/carried_salary.html" %}
                 </li>
                 {% endfor %}
             </ul>
@@ -52,7 +53,7 @@
     <section class="mb-6">
         <h2 class="mb-2 text-lg font-bold">What would move</h2>
         <ul class="mt-1 list-disc pl-5">
-            {% for asset in proposal.assets.all %}
+            {% for asset in assets %}
             <li>
                 {% if asset.player %}{% include "includes/linked_player.html" with player=asset.player label=asset.player.name %}{% else %}{{ asset.raw_label|default:asset.asset_type }}{% endif %}
                 {% if asset.from_team %} from {{ asset.from_team.short_name }}{% endif %}
@@ -61,13 +62,7 @@
                 {% if can_see_terms and asset.contract_terms.years %}
                 <span class="text-xs text-gray-600">· {{ asset.contract_terms.years }} years, ${{ asset.contract_terms.total|default:0|intcomma }}</span>
                 {% endif %}
-                {% if asset.contract_terms.coverage %}
-                <ul class="mt-1 list-disc pl-5 text-xs text-gray-600">
-                    {% for row in asset.contract_terms.coverage %}
-                    <li>{{ row.year }}: {% for payer in row.payers %}{% if not forloop.first %}, {% endif %}{{ payer.name|default:payer.team }} ${{ payer.amount|default:0|intcomma }}{% endfor %}</li>
-                    {% endfor %}
-                </ul>
-                {% endif %}
+                {% include "includes/carried_salary.html" %}
             </li>
             {% empty %}
             <li>No assets listed.</li>
@@ -77,7 +72,12 @@
     {% endif %}
     {% endif %}
 
-    {% if can_see_terms and proposal.notes and "http" in proposal.notes %}
+    {% if can_see_terms and proposal.notes and proposal.kind == "trade" %}
+    <section class="mb-4">
+        <h2 class="mb-2 text-lg font-bold">Notes</h2>
+        <p class="whitespace-pre-line">{{ proposal.notes }}</p>
+    </section>
+    {% elif can_see_terms and proposal.notes and "http" in proposal.notes %}
     <p class="mb-4">{{ proposal.notes }}</p>
     {% endif %}
 

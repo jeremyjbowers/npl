@@ -73,6 +73,14 @@ class TransactionProposal(BaseModel):
     notes = models.TextField(blank=True, null=True)
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=WEB)
     executed_at = models.DateTimeField(blank=True, null=True)
+    books_applied_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text=(
+            "When a posted trade moved its players, contracts, picks, and money onto the clubs. "
+            "A sheet reload replays only trades with this set."
+        ),
+    )
     contract_terms = models.JSONField(blank=True, null=True)
     auction = models.ForeignKey(
         Auction, on_delete=models.SET_NULL, blank=True, null=True, related_name="proposals"
@@ -595,3 +603,34 @@ class ApiToken(BaseModel):
     @property
     def allows_write(self):
         return self.scope == self.READ_WRITE and self.is_active
+
+
+class RosterCorrection(BaseModel):
+    """A league-office fix to a player's roster section.
+
+    Staff use it when the site shows a player in the wrong place, such as on
+    option in the offseason. It is not a transaction: nothing posts to the
+    ledger, and no option, waiver, or service time is charged. A sheet reload
+    writes the workbook back over the roster, so ``manifest_executed_moves``
+    replays corrections in time order with the posted filings.
+    """
+
+    player = models.ForeignKey(Player, on_delete=models.CASCADE, related_name="roster_corrections")
+    team = models.ForeignKey(Team, on_delete=models.CASCADE, related_name="roster_corrections")
+    status = models.CharField(max_length=32)
+    flags_before = models.JSONField(default=dict, blank=True)
+    flags_after = models.JSONField(default=dict, blank=True)
+    note = models.TextField(blank=True, default="")
+    made_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="roster_corrections",
+    )
+
+    class Meta:
+        ordering = ["-created", "-id"]
+
+    def __unicode__(self):
+        return f"{self.player} set to {self.status} ({self.team})"
