@@ -4,11 +4,15 @@ Purchases and non-tenders already apply when they post. A release uses
 that same departure. A decline marks the option year, stops counting that
 salary, takes him off the roster unless a later guaranteed year binds
 him, and debits the buyout from cash. An exercise locks a club option as
-salary. The other filings in ``AUTO_POST`` use the assignment flags.
+salary. A trade moves its players, contracts, picks, carried salary, cap
+space, cash, and IFA pool space (``trade_moves``). The other filings in
+``AUTO_POST`` use the assignment flags.
 ``manifest_executed_moves`` walks executed proposals from oldest to
 newest so a later recall is not undone by an earlier option, and so a
 sheet reload does not put a posted move back.
 """
+
+from django.db.models import Q
 
 from npl import models
 from npl.payroll import refresh_all
@@ -35,6 +39,10 @@ def apply_posted(proposal):
         from npl.transactions.exercises import apply_exercise
 
         return apply_exercise(proposal)
+    if kind == "trade":
+        from npl.transactions.trade_moves import apply_trade
+
+        return apply_trade(proposal)
     return apply_assignment(proposal)
 
 
@@ -45,9 +53,11 @@ def manifest_executed_moves():
     apply function, so a second run does not charge or credit the cap again.
     A decline is marked again on the contract year a contract load just wrote.
     """
+    # A trade replays only when this site applied it. Trades posted before
+    # that are already on the club sheets.
     proposals = (
         models.TransactionProposal.objects.filter(
-            kind__in=AUTO_POST,
+            Q(kind__in=AUTO_POST) | Q(kind="trade", books_applied_at__isnull=False),
             status=models.TransactionProposal.EXECUTED,
         )
         .order_by("executed_at", "id")

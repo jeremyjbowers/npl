@@ -73,6 +73,14 @@ class TransactionProposal(BaseModel):
     notes = models.TextField(blank=True, null=True)
     source = models.CharField(max_length=16, choices=SOURCE_CHOICES, default=WEB)
     executed_at = models.DateTimeField(blank=True, null=True)
+    books_applied_at = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text=(
+            "When a posted trade moved its players, contracts, picks, and money onto the clubs. "
+            "A sheet reload replays only trades with this set."
+        ),
+    )
     contract_terms = models.JSONField(blank=True, null=True)
     auction = models.ForeignKey(
         Auction, on_delete=models.SET_NULL, blank=True, null=True, related_name="proposals"
