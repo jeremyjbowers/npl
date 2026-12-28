@@ -23,7 +23,7 @@ import ujson as json
 from datetime import date, datetime, timedelta
 import pytz
 
-from npl import auctions, free_agents, models, rosters, utils
+from npl import auctions, free_agents, models, payroll, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
 from npl.transactions.declines import result_sentence
@@ -256,6 +256,7 @@ def team_detail(request, short_name):
     picks = team_pick_summary(team)
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]
+    context["carried_salary_years"] = payroll.carried_salary_years(team)
     return render(request, "team.html", context)
 
 def user_can_file(user):
