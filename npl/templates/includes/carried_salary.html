@@ -1,0 +1,12 @@
+{% load humanize %}{% if asset.asset_type == "coverage" and asset.from_team %}
+<p class="text-sm">Salary coverage: {% if asset.from_team.short_name %}<a class="underline" href="/teams/{{ asset.from_team.short_name|lower }}/">{{ asset.from_team.short_name }}</a>{% else %}{{ asset.from_team.name }}{% endif %} pays ${{ asset.amount|default:0|intcomma }}{% if asset.contract_terms.year %} of his {{ asset.contract_terms.year }} salary{% endif %}{% if asset.to_team %} for {{ asset.to_team.short_name }}{% endif %}.</p>
+{% endif %}{% if asset.carried %}
+<div class="carried-salary text-sm">
+    <p class="font-bold">Carried salary</p>
+    <ul class="list-disc pl-5">
+        {% for row in asset.carried %}
+        <li>{{ row.year }}: {% for payer in row.payers %}{% if not forloop.first %}, {% endif %}{% if payer.club %}{% if payer.club.short_name %}<a class="underline" href="/teams/{{ payer.club.short_name|lower }}/">{{ payer.club.short_name }}</a>{% else %}{{ payer.club.name }}{% endif %}{% else %}{{ payer.name|default:"Another club" }}{% endif %} pays ${{ payer.amount|intcomma }}{% endfor %}{% if row.salary %} of ${{ row.salary|intcomma }}{% endif %}</li>
+        {% endfor %}
+    </ul>
+</div>
+{% endif %}

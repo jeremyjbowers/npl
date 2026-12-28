@@ -67,8 +67,70 @@ _MONEY = {
 }
 
 
+def _club_code(club):
+    if club is None:
+        return ""
+    return (club.abbreviation or club.short_name or "").upper()
+
+
+def trade_summary(proposal):
+    """A short title for a trade: the clubs, how many players, and what else rides along.
+
+    "DUR-GMBH 7-player trade with carried salary". The pieces are listed below
+    the title, so it only has to say what kind of deal this is.
+    """
+    from npl.transactions.trades import attach_carried_salary
+
+    clubs = []
+    if proposal.originating_team_id:
+        clubs.append(proposal.originating_team)
+    for party in proposal.parties.all():
+        if party.team_id and all(club.pk != party.team_id for club in clubs):
+            clubs.append(party.team)
+    assets = attach_carried_salary(proposal)
+    for asset in assets:
+        for club in (asset.from_team, asset.to_team):
+            if club is not None and all(known.pk != club.pk for known in clubs):
+                clubs.append(club)
+    codes = "-".join(code for code in (_club_code(club) for club in clubs) if code)
+
+    counts = []
+    players = sum(1 for asset in assets if asset.asset_type == ASSET_PLAYER)
+    picks = sum(1 for asset in assets if asset.asset_type == ASSET_DRAFT_PICK)
+    if players:
+        counts.append(f"{players}-player")
+    if picks:
+        counts.append(f"{picks}-pick")
+    extras = []
+    for kind, word in ((ASSET_CASH, "cash"), (ASSET_CAP, "cap space"), (ASSET_IFA, "IFA space")):
+        if any(asset.asset_type == kind for asset in assets):
+            extras.append(word)
+    if any(
+        getattr(asset, "carried", None) or asset.asset_type in (ASSET_CARRIED_SALARY, ASSET_COVERAGE)
+        for asset in assets
+    ):
+        extras.append("carried salary")
+    if any(asset.asset_type == ASSET_FUTURE for asset in assets):
+        extras.append("a PTBNL")
+    text = " ".join(part for part in (codes, ", ".join(counts), "trade") if part)
+    if extras:
+        text = f"{text} with {_english_join(extras)}"
+    return text
+
+
 def filing_headline(proposal):
     """The sentence at the top of the review page, plus whether the body adds more."""
+    if proposal.kind == "trade":
+        summary = trade_summary(proposal)
+        return {
+            "verb": "trade",
+            "club": None,
+            "club_name": "",
+            "pieces": [],
+            "summary": summary,
+            "text": f"proposal {proposal.id}: {summary}",
+            "show_pieces": True,
+        }
     pieces = [_piece(asset, proposal) for asset in proposal.assets.all()]
     verb = VERBS.get(proposal.kind) or (proposal.kind_label or proposal.kind or "filing").lower()
     if proposal.kind == "il_move":

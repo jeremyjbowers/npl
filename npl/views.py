@@ -36,6 +36,7 @@ from npl.transactions.trades import (
     group_log,
     join_parties,
     receives_for_proposal,
+    attach_carried_salary,
     trade_card_prefetches,
     trade_rows_q,
 )
@@ -575,6 +576,7 @@ def proposal_detail_page(request, proposal_id):
         "flags": flags,
         "checks_pass": not flags,
         "receives": receives_for_proposal(proposal),
+        "assets": attach_carried_salary(proposal),
         "trade_parties": join_parties(party_names),
         "posted_trade": posted_trade,
     })

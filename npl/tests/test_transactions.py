@@ -1444,6 +1444,23 @@ class TradeCoverageTests(TestCase):
         )
         self.assertEqual(kept.assets.get().amount, 200_000)
 
+    def test_proposal_page_shows_salary_another_club_carries(self):
+        proposal = self._trade([
+            {"year": 2027, "salary": 1_000_000, "payers": [
+                {"team": self.team.id, "amount": 400_000},
+                {"team": self.other_team.id, "amount": 600_000},
+            ]},
+            {"year": 2028, "salary": 2_000_000, "payers": [{"team": self.other_team.id, "amount": 2_000_000}]},
+        ])
+        proposal.notes = "Cover keeps $400K of 2027."
+        proposal.save(update_fields=["notes"])
+        page = self.client.get(f"/transactions/proposals/{proposal.id}/")
+        self.assertContains(page, "proposal %d: COV-OTH 1-player trade with carried salary</h1>" % proposal.id)
+        self.assertContains(page, "Carried salary")
+        self.assertContains(page, '<a class="underline" href="/teams/cover/">Cover</a> pays $400,000 of $1,000,000')
+        self.assertNotContains(page, "2028: ")
+        self.assertContains(page, "Cover keeps $400K of 2027.")
+
     def test_trade_form_lists_the_clubs_and_their_contracts(self):
         page = self.client.get("/transactions/form/step2/?type=trade")
         self.assertContains(page, "Clubs in the deal")

@@ -202,7 +202,7 @@ class ProposalReviewTests(TestCase):
         trade = filing_headline(proposal)
         self.assertEqual(
             trade["text"],
-            f"proposal {proposal.id}: Rev trade Named Player (RHP, COL) to Beta and $500,000 cash from Beta to Rev",
+            f"proposal {proposal.id}: {self.team.abbreviation}-{other.abbreviation} 1-player trade with cash",
         )
         self.assertTrue(trade["show_pieces"])
 

@@ -298,7 +298,7 @@ def receives_for_proposal(proposal):
     """Pieces grouped by the club that receives them."""
     buckets = []
     index = {}
-    for asset in proposal.assets.all():
+    for asset in attach_carried_salary(proposal):
         club = asset.to_team
         key = club.pk if club is not None else 0
         if key not in index:
@@ -309,3 +309,59 @@ def receives_for_proposal(proposal):
         key=lambda bucket: "" if bucket["club"] is None else (bucket["club"].short_name or "").lower()
     )
     return buckets
+
+
+def _club_id(value):
+    if value is None or value == "":
+        return None
+    if hasattr(value, "pk"):
+        return value.pk
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def attach_carried_salary(proposal, assets=None):
+    """Put ``carried`` on each piece: the years another club keeps paying.
+
+    A traded player's coverage is stored by year, with each payer as a club
+    id. The receiving club paying his whole salary is the default, so only a
+    year where some other club pays dollars is listed. Each line names the
+    club, the dollars, and the year's salary.
+    """
+    from npl import models
+
+    assets = list(proposal.assets.all() if assets is None else assets)
+    wanted = set()
+    for asset in assets:
+        terms = asset.contract_terms if isinstance(asset.contract_terms, dict) else {}
+        for row in terms.get("coverage") or []:
+            for payer in row.get("payers") or []:
+                club_id = _club_id(payer.get("team"))
+                if club_id is not None:
+                    wanted.add(club_id)
+    clubs = models.Team.objects.in_bulk(wanted) if wanted else {}
+    for asset in assets:
+        terms = asset.contract_terms if isinstance(asset.contract_terms, dict) else {}
+        receiver = asset.to_team_id
+        carried = []
+        for row in sorted(terms.get("coverage") or [], key=lambda row: str(row.get("year") or "")):
+            others = []
+            for payer in row.get("payers") or []:
+                club_id = _club_id(payer.get("team"))
+                try:
+                    dollars = int(payer.get("amount") or 0)
+                except (TypeError, ValueError):
+                    dollars = 0
+                if club_id is None or club_id == receiver or not dollars:
+                    continue
+                others.append({"club": clubs.get(club_id), "name": payer.get("name") or "", "amount": dollars})
+            if others:
+                try:
+                    salary = int(row.get("salary") or 0)
+                except (TypeError, ValueError):
+                    salary = 0
+                carried.append({"year": row.get("year"), "payers": others, "salary": salary})
+        asset.carried = carried
+    return assets
