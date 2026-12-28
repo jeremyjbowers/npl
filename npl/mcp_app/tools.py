@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-from npl.mcp_app import filings, roster_status, services, staff, staff_records
+from npl.mcp_app import filings, roster_status, services, staff, staff_jobs, staff_records
 from npl.mcp_app.db import db_sync
 from npl.mcp_app.context import get_current_owner, require_current_owner
 
@@ -48,7 +48,10 @@ INSTRUCTIONS = (
     "Tools named staff_ are for league staff only and refuse any other key. "
     "staff_list_models, staff_describe_model, staff_search_objects, staff_get_object, "
     "staff_create_object, staff_update_object, and staff_delete_object read and edit "
-    "any record, like the Django admin; writes preview until dry_run is false."
+    "any record, like the Django admin; writes preview until dry_run is false. "
+    "staff_list_job_commands, staff_list_jobs, staff_get_job, staff_schedule_job, "
+    "staff_update_job, staff_run_job_now, staff_delete_job, staff_list_job_runs, and "
+    "staff_get_job_run drive the scheduled job engine; writes preview until dry_run is false."
 )
 
 
@@ -784,3 +787,96 @@ def _register_staff_tools(mcp: FastMCP) -> None:
             staff_records.delete_object, model, pk, dry_run=dry_run, note=note or ""
         )
         return _dump(data)
+
+    @mcp.tool()
+    async def staff_list_job_commands(search: str | None = None) -> str:
+        """Staff only. Management commands the scheduler can run, with each one's help text. search filters by name or help. Read a command's help before scheduling it: many rewrite league data."""
+        return _dump(await db_sync(staff_jobs.list_job_commands, search=search))
+
+    @mcp.tool()
+    async def staff_list_jobs(
+        enabled: bool | None = None,
+        command: str | None = None,
+        status: str | None = None,
+    ) -> str:
+        """Staff only. Scheduled jobs, soonest next_run first: command, args, one-off or recurring (cron, site timezone), enabled, running, and the last run's status and error. status filters on the last run: running, success, or failed. Times are in the site timezone."""
+        data = await db_sync(staff_jobs.list_jobs, enabled=enabled, command=command, status=status)
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_get_job(job_id: int, runs: int = 5) -> str:
+        """Staff only. One scheduled job with its command's help and its latest runs (up to runs, at most 50), each with the end of its stdout, stderr, and error."""
+        return _dump(await db_sync(staff_jobs.get_job, job_id, runs=runs))
+
+    @mcp.tool()
+    async def staff_list_job_runs(
+        job_id: int | None = None,
+        status: str | None = None,
+        limit: int = 20,
+    ) -> str:
+        """Staff only. Run logs, newest first, for one job or all of them. status is running, success, or failed. Logs are kept 7 days and each is cut to its last 2,000 characters."""
+        data = await db_sync(staff_jobs.list_job_runs, job_id=job_id, status=status, limit=limit)
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_get_job_run(run_id: int) -> str:
+        """Staff only. One run log with its full saved stdout, stderr, and error."""
+        return _dump(await db_sync(staff_jobs.get_job_run, run_id))
+
+    @mcp.tool()
+    async def staff_schedule_job(
+        command: str,
+        args: str | None = None,
+        name: str | None = None,
+        run_at: str | None = None,
+        in_minutes: int | None = None,
+        cron: str | None = None,
+        max_runtime_minutes: int | None = None,
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Create a scheduled job. command is a name from staff_list_job_commands; args are its flags as on the command line (e.g. "--year 2027 --dry-run"). For a one-off pass run_at (ISO time; no offset means the site timezone; "now" for the next tick) or in_minutes from now. For a recurring job pass cron, five fields in the site timezone (e.g. "0 6 * * *"). The worker checks every 60 seconds. dry_run true (the default) shows the job and its next_run without saving. Show that to the person, then call again with dry_run false, which needs a read-write key."""
+        data = await db_sync(
+            staff_jobs.schedule_job,
+            command,
+            args=args or "",
+            name=name,
+            run_at=run_at,
+            in_minutes=in_minutes,
+            cron=cron,
+            max_runtime_minutes=max_runtime_minutes,
+            note=note or "",
+            dry_run=dry_run,
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_update_job(
+        job_id: int,
+        changes: dict[str, Any] | None = None,
+        run_at: str | None = None,
+        in_minutes: int | None = None,
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Change a scheduled job. changes may hold name, command, args, cron (makes it recurring), max_runtime_minutes, and enabled (false pauses it, true resumes it). run_at or in_minutes makes it a one-off at that time and turns it back on. Re-enabling a one-off whose run_at has passed runs it on the next tick. A running job can't be changed. dry_run true (the default) shows the changes and the new next_run without saving; dry_run false needs a read-write key."""
+        data = await db_sync(
+            staff_jobs.update_job,
+            job_id,
+            changes=changes,
+            run_at=run_at,
+            in_minutes=in_minutes,
+            note=note or "",
+            dry_run=dry_run,
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_run_job_now(job_id: int, note: str | None = None, dry_run: bool = True) -> str:
+        """Staff only. Queue a job for the worker's next tick (within about a minute), like the admin's Run on the next tick. It turns the job on. A recurring job then returns to its cron rule; a one-off turns itself off after it runs. dry_run true (the default) only shows what would run; dry_run false needs a read-write key."""
+        return _dump(await db_sync(staff_jobs.run_job_now, job_id, note=note or "", dry_run=dry_run))
+
+    @mcp.tool()
+    async def staff_delete_job(job_id: int, note: str | None = None, dry_run: bool = True) -> str:
+        """Staff only. Delete a scheduled job and its run logs. To stop it without losing the logs, use staff_update_job with enabled false. A running job can't be deleted. dry_run true (the default) only shows what would go; dry_run false needs a read-write key."""
+        return _dump(await db_sync(staff_jobs.delete_job, job_id, note=note or "", dry_run=dry_run))
