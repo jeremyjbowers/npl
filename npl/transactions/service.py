@@ -251,6 +251,23 @@ def _payer_team_ids(asset):
     return list(iter_payer_ids(asset))
 
 
+def qualifying_offer_terms(contract_terms=None):
+    """A qualifying offer is one guaranteed year at the league's figure.
+
+    The club does not choose the salary: it is the league year's
+    ``QualifyingOfferAmount`` (NPL Rules 5.7.1.2), whatever was typed.
+    With no amount stored, the terms are left alone and the rules check
+    says so.
+    """
+    year = models.LeagueSettings.year()
+    amount = models.QualifyingOfferAmount.amount_for(year)
+    terms = dict(contract_terms or {}) if isinstance(contract_terms, dict) else {}
+    if amount is None:
+        return terms or contract_terms
+    terms.update({"years": 1, "start_year": year, "total": amount})
+    return terms
+
+
 def create_proposal(
     *,
     user,
@@ -319,6 +336,9 @@ def create_proposal(
         limbo_players = [asset["player"] for asset in normalized if asset["player"]]
         if not limbo_players:
             raise TransactionError("An in-limbo assignment needs a player on your team.")
+
+    if code == "qualifying_offer":
+        contract_terms = qualifying_offer_terms(contract_terms)
 
     from npl.transactions.rules import assert_legal
 
