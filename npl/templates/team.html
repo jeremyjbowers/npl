@@ -52,6 +52,7 @@
             · <a class="underline" href="{% url 'team_cards' team.short_name|lower %}">Week cards</a>
             {% if viewer_owns %}· <a class="underline" href="{% url 'team_lineup' team.short_name|lower %}">This week's card</a>{% endif %}
             {% endif %}
+            · <a class="underline" href="#financials">Financials</a>
             {% if viewer_owns %}· <a class="underline" href="/transactions/form/">File a transaction</a>{% endif %}
         </p>
         <p class="salary-key mt-3 text-xs">
@@ -91,5 +92,43 @@
     {% empty %}
     <p>No players are rostered.</p>
     {% endfor %}
+
+    <section class="mb-8" id="financials" aria-labelledby="heading-financials">
+        <h2 id="heading-financials" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+            Financials
+            <a href="#top" class="ml-2 text-xs font-normal">top</a>
+        </h2>
+        <h3 class="mb-2 text-sm font-bold">Carried salary</h3>
+        {% if carried_salary_years %}
+        <div class="overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Year</th>
+                        <th scope="col">Obligation</th>
+                        <th scope="col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for year in carried_salary_years %}
+                    {% for line in year.lines %}
+                    <tr>
+                        <td>{{ line.year }}</td>
+                        <td class="whitespace-normal">{% if line.label %}{{ line.label }}{% endif %}{% if line.label and line.detail %} · {% endif %}{% if line.detail %}{{ line.detail }}{% endif %}{% if not line.label and not line.detail %}—{% endif %}</td>
+                        <td>${{ line.amount|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="band">
+                        <th scope="row" colspan="2">{{ year.year }} total</th>
+                        <td>${{ year.total|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No carried salary is on the books.</p>
+        {% endif %}
+    </section>
 </article>
 {% endblock %}

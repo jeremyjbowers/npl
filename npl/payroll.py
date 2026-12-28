@@ -52,6 +52,37 @@ def ledger_payroll(team, year):
     return int(total or 0)
 
 
+def is_carried_salary_entry(entry):
+    """A payroll ledger line whose label or note names carried salary.
+
+    Sheet rows say "Carried salary by Villagers" or "Carried by GmbH".
+    An outright that leaves the club writes "Carried salary" in the note.
+    Cash lines such as carried reserves are a different book.
+    """
+    if entry.book != models.ClubLedgerEntry.PAYROLL:
+        return False
+    return "carried" in f"{entry.label} {entry.detail}".lower()
+
+
+def carried_salary_years(team):
+    """Carried-salary ledger lines grouped by year, with each year's total."""
+    years = []
+    current = None
+    entries = models.ClubLedgerEntry.objects.filter(
+        team=team,
+        book=models.ClubLedgerEntry.PAYROLL,
+    ).order_by("year", "row_order", "id")
+    for entry in entries:
+        if not is_carried_salary_entry(entry):
+            continue
+        if current is None or current["year"] != entry.year:
+            current = {"year": entry.year, "lines": [], "total": 0}
+            years.append(current)
+        current["lines"].append(entry)
+        current["total"] += entry.amount
+    return years
+
+
 def club_books(team, year=None):
     """Payroll, contract salary, and cap space for ``year``.
 
