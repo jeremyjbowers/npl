@@ -59,6 +59,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "npl.context_processors.league_links",
                 "django.template.context_processors.request",
             ],
             "libraries": {
@@ -292,3 +293,10 @@ LEAGUE_SEASON = "offseason"
 # The vendored engine in engine/ plays one game from a state and a seed.
 # The Sunday batch calls it. Leave this empty until that process is running.
 ENGINE_URL = os.environ.get("ENGINE_URL", "")
+
+# Offseason free-agency auction portal (Google sheet). Linked from the nav,
+# the home page and /auctions/. Set NPL_AUCTION_PORTAL_URL to move it.
+AUCTION_PORTAL_URL = os.environ.get(
+    "NPL_AUCTION_PORTAL_URL",
+    "https://docs.google.com/spreadsheets/d/1M9oFg6jL5cJudu44AlUBkepooy3Ww6WVjqnXeSJf1a8/edit?usp=sharing",
+)
