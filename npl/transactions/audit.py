@@ -603,8 +603,10 @@ def _file_kind(ctx, code):
     if code == "contract_amnesty":
         _expect(player.team_id is None, "An amnesty left the player on the club.")
         _expect(
-            not models.Contract.objects.filter(player=player).exists(),
-            "An amnesty left the contract in place.",
+            not models.ContractYear.objects.filter(
+                contract__player=player, year__gte=models.LeagueSettings.year()
+            ).exists(),
+            "An amnesty left this year's contract in place.",
         )
     elif code not in ("purchase_contract", "non_tender", "release", "decline_option"):
         _expect(player.team_id == expected_team_id, "The player was moved. Directors still apply roster effects.")

@@ -81,13 +81,15 @@ def amnesty_player(player, team=None, notes="", dry_run=True):
             "player": {"mlb_id": who.mlb_id, "name": who.name},
             "team": club.abbreviation,
             "team_name": club.short_name,
+            "league_year": models.LeagueSettings.year(),
             "contract_voided": voided,
             "league_year_salary_cleared": salary,
             "cap_space_before": before,
             "cap_space_after": None if before is None else before + salary,
             "effect": (
-                f"{who.name} leaves {club.short_name} as a free agent. Every year of his "
-                "contract is deleted. No termination pay, buyout, or cash charge."
+                f"{who.name} leaves {club.short_name} as a free agent. His contract "
+                f"years from {models.LeagueSettings.year()} on are deleted; seasons already "
+                "played stay. No termination pay, buyout, or cash charge."
             ),
         }
         if dry_run:

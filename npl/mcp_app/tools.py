@@ -663,7 +663,7 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         notes: str | None = None,
         dry_run: bool = True,
     ) -> str:
-        """League staff only. Contract amnesty for a club's new owner: the player leaves the club as a free agent and every year of his contract is deleted, with no termination pay, buyout, or cash charge. player is the mlb_id. team is the club's abbreviation; omit it to use his current club. dry_run true (the default) only previews the contract years voided and the cap space before and after. Show that to the commissioner, then call again with dry_run false to file and post it. Posting needs a read-write key."""
+        """League staff only. Contract amnesty for a club's new owner: the player leaves the club as a free agent and his contract years from the current league year on are deleted (seasons already played stay), with no termination pay, buyout, or cash charge. player is the mlb_id. team is the club's abbreviation; omit it to use his current club. dry_run true (the default) only previews the contract years voided and the cap space before and after. Show that to the commissioner, then call again with dry_run false to file and post it. Posting needs a read-write key."""
         data = await db_sync(
             staff.amnesty_player, player, team=team, notes=notes or "", dry_run=dry_run
         )
