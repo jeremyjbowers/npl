@@ -10,7 +10,8 @@ space, cash, and IFA pool space (``trade_moves``). The other filings in
 ``AUTO_POST`` use the assignment flags.
 ``manifest_executed_moves`` walks executed proposals from oldest to
 newest so a later recall is not undone by an earlier option, and so a
-sheet reload does not put a posted move back.
+sheet reload does not put a posted move back. League-office roster
+corrections (``roster_corrections``) replay in the same timeline.
 """
 
 from django.db.models import Q
@@ -69,10 +70,22 @@ def manifest_executed_moves():
         )
         .order_by("executed_at", "id")
     )
+    # League-office roster corrections replay in the same time order, so a
+    # later filing is not undone by an earlier correction or the reverse.
+    from npl.transactions.roster_corrections import reapply
+
+    corrections = models.RosterCorrection.objects.select_related("player").order_by("created", "id")
+    timeline = [(proposal.executed_at, 0, proposal) for proposal in proposals]
+    timeline += [(correction.created, 1, correction) for correction in corrections]
+    timeline.sort(key=lambda row: (row[0] is None, row[0] or 0, row[1], row[2].pk))
     applied = []
-    for proposal in proposals:
-        for player, salary in apply_posted(proposal):
-            applied.append((proposal.kind, player, salary))
+    for _when, source, item in timeline:
+        if source == 1:
+            if reapply(item):
+                applied.append(("roster_correction", item.player, None))
+            continue
+        for player, salary in apply_posted(item):
+            applied.append((item.kind, player, salary))
     # A contract reload can change payroll without any move applying here.
     refresh_all()
     return applied

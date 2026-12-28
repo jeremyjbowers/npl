@@ -877,7 +877,8 @@ class Player(BaseModel):
         # Then check regular roster levels
         if self.roster_40man:
             return 'MLB'
-        if self.roster_tripleA or self.roster_tripleA_option:
+        # Rule 3.2.1: Triple-A holds optioned players and players assigned outright.
+        if self.roster_tripleA or self.roster_tripleA_option or self.roster_outrighted:
             return 'AAA'
         if self.roster_doubleA:
             return 'AA'
@@ -2184,6 +2185,7 @@ from npl.transaction_models import (  # noqa: E402,F401
     InjuredListStint,
     MinorLeagueOptOut,
     RestrictedListStint,
+    RosterCorrection,
     Rule4Slot,
     Rule5Selection,
     TransactionAsset,

@@ -47,6 +47,7 @@ from npl.models import (
     DraftSession,
     FreeAgentListing,
     InLimboAssignment,
+    RosterCorrection,
     InjuredListStint,
     RestrictedListStint,
     MinorLeagueOptOut,
@@ -409,6 +410,15 @@ class PlayerAdmin(admin.ModelAdmin):
     list_display = ['last_name', 'first_name', 'position', 'team', 'mlb_org', 'mlb_id', 'scoresheet_id']
     list_filter = ['team', 'mlb_org', 'position', 'five_plus_service']
     search_fields = ['name', 'team__full_name', 'mlb_org', 'scoresheet_id']
+
+
+@admin.register(RosterCorrection)
+class RosterCorrectionAdmin(admin.ModelAdmin):
+    list_display = ["player", "team", "status", "made_by", "created"]
+    list_filter = ["status", "team"]
+    search_fields = ["player__name", "player__mlb_id", "note"]
+    raw_id_fields = ["player"]
+    readonly_fields = ["flags_before", "flags_after", "created"]
 
 
 @admin.register(PlayerStatSeason)
