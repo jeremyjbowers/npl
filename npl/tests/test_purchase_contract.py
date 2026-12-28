@@ -162,7 +162,7 @@ class ApprovedPurchaseTests(TestCase):
         sections = {section["key"]: section for section in page.context["roster_sections"]}
         self.assertIn("Chase Petty", [player.name for player in sections["mlb"]["players"]])
 
-    def test_a_release_takes_him_off_the_roster_and_returns_the_salary(self):
+    def test_a_release_takes_him_off_the_roster_and_the_club_still_owes_his_guaranteed_salary(self):
         self.player.roster_40man = True
         self.player.roster_doubleA = False
         self.player.save()
@@ -177,4 +177,5 @@ class ApprovedPurchaseTests(TestCase):
         self.team.refresh_from_db()
         self.assertFalse(self.player.roster_40man)
         self.assertIsNone(self.player.team_id)
-        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        # NPL Rules 8.4.1.1: guaranteed salary stays on the releasing club's books.
+        self.assertEqual(self.team.cap_space, CAP)

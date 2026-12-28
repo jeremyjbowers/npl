@@ -129,7 +129,14 @@ class AuctionAdmin(admin.ModelAdmin):
             if auction.is_expired() and auction.active and not auction.is_nomination:
                 winning_bid_info = auction.winning_bid()
                 if winning_bid_info['team_id']:
-                    # This would call the same logic as the management command
+                    from npl.management.commands.process_expired_auctions import close_auction
+
+                    close_auction(
+                        auction,
+                        Team.objects.get(pk=winning_bid_info['team_id']),
+                        winning_bid_info['winning_amount'],
+                        winning_bid_info['bid'],
+                    )
                     processed_count += 1
         
         if processed_count:

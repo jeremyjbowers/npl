@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
-from npl.models import Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
+from npl.models import ClubLedgerEntry, Contract, ContractYear, Owner, Player, Season, Team, TeamSeason, Transaction
 from npl.tests.books_helpers import seed_books
 from npl.sheetload import GUARANTEED, PRE_ARB_0
 from npl.transactions.nontenders import manifest_executed_non_tenders
@@ -209,7 +209,8 @@ class ApprovedNonTenderTests(TestCase):
         log = Transaction.objects.get(player=duplantier)
         self.assertIn(f"adds ${renewed:,} to cap space", log.impact_summary)
 
-    def test_a_release_takes_him_off_the_roster_and_returns_the_salary(self):
+    def test_a_release_takes_him_off_the_roster_and_the_club_still_owes_his_guaranteed_salary(self):
+        # NPL Rules 8.4.1.1: the releasing club pays guaranteed salary in full.
         create_proposal(
             user=self.owner_user,
             team=self.team,
@@ -220,4 +221,7 @@ class ApprovedNonTenderTests(TestCase):
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
         self.assertFalse(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP + SALARY)
+        self.assertEqual(self.team.cap_space, CAP)
+        self.assertTrue(
+            ClubLedgerEntry.objects.filter(team=self.team, detail__startswith="Released: salary owed").exists()
+        )

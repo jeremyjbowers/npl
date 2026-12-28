@@ -1,12 +1,15 @@
 """Apply a posted filing to the roster and the cap, in ledger order.
 
-Purchases and non-tenders already apply when they post. A release uses
-that same departure. A decline marks the option year, stops counting that
+Purchases and non-tenders already apply when they post, and a non-tender
+wipes carried salary on him. A release uses the same departure, but the
+club still owes his guaranteed salary and any option buyout. A decline marks the option year, stops counting that
 salary, takes him off the roster unless a later guaranteed year binds
 him, and debits the buyout from cash. An exercise locks a club option as
 salary. An amnesty takes him off the club and deletes his contract
 (``amnesty``). A trade moves its players, contracts, picks, carried salary, cap
-space, cash, and IFA pool space (``trade_moves``). The other filings in
+space, cash, and IFA pool space (``trade_moves``). Signings, extensions,
+waiver results, drafts, the foreign and retired lists, death, and
+restricted-list activation are in ``league_moves``. The other filings in
 ``AUTO_POST`` use the assignment flags.
 ``manifest_executed_moves`` walks executed proposals from oldest to
 newest so a later recall is not undone by an earlier option, and so a
@@ -49,7 +52,25 @@ def apply_posted(proposal):
         from npl.transactions.trade_moves import apply_trade
 
         return apply_trade(proposal)
+    from npl.transactions.league_moves import LEAGUE_KINDS, apply_league_move
+
+    if kind in LEAGUE_KINDS:
+        return apply_league_move(proposal)
     return apply_assignment(proposal)
+
+
+def replay_books(proposal):
+    """Ledger lines a sheet reload removed, for a filing whose player already moved.
+
+    A release writes what the club still owes, and a non-tender or decline
+    takes carried salary off again. Each is a no-op when nothing is stored.
+    """
+    from npl.transactions.league_moves import replay_carried_wipes, write_release_books
+
+    if proposal.kind == "release":
+        write_release_books(proposal)
+    if proposal.kind in ("non_tender", "decline_option"):
+        replay_carried_wipes(proposal)
 
 
 def manifest_executed_moves():
@@ -59,13 +80,16 @@ def manifest_executed_moves():
     apply function, so a second run does not charge or credit the cap again.
     A decline is marked again on the contract year a contract load just wrote.
     """
-    # A trade replays only when this site applied it. Trades posted before
-    # that are already on the club sheets.
+    # A trade, and a filing the league office posts, replays only when this
+    # site applied it. Ones posted before that are already on the club sheets.
+    from npl.transactions.league_moves import LEAGUE_KINDS
+
     proposals = (
         models.TransactionProposal.objects.filter(
             Q(kind__in=AUTO_POST)
             | Q(kind="contract_amnesty")
-            | Q(kind="trade", books_applied_at__isnull=False),
+            | Q(kind="trade", books_applied_at__isnull=False)
+            | Q(kind__in=LEAGUE_KINDS, books_applied_at__isnull=False),
             status=models.TransactionProposal.EXECUTED,
         )
         .order_by("executed_at", "id")
@@ -86,6 +110,7 @@ def manifest_executed_moves():
             continue
         for player, salary in apply_posted(item):
             applied.append((item.kind, player, salary))
+        replay_books(item)
     # A contract reload can change payroll without any move applying here.
     refresh_all()
     return applied

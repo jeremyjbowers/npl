@@ -90,7 +90,7 @@ class AutoPostTests(TestCase):
             salary_class="guaranteed",
         )
 
-    def test_mlb_signing_stays_with_a_director(self):
+    def test_mlb_signing_waits_for_a_director_then_signs_him(self):
         self.assertNotIn("mlb_signing", AUTO_POST)
         from npl.models import LeagueSettings
 
@@ -120,8 +120,14 @@ class AutoPostTests(TestCase):
         proposal.refresh_from_db()
         free_agent.refresh_from_db()
         self.assertEqual(proposal.status, TransactionProposal.EXECUTED)
-        self.assertIsNone(free_agent.team_id)
-        self.assertFalse(free_agent.roster_40man)
+        # Once the league office posts it, he is signed: on the club, on the
+        # 40-man, with the contract the filing named.
+        self.assertEqual(free_agent.team_id, self.team.id)
+        self.assertTrue(free_agent.roster_40man)
+        self.assertEqual(
+            list(ContractYear.objects.filter(contract__player=free_agent).values_list("year", "amount")),
+            [(settings.LEAGUE_YEAR, SALARY)],
+        )
 
     def test_a_trade_and_a_waiver_still_wait(self):
         other_user = User.objects.create_user(email="other-auto@example.com", password="secret")
@@ -312,12 +318,13 @@ class AutoPostTests(TestCase):
         self.assertTrue(self.player.roster_40man)
         self.assertEqual(self.team.cap_space, CAP - SALARY)
 
+        # A release still owes his guaranteed salary (NPL Rules 8.4.1.1).
         self._file("release")
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
         self.assertFalse(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
+        self.assertEqual(self.team.cap_space, CAP - SALARY)
 
         self.player.team = self.team
         self.player.roster_40man = False
@@ -333,14 +340,14 @@ class AutoPostTests(TestCase):
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
-        self.assertEqual(self.team.cap_space, CAP)
+        self.assertEqual(self.team.cap_space, CAP - SALARY)
 
         manifest_executed_moves()
         self.player.refresh_from_db()
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
-        self.assertEqual(self.team.cap_space, CAP)
-        self.assertEqual(self.team.mlb_payroll, PAYROLL)
+        self.assertEqual(self.team.cap_space, CAP - SALARY)
+        self.assertEqual(self.team.mlb_payroll, PAYROLL + SALARY)
 
     def test_decline_option_posts_and_takes_him_off_when_nothing_later_is_guaranteed(self):
         self.season.phase = Season.OFFSEASON

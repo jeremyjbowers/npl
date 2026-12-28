@@ -2,7 +2,7 @@
 
 A briefing for directors on how clubs submit transactions, and how you review them.
 
-This describes the transaction tools in the current site update. Clubs file a **proposal**. You inspect it, send it back if something is wrong, and still apply the roster effect yourselves. The public transaction log is the historical record. Filing a proposal does not, by itself, move a player, a contract, or a draft pick.
+This describes the transaction tools in the current site update. Clubs file a **proposal**. You inspect it, send it back if something is wrong, and post it. Posting writes the row on the public transaction log and applies the move: the player, his contract, draft picks, cash, IFA pool space, and payroll lines all change when it posts. Filing a proposal that waits for you does not move anything until you post it.
 
 ## What changed
 
@@ -98,20 +98,30 @@ Each proposal page, and each posted row, states the cap and roster effect. Examp
 
 End-of-season IL and a foreign-list assignment are rejected unless the note includes a URL.
 
-## What you still do yourselves
+## What posting does
 
-The proposal is the filing. It is not the roster move.
+Every kind of filing now changes something when it posts. Each ledger line it writes names the proposal, for example "(proposal #188)", and a sheet reload replays it.
 
-- You still apply the player, contract, and draft-pick effects.
-- **Transactions → All Transactions** is the public historical log. It is separate from the proposal list.
-- The software can record an approved proposal onto that log, but there is not yet a button for it. Until that exists, the log and the sheet remain how a processed transaction is published.
-- Labels from the 2025 and 2026 transaction sheets (for example “IL: 7 Day”, “Waiver Request: Outright”, “R5 Draft Pick”) have a standard name in the new list, so older sheet language and new filings refer to the same kinds of moves.
+- **Signings** (MLB, in-season, minor-league, IFA) and **auction results** put the player on the club with the contract in the terms. Give `salaries` (one amount a year) for an uneven deal; otherwise `total` is split evenly over `years`, starting in the league year or `start_year`. MLB and in-season deals go on the 40-man. A minor-league deal is non-roster unless `level` says otherwise. An IFA signee joins Single-A and the bonus comes out of the IFA pool.
+- **Extension**: its years replace the years it covers (an arbitration year, for example).
+- **Exercise vesting option**: the vesting year is locked as salary.
+- **Release**: he leaves the club, and the club still owes his guaranteed salary and player-option years (rule 8.4.1.1). A club or vesting option's buyout comes out of cash. A minor-league contract costs nothing. Arbitration and pre-arbitration salary is freed; termination pay is not charged yet.
+- **Non-tender** and **declined option**: carried salary on that player is removed from both clubs' books (8.7.5.2.2-3).
+- **Waivers**: "Cleared: OR Waivers" assigns him outright (off the 40-man, still on the club and still paid), or keeps a veteran on the 40-man in Triple-A, or releases him, as the waiver's veteran choice says. "Claimed: OR Waivers" moves him and his contract to the claiming club's 40-man.
+- **Rule 5**: a selection moves him and his salary to the selecting club, which pays the former club $100,000. "Returned: Rule 5 Waivers" sends him to his former club's non-roster list for $50,000, or to the selecting club's non-roster list if the terms say `return_declined`.
+- **Rule 4**: the draftee joins Single-A. Slot money is not charged here.
+- **Foreign list, retirement, restricted-list activation**: the roster section changes; the club keeps paying him. **Death**: he leaves the club and 25% of each guaranteed year stays on the payroll (8.1.1).
+- A waiver request, a qualifying offer, and in limbo only record the filing.
+
+An expired in-season dollar auction posts as a one-year contract when `process_expired_auctions` runs. A points, IFA, or minor-league auction is filed as an "Auction Result" proposal for you to add the contract terms and post.
+
+Filings posted before this update are not replayed: their moves were already on the club sheets.
 
 ## Waivers and drafts
 
 A waiver request opens a waiver on that player. Another club claims it from the waiver-claim form, or through the API. The club that placed the waiver cannot claim it. Each club can have one claim on a given waiver.
 
-A draft pick filed while a Rule 4 or Rule 5 draft is on the clock is stored as a proposal. It names the player for the current pick. It does not move that player onto the club until you post the selection.
+A draft pick filed while a Rule 4 or Rule 5 draft is on the clock is stored as a proposal. It names the player for the current pick. It moves that player onto the club when you post the selection.
 
 ## Agents and API tokens
 
