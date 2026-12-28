@@ -25,6 +25,7 @@ class SheetCorpusTests(TestCase):
     def test_logged_labels_map_and_the_cash_trade_parses(self):
         report = sheet_report()
         failed = [f"{item['name']}: {item['detail']}" for item in report["checks"] if not item["passed"]]
+        self.maxDiff = None
         self.assertEqual(failed, [])
 
         corpus = load_corpus()
@@ -66,6 +67,7 @@ class DirectorAuditTests(TestCase):
         season = Season.objects.create(year=2026, phase=Season.REGULAR, is_current=True)
         report = director_audit(self.director)
         failed = [f"{item['name']}: {item['detail']}" for item in report["checks"] if not item["passed"]]
+        self.maxDiff = None
         self.assertEqual(failed, [])
         self.assertEqual(report["audit_failed"], 0)
         self.assertEqual({row["code"] for row in report["audit_kinds"]}, set(KINDS))

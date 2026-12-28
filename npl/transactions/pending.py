@@ -170,16 +170,29 @@ def money_moves(code, team, assets, contract_terms=None):
             salary = _current_salary(player, team)
             if salary:
                 moves.append((team.id, "cap", -salary))
-    # A release and an amnesty both take the salary off the books. Amnesty
+    # A nontender and an amnesty take the salary off the books. Amnesty
     # does not add a penalty on top of voiding the contract. A nontender
     # absolves the salary the same way: the obligation returns to cap space,
     # and there is no cash charge. NPL Rules 8.4.2.
+    # A release frees only what is not guaranteed: guaranteed salary stays on
+    # the payroll and an option buyout comes out of cash (8.4.1.1).
     if code in ("release", "contract_amnesty", "non_tender") and team is not None:
         for asset in assets:
             player = asset.get("player")
             if player is None:
                 continue
             salary = _current_salary(player, team)
+            if code == "release":
+                from npl.transactions.league_moves import league_year_release_charge, release_obligations
+
+                salary -= league_year_release_charge(player, team)
+                buyout = sum(
+                    -amount
+                    for _year, book, _label, amount in release_obligations(player, team)
+                    if book == models.ClubLedgerEntry.CASH
+                )
+                if buyout:
+                    moves.append((team.id, "cash", -buyout))
             if salary:
                 moves.append((team.id, "cap", salary))
     # Declining the league-year option returns that amount to cap space

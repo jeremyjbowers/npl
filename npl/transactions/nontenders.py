@@ -35,9 +35,13 @@ def apply_non_tender(proposal):
 
 
 def apply_release(proposal):
-    """Release each player and return his league-year salary to cap space.
+    """Release each player. The club still owes what his contract guarantees.
 
-    Same books as a non-tender. A player already off this club is left alone.
+    Guaranteed salary and player options stay on the payroll, and a club
+    or vesting option's buyout is debited from cash (NPL Rules 8.4.1.1).
+    A minor-league contract costs nothing (8.4.1.2). Arbitration and
+    pre-arbitration salary returns to cap space, as before; termination
+    pay is not charged yet. A player already off this club is left alone.
     """
     return _apply_departure(proposal, "release")
 
@@ -55,13 +59,32 @@ def _apply_departure(proposal, kind):
         if player.team_id != team.id:
             continue
         salary = _current_salary(player, team)
+        relief = salary
+        if kind == "release":
+            # A release does not free a guaranteed salary (8.4.1.1). What he
+            # is still owed is stored on the proposal and written as ledger
+            # lines once he is off the club.
+            from npl.transactions.league_moves import league_year_release_charge, record_release
+
+            relief = max(0, salary - league_year_release_charge(player, team))
+            record_release(proposal, player, team)
         with transaction.atomic():
             _clear_from_club(player)
-            if salary:
-                _release_cap(team, salary)
+            if relief:
+                _release_cap(team, relief)
+        if kind == "non_tender":
+            # Carried salary on a non-tendered player is wiped out (8.7.5.2.2-3).
+            from npl.transactions.league_moves import note_carried_wipe
+
+            note_carried_wipe(proposal, player, models.LeagueSettings.year())
         if salary:
             team.refresh_from_db()
         applied.append((player, salary))
+    if kind == "release":
+        from npl.transactions.league_moves import write_release_books
+
+        write_release_books(proposal)
+        team.refresh_from_db()
     return applied
 
 

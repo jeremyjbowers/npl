@@ -1,8 +1,68 @@
 from django.core.management.base import BaseCommand
 from django.utils import timezone
-from npl.models import Auction, MLBAuctionBid, Transaction, TransactionType
+from npl import models
+from npl.models import Auction, MLBAuctionBid
 import datetime
 import pytz
+
+
+def close_auction(auction, winner_team, winning_amount, max_bid):
+    """File the auction result as a proposal. An in-season dollar auction posts it.
+
+    An in-season free agent signs a one-year contract for the winning
+    amount (NPL Rules 7.1), so that result posts at once: he joins the
+    club's 40-man with that contract. A points auction is converted to a
+    contract on the tender sheet, and an IFA or minor-league auction has
+    its own terms, so those wait for the league office to add the terms
+    and post. Either way the auction is closed and points at the proposal.
+    """
+    from npl.transactions.service import _post_proposal, transaction_type_for
+
+    if auction.resulting_proposal_id:
+        return auction.resulting_proposal
+    in_season = auction.auction_kind == Auction.IN_SEASON and auction.bid_unit == Auction.DOLLARS
+    terms = {
+        "auction_id": auction.pk,
+        "auction_kind": auction.auction_kind,
+        "bid_unit": auction.bid_unit,
+        "winning_amount": int(winning_amount),
+        "max_bid": int(max_bid),
+    }
+    if in_season:
+        terms.update({"years": 1, "total": int(winning_amount)})
+    proposal = models.TransactionProposal.objects.create(
+        kind="auction_result",
+        transaction_type=transaction_type_for("auction_result"),
+        status=models.TransactionProposal.PROPOSED,
+        originating_team=winner_team,
+        effective_date=auction.closes.date(),
+        notes=f"Won auction with max bid of {max_bid:,}, winning amount {winning_amount:,} ({auction.bid_unit}).",
+        source=models.TransactionProposal.API,
+        contract_terms=terms,
+    )
+    models.TransactionParty.objects.create(
+        proposal=proposal,
+        team=winner_team,
+        role=models.TransactionParty.ORIGINATOR,
+        agreement_status=models.TransactionParty.ACCEPTED,
+    )
+    models.TransactionAsset.objects.create(
+        proposal=proposal,
+        asset_type="player",
+        player=auction.player,
+        mlb_id=auction.player.mlb_id if auction.player else None,
+        raw_label=auction.player.name if auction.player else "",
+        to_team=winner_team,
+        amount=int(winning_amount) if in_season else None,
+        contract_terms=terms,
+    )
+    auction.active = False
+    auction.resulting_proposal = proposal
+    auction.save()
+    if in_season:
+        _post_proposal(proposal)
+        proposal.refresh_from_db()
+    return proposal
 
 
 class Command(BaseCommand):
@@ -70,36 +130,15 @@ class Command(BaseCommand):
             self.stdout.write(f'  Winning amount: ${winning_amount:,}')
             
             if not dry_run:
-                # Create transaction record for the winning bid
-                try:
-                    transaction_type = TransactionType.objects.get(transaction_type='Free Agent Auction')
-                except TransactionType.DoesNotExist:
-                    transaction_type, created = TransactionType.objects.get_or_create(
-                        transaction_type='Free Agent Auction'
-                    )
-                
-                # Create transaction
-                from npl.models import Transaction
-                transaction = Transaction.objects.create(
-                    date=auction.closes.date(),
-                    player=auction.player,
-                    team=winner_team,
-                    acquiring_team=winner_team,
-                    transaction_type=transaction_type,
-                    cash_considerations=winning_amount,
-                    notes=f'Won auction with max bid of ${max_bid:,}, winning amount ${winning_amount:,}'
-                )
-                
-                # Assign player to winning team
-                auction.player.team = winner_team
-                auction.player.is_owned = True
-                auction.player.save()
-                
-                # Mark auction as processed
-                auction.active = False
-                auction.save()
-                
-                self.stdout.write(self.style.SUCCESS(f'  ✓ Transaction created and player assigned'))
+                proposal = close_auction(auction, winner_team, winning_amount, max_bid)
+                if proposal.status == proposal.EXECUTED:
+                    self.stdout.write(self.style.SUCCESS(
+                        f'  ✓ Posted auction result #{proposal.pk}: one-year contract, on the 40-man'
+                    ))
+                else:
+                    self.stdout.write(self.style.SUCCESS(
+                        f'  ✓ Filed auction result #{proposal.pk} for the league office to add contract terms'
+                    ))
         else:
             self.stdout.write(f'  No winner determined')
             if not dry_run:

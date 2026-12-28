@@ -135,6 +135,11 @@ KINDS["decline_option"]["effect"] = (
     "He comes off the roster unless a later guaranteed year still binds him. "
     "The buyout is debited from cash. A player option is not declined."
 )
+KINDS["release"]["effect"] = (
+    "Posts when the club files it. He leaves the club. The club still owes his guaranteed salary "
+    "and player-option years, and a club or vesting option's buyout is debited from cash. "
+    "A minor-league contract costs nothing. Arbitration and pre-arbitration salary returns to cap space."
+)
 KINDS["non_tender"]["effect"] = (
     "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season "
     "is an extension and cannot be nontendered. A one-year deal for the season that just ended can. "

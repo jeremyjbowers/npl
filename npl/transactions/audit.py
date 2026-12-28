@@ -152,6 +152,20 @@ WAIVER_TYPES = {
 }
 
 
+# After posting, these kinds put the player on the filing club, or take
+# him off it. Everything else leaves him on the club he was on.
+JOINS_CLUB = frozenset({
+    "mlb_signing",
+    "in_season_fa",
+    "minor_signing",
+    "ifa_signing",
+    "auction_result",
+    "rule5_draft",
+    "rule4_draft",
+})
+LEAVES_CLUB = frozenset({"death"})
+
+
 class AuditFailure(Exception):
     pass
 
@@ -608,8 +622,12 @@ def _file_kind(ctx, code):
             ).exists(),
             "An amnesty left this year's contract in place.",
         )
+    elif code in JOINS_CLUB:
+        _expect(player.team_id == team.id, "Posting did not put him on the club.")
+    elif code in LEAVES_CLUB:
+        _expect(player.team_id is None, "Posting left him on the club.")
     elif code not in ("purchase_contract", "non_tender", "release", "decline_option"):
-        _expect(player.team_id == expected_team_id, "The player was moved. Directors still apply roster effects.")
+        _expect(player.team_id == expected_team_id, "The player was moved to another club.")
     ledger = models.Transaction.objects.get(proposal=proposal)
     _expect(ledger.transaction_type_id and ledger.transaction_type.code == code, "The ledger type code does not match.")
     _expect(
@@ -635,6 +653,19 @@ def _file_kind(ctx, code):
         "il_move": " He is on the 56-day IL.",
         "il_activate": " He is back on the active roster.",
         "restricted_place": " He is on the restricted list.",
+        "restricted_activate": " He is off the restricted list and back on the 40-man.",
+        "foreign_place": " He is on the foreign list and off the 40-man.",
+        "foreign_reinstate": " He is off the foreign list and back on the 40-man.",
+        "retirement": " He is in the retired section and off the 40-man.",
+        "death": " He is off the club.",
+        "mlb_signing": " He is on the club's 40-man with his contract.",
+        "in_season_fa": " He is on the club's 40-man with his contract.",
+        "auction_result": " He is on the club's 40-man with his contract.",
+        "minor_signing": " He is on the club's non-roster list with his contract.",
+        "ifa_signing": " He is on the club's Single-A roster; the bonus came out of the IFA pool.",
+        "extension": " His contract was rewritten.",
+        "rule5_draft": " He is on the selecting club's 40-man.",
+        "rule4_draft": " He is on the club's Single-A roster.",
     }.get(code, " No roster row was changed.")
     sentence += roster_note
     extra = _side_effect_sentence(code)
@@ -687,6 +718,30 @@ def _side_effects(proposal, player, code):
     elif code == "restricted_activate":
         stint = player.restricted_stints.get()
         _expect(not stint.active_stint, "The restricted-list stint stayed open.")
+        _expect(not player.roster_restricted, "Activation left the restricted-list flag on.")
+        _expect(player.roster_40man, "Activation did not return him to the 40-man.")
+    elif code == "foreign_place":
+        _expect(player.roster_foreign, "The foreign-list flag was not set.")
+        _expect(not player.roster_40man, "The foreign list left him on the 40-man.")
+    elif code == "foreign_reinstate":
+        _expect(not player.roster_foreign, "Reinstatement left the foreign-list flag on.")
+        _expect(player.roster_40man, "Reinstatement did not return him to the 40-man.")
+    elif code == "retirement":
+        _expect(player.roster_retired, "The retired flag was not set.")
+        _expect(not player.roster_40man, "Retirement left him on the 40-man.")
+    elif code in ("mlb_signing", "in_season_fa", "auction_result", "minor_signing"):
+        _expect(
+            models.ContractYear.objects.filter(contract__player=player, contract__team=proposal.originating_team).exists(),
+            "The signing did not write a contract.",
+        )
+        if code == "minor_signing":
+            _expect(player.roster_nonroster and not player.roster_40man, "The minor-league signing is not non-roster.")
+        else:
+            _expect(player.roster_40man, "The signing did not put him on the 40-man.")
+    elif code in ("ifa_signing", "rule4_draft"):
+        _expect(player.roster_singleA and not player.roster_40man, "He did not join Single-A.")
+    elif code == "rule5_draft":
+        _expect(player.roster_40man, "The Rule 5 selection is not on the 40-man.")
     elif code in WAIVER_TYPES:
         waiver = proposal.waiver
         _expect(waiver.waiver_type == WAIVER_TYPES[code], "The waiver type was wrong.")

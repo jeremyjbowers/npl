@@ -90,7 +90,7 @@ def apply_decline(proposal):
             continue
         year.declined = True
         year.save(update_fields=["declined", "last_modified"])
-        result = _settle(player, team, year)
+        result = _settle(player, team, year, proposal)
         if result:
             applied.append((result[0], result[1]))
     return applied
@@ -134,7 +134,7 @@ def heal_posted_declines():
             )
             if year is None:
                 continue
-            result = _settle(player, team, year)
+            result = _settle(player, team, year, proposal)
             if result:
                 applied.append(result)
     return applied
@@ -188,7 +188,7 @@ def result_sentence(proposal):
     return " ".join(parts)
 
 
-def _settle(player, team, year):
+def _settle(player, team, year, proposal=None):
     """Apply roster, cap, and the buyout for this declined year. Once.
 
     Does not set player.team to a club. A player already off this club is
@@ -206,6 +206,11 @@ def _settle(player, team, year):
     with transaction.atomic():
         if on_club and not stays:
             _clear_from_club(player)
+            # Carried salary on a declined option is removed entirely (8.7.5.2.3).
+            if proposal is not None:
+                from npl.transactions.league_moves import note_carried_wipe
+
+                note_carried_wipe(proposal, player, year.year)
         if salary or buyout:
             _apply_books(team, salary, buyout)
         year.decline_settled = True
