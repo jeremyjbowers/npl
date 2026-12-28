@@ -114,6 +114,7 @@ Use this only when a client cannot do remote HTTPS MCP. It calls the same JSON A
 | `withdraw_transaction` | Take back a proposal your club filed |
 | `list_open_waivers` | Open waivers. This is not an auction |
 | `claim_waiver` | Claim a player on an open waiver |
+| `staff_amnesty_player` | League staff only. Contract amnesty for a new owner: previews by default, posts with `dry_run=false` |
 
 `list_teams` includes `owners` on each club. The same list is on every team object. Each owner is `{"id": <Owner id>, "name": "<name>"}`. `id` is the Owner primary key.
 
@@ -122,6 +123,12 @@ Use this only when a client cannot do remote HTTPS MCP. It calls the same JSON A
 WAR on a player is his full MLB season. It is not the portion he played for one NPL club. `npl_lines` are the simulated counting stats already split by NPL club. `get_player` lists the clubs and the dates. The service does not prorate MLB WAR across those stints.
 
 `forty_man` counts a player on the 40-man who is not on the end-of-season IL or the foreign list. `reserve` is the 85-man count: everyone except the end-of-season IL, the foreign list, and retired players.
+
+### Staff tools
+
+Tools named `staff_` refuse any key whose user is not staff (`is_staff`). A write also needs a read-write key. They are served on the site's `/mcp` only, not by the stdio bridge.
+
+`staff_amnesty_player` takes `player` (mlb_id) and an optional `team` (his current club by default). With `dry_run=true`, the default, it shows the contract years that would be voided and the club's cap space before and after. With `dry_run=false` it files a Contract Amnesty and posts it: he leaves the club as a free agent, every year of his contract is deleted, and there is no termination pay, buyout, or cash charge. A sheet reload replays it, so a rebuilt contract is voided again. Carried salary another club owes on him is not touched. Clubs can no longer file a Contract Amnesty themselves.
 
 ## Deploy
 

@@ -91,7 +91,8 @@ _KIND_ROWS = (
     ("decline_option", "Decline Option", "contract", False, True, True),
     ("qualifying_offer", "Qualifying Offer", "contract", False, True, True),
     # Dropped with no penalty. The contract is voided, not bought out.
-    ("contract_amnesty", "Contract Amnesty", "contract", False, False, True),
+    # A new owner's privilege, so the league office files it, not the club.
+    ("contract_amnesty", "Contract Amnesty", "contract", False, False, False),
     ("waiver_request_outright", "Waiver Request: Outright", "waiver", False, False, True),
     ("waiver_request_trade", "Waiver Request: Trade", "waiver", False, False, True),
     ("waiver_cleared_outright", "Cleared: OR Waivers", "waiver", False, False, False),
@@ -117,7 +118,11 @@ KINDS = {
     for code, label, category, agreement, contract, initiate in _KIND_ROWS
 }
 
-KINDS["contract_amnesty"]["effect"] = "Dropped without penalty. The contract is voided."
+KINDS["contract_amnesty"]["effect"] = (
+    "Dropped without penalty. The contract is voided. Filed by the league office for a new owner. "
+    "He leaves the club as a free agent and every year of his contract is deleted, "
+    "with no termination pay, buyout, or cash charge."
+)
 KINDS["exercise_option"]["effect"] = (
     "Offseason only. Posts when the club files it. Locks a club option as salary for that year. "
     "A vesting year whose terms say it did not vest is a club option. "
