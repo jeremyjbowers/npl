@@ -5,8 +5,8 @@ agent. His contract years from the league year on are deleted, so no salary
 counts for this year or any later year, and there is no termination pay,
 buyout, or cash charge. Seasons already played stay on the contract as a
 record. The league year is ``LeagueSettings.year()``: in the offseason it is
-the coming season, so a December 2026 amnesty keeps 2026 and voids 2027 on. Carried salary another club owes on him is left as
-it is; the league office settles that by hand.
+the coming season, so a December 2026 amnesty keeps 2026 and voids 2027 on. Carried salary on him, on either club's books, is
+removed from the league year on as well (league office ruling, Dec 2026).
 
 A sheet reload rebuilds contracts from the club tabs, so
 ``manifest_executed_moves`` replays a posted amnesty: a player back on the
@@ -68,6 +68,10 @@ def apply_amnesty(proposal):
             if on_club:
                 _clear_from_club(player)
             years.delete()
+        # Salary another club carries on him goes with the contract.
+        from npl.transactions.league_moves import note_carried_wipe
+
+        note_carried_wipe(proposal, player, models.LeagueSettings.year())
         applied.append((player, salary))
     if applied:
         refresh_books(team)

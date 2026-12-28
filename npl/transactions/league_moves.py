@@ -35,7 +35,16 @@ from django.utils import timezone
 
 from npl import models
 from npl.payroll import refresh_books
-from npl.sheetload import CLUB_OPTION, GUARANTEED, PLAYER_OPTION, VESTING_OPTION
+from npl.sheetload import (
+    ARBITRATION,
+    CLUB_OPTION,
+    GUARANTEED,
+    PLAYER_OPTION,
+    PRE_ARB_0,
+    PRE_ARB_1,
+    PRE_ARB_2,
+    VESTING_OPTION,
+)
 from npl.transactions.nontenders import _clear_from_club
 from npl.transactions.purchases import MINOR_ASSIGNMENT
 from npl.transactions.trade_moves import _move_balances, _sheet_label, marker
@@ -448,59 +457,131 @@ def on_minor_contract(player):
     return not player.roster_40man and any(getattr(player, name) for name in MINOR_LEVELS)
 
 
-def release_obligations(player, team):
-    """What a club still owes after releasing him (8.4.1.1), by year.
+NON_GUARANTEED = (PRE_ARB_0, PRE_ARB_1, PRE_ARB_2, ARBITRATION)
+SEASON_DAYS = 187
 
-    Returns [(year, book, label, amount)]. Guaranteed salary and player
-    options stay on the payroll in full. The buyout on a club or vesting
-    option is debited from cash once. A minor-league contract costs nothing.
-    Termination pay on a non-guaranteed (arbitration or pre-arbitration)
-    contract is not charged here: that is still decided by the directors.
+
+def termination_share(on_date=None):
+    """The share of a non-guaranteed salary a release owes (8.4.2, 8.4.2.1).
+
+    In the offseason a release on or before the non-tender deadline owes
+    nothing, as a non-tender would. After it, a release on or before the
+    season's first
+    termination-pay date owes 30/187 of the salary, and one on or before
+    the second date owes 45/187. Past both dates, or in the regular
+    season, the full salary is owed. With neither date entered the
+    offseason rate is 30/187.
+    """
+    on_date = on_date or timezone.localdate()
+    season = models.Season.objects.filter(year=_league_year()).order_by("-is_current", "-id").first()
+    if season is not None and season.phase != models.Season.OFFSEASON:
+        return 1.0
+    deadline = getattr(season, "nontender_deadline", None)
+    first = getattr(season, "term_pay_1", None)
+    second = getattr(season, "term_pay_2", None)
+    # Before the non-tender deadline a release is no different from a non-tender (8.4.2).
+    if deadline and on_date <= deadline:
+        return 0.0
+    if first and on_date <= first:
+        return 30 / SEASON_DAYS
+    if second and on_date <= second:
+        return 45 / SEASON_DAYS
+    if first or second:
+        return 1.0
+    return 30 / SEASON_DAYS
+
+
+def _carried_by_others(player, team, year):
+    """{club id: dollars} other clubs carry on this player's salary for the year."""
+    label = _sheet_label(player)
+    found = {}
+    if not label:
+        return found
+    for line in models.ClubLedgerEntry.objects.filter(
+        book=models.ClubLedgerEntry.PAYROLL, label=label, year=int(year), amount__gt=0
+    ).exclude(team=team):
+        if _carried_line(line.label, line.detail):
+            found[line.team_id] = found.get(line.team_id, 0) + int(line.amount)
+    return found
+
+
+def release_obligations(player, team, on_date=None):
+    """What clubs still owe after this club releases him, by year.
+
+    Returns [(year, book, label, amount, team id)]. Guaranteed salary and
+    player options stay on the releasing club's payroll in full (8.4.1.1).
+    The buyout on a club or vesting option is debited from cash once. A
+    minor-league contract costs nothing (8.4.1.2). An arbitration or
+    pre-arbitration salary for the league year owes termination pay
+    (``termination_share``, 8.4.2.1); a club carrying part of that salary
+    pays the termination pay first, up to what it carries (8.7.5.2.2-3).
     """
     if player is None or team is None or on_minor_contract(player):
         return []
     rows = []
     buyout_charged = set()
+    league_year = _league_year()
     years = (
         models.ContractYear.objects.filter(
             contract__player=player,
             contract__team=team,
-            year__gte=_league_year(),
+            year__gte=league_year,
             declined=False,
         )
         .select_related("contract")
         .order_by("year")
     )
+    payroll = models.ClubLedgerEntry.PAYROLL
     for year in years:
         if year.salary_class in (GUARANTEED, PLAYER_OPTION):
             if year.amount:
-                rows.append((int(year.year), models.ClubLedgerEntry.PAYROLL, "Released: salary owed", int(year.amount)))
+                rows.append((int(year.year), payroll, "Released: salary owed", int(year.amount), team.id))
         elif year.salary_class in (CLUB_OPTION, VESTING_OPTION):
             contract = year.contract
             if contract is not None and contract.pk not in buyout_charged and contract.buyout_amount:
                 buyout_charged.add(contract.pk)
-                rows.append((_league_year(), models.ClubLedgerEntry.CASH, "Released: option buyout", -int(contract.buyout_amount)))
+                rows.append((league_year, models.ClubLedgerEntry.CASH, "Released: option buyout", -int(contract.buyout_amount), team.id))
+        elif year.salary_class in NON_GUARANTEED and int(year.year) == league_year and year.amount:
+            owed = int(round(int(year.amount) * termination_share(on_date)))
+            for payer_id, carried in sorted(_carried_by_others(player, team, league_year).items()):
+                covered = min(owed, carried)
+                if covered:
+                    rows.append((league_year, payroll, "Termination pay (former club's share)", covered, payer_id))
+                    owed -= covered
+            if owed:
+                rows.append((league_year, payroll, "Released: termination pay", owed, team.id))
     return rows
 
 
-def league_year_release_charge(player, team):
-    """League-year salary the club still owes after a release."""
+def releases_with_termination_pay(rows):
+    return any("ermination pay" in row[2] for row in rows)
+
+
+def league_year_release_charge(player, team, on_date=None):
+    """League-year salary the releasing club still owes after a release."""
     return sum(
-        amount
-        for year, book, _label, amount in release_obligations(player, team)
-        if year == _league_year() and book == models.ClubLedgerEntry.PAYROLL
+        row[3]
+        for row in release_obligations(player, team, on_date)
+        if row[0] == _league_year() and row[1] == models.ClubLedgerEntry.PAYROLL and _row_team(row, team.id) == team.id
     )
+
+
+def _row_team(row, default):
+    return row[4] if len(row) > 4 else default
 
 
 def record_release(proposal, player, team):
     """Store what this release owes, so a replay writes the same lines."""
-    rows = release_obligations(player, team)
+    rows = release_obligations(player, team, proposal.effective_date)
     terms = dict(_terms(proposal))
     owed = dict(terms.get("release_owed") or {})
     owed[str(player.pk)] = [list(row) for row in rows]
     terms["release_owed"] = owed
     proposal.contract_terms = terms
     proposal.save(update_fields=["contract_terms", "last_modified"])
+    if releases_with_termination_pay(rows):
+        # Carried salary pays the termination pay first, then it is gone (8.7.5.2.3).
+        note_carried_wipe(proposal, player, _league_year())
     return rows
 
 
@@ -515,8 +596,9 @@ def write_release_books(proposal):
     for player_pk, rows in owed.items():
         player = models.Player.objects.filter(pk=player_pk).first()
         label = _sheet_label(player) if player else names.get(player_pk, "")
-        for year, book, detail, amount in rows:
-            books.add(team.id, year, book, label, detail, amount)
+        for row in rows:
+            year, book, detail, amount = row[:4]
+            books.add(_row_team(row, team.id), year, book, label, detail, amount)
     books.save()
     _mark_applied(proposal)
 

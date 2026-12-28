@@ -474,6 +474,7 @@ class SeasonAdmin(admin.ModelAdmin):
                     "opening_day",
                     "end_of_season",
                     "ifa_deadline",
+                    "nontender_deadline",
                     "term_pay_1",
                     "term_pay_2",
                     "league_min",

@@ -238,10 +238,77 @@ class LeagueMoveTests(TestCase):
         manifest_executed_moves()
         self.assertEqual(self._payroll(self.durham, YEAR + 1), 7_000_000)
 
-    def test_release_of_arbitration_salary_frees_it(self):
-        player = self._player("700021", "Arb", team=self.durham, salaries=[2_000_000], salary_class="arbitration")
+    def _term_dates(self, first, second):
+        Season.objects.filter(pk=self.season.pk).update(term_pay_1=first, term_pay_2=second)
+
+    def test_release_of_arbitration_salary_owes_30_days_before_the_first_date(self):
+        today = timezone.localdate()
+        self._term_dates(today + datetime.timedelta(days=5), today + datetime.timedelta(days=20))
+        player = self._player("700021", "Arb", team=self.durham, salaries=[1_870_000], salary_class="arbitration")
         self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 300_000)
+        self._reload()
+        self.assertEqual(self._payroll(self.durham), 300_000)
+
+    def test_release_of_arbitration_salary_owes_45_days_between_the_dates(self):
+        today = timezone.localdate()
+        self._term_dates(today - datetime.timedelta(days=1), today + datetime.timedelta(days=10))
+        player = self._player("700025", "Later", team=self.durham, salaries=[1_870_000], salary_class="pre_arb_2")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 450_000)
+
+    def test_release_of_arbitration_salary_after_both_dates_owes_it_all(self):
+        today = timezone.localdate()
+        self._term_dates(today - datetime.timedelta(days=20), today - datetime.timedelta(days=1))
+        player = self._player("700026", "Late", team=self.durham, salaries=[1_870_000], salary_class="arbitration")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 1_870_000)
+
+    def test_release_of_arbitration_salary_in_season_owes_it_all(self):
+        Season.objects.filter(pk=self.season.pk).update(phase=Season.REGULAR)
+        player = self._player("700027", "Midyear", team=self.durham, salaries=[1_870_000], salary_class="arbitration")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 1_870_000)
+
+    def test_release_with_no_dates_entered_uses_the_30_day_rate(self):
+        player = self._player("700028", "Undated", team=self.durham, salaries=[1_870_000], salary_class="arbitration")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 300_000)
+
+    def test_carried_salary_pays_termination_pay_first_then_is_gone(self):
+        # GmbH carries $200K of his $1.87M; 30 days' pay is $300K.
+        player = self._player("700029", "Shared", team=self.durham, salaries=[1_870_000], salary_class="arbitration")
+        self._carried(player, self.gmbh, self.durham, YEAR, 200_000)
+        self._carried(player, self.gmbh, self.durham, YEAR + 1, 200_000)
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.gmbh), 200_000)
+        self.assertEqual(self._payroll(self.durham), 100_000)
+        self.assertEqual(self._payroll(self.gmbh, YEAR + 1), 0)
+        self.assertFalse(ClubLedgerEntry.objects.filter(detail__startswith="Carried salary").exists())
+        self._reload()
+        self.assertEqual(self._payroll(self.gmbh), 200_000)
+        self.assertEqual(self._payroll(self.durham), 100_000)
+
+    def test_amnesty_wipes_carried_salary(self):
+        player = self._player("700034", "Amnestied", team=self.durham, salaries=[9_000_000, 9_000_000])
+        self._carried(player, self.gmbh, self.durham, YEAR, 1_000_000)
+        self._carried(player, self.gmbh, self.durham, YEAR + 1, 1_000_000)
+        self._post("contract_amnesty", self.durham, player)
+        self.assertIsNone(player.team_id)
+        self.assertEqual(self._payroll(self.gmbh), 0)
+        self.assertEqual(self._payroll(self.gmbh, YEAR + 1), 0)
         self.assertEqual(self._payroll(self.durham), 0)
+
+    def test_death_fee_covers_every_remaining_guaranteed_year(self):
+        player = self._player("700035", "Insured", team=self.durham, salaries=[4_000_000, 4_000_000, 4_000_000])
+        self._post("death", self.durham, player)
+        for offset in range(3):
+            self.assertEqual(self._payroll(self.durham, YEAR + offset), 1_000_000)
+
+    def test_extension_starts_in_the_league_year_by_default(self):
+        player = self._player("700036", "Locked", team=self.durham, salaries=[2_000_000], salary_class="arbitration")
+        self._post("extension", self.durham, player, terms={"years": 2, "total": 10_000_000})
+        self.assertEqual([row[0] for row in self._years(player, self.durham)], [YEAR, YEAR + 1])
 
     def test_release_of_a_minor_league_contract_costs_nothing(self):
         player = self._player(
@@ -427,3 +494,77 @@ class AuctionCloseTests(TestCase):
         self.assertIsNone(self.player.team_id)
         # Points are not dollars: no ledger row until the league office posts terms.
         self.assertFalse(Transaction.objects.filter(player=self.player).exists())
+
+
+class CorrectPostedDeparturesTests(TestCase):
+    """Moves posted before the ledger fix are corrected once, and only with the command."""
+
+    def setUp(self):
+        self.season = Season.objects.create(year=YEAR, phase=Season.OFFSEASON, is_current=True)
+        SalaryCap.objects.update_or_create(season=YEAR, defaults={"amount": CAP})
+        self.durham = Team.objects.create(full_name="Durham Tobacconists", short_name="Tobacconists", abbreviation="DUR", cash=5_000_000)
+        self.gmbh = Team.objects.create(full_name="Berlin GmbH", short_name="GmbH", abbreviation="GMB", cash=5_000_000)
+
+    def _old_post(self, kind, player, team):
+        """A move posted the old way: he left the club and nothing else changed."""
+        proposal = TransactionProposal.objects.create(
+            kind=kind, status=TransactionProposal.EXECUTED, executed_at=timezone.now(), originating_team=team
+        )
+        TransactionAsset.objects.create(proposal=proposal, asset_type="player", player=player)
+        Player.objects.filter(pk=player.pk).update(team=None, roster_40man=False)
+        return proposal
+
+    def _player(self, mlb_id, last, salaries, salary_class="guaranteed"):
+        player = Player.objects.create(mlb_id=mlb_id, first_name="Joe", last_name=last, name=f"Joe {last}", team=self.durham, roster_40man=True)
+        deal = Contract.objects.create(player=player, team=self.durham)
+        for offset, amount in enumerate(salaries):
+            ContractYear.objects.create(contract=deal, year=YEAR + offset, amount=amount, salary_class=salary_class)
+        return player
+
+    def test_dry_run_lists_and_writes_nothing_then_the_real_run_corrects_once(self):
+        from io import StringIO
+
+        released = self._player("710001", "Released", [6_000_000, 6_000_000])
+        tendered = self._player("710002", "Tendered", [2_000_000], salary_class="arbitration")
+        label = "Tendered, Joe"
+        ClubLedgerEntry.objects.create(team=self.gmbh, year=YEAR, book="payroll", label=label, detail="Carried salary by GmbH", amount=500_000)
+        ClubLedgerEntry.objects.create(team=self.durham, year=YEAR, book="payroll", label=label, detail="Paid by GmbH", amount=-500_000)
+        self._old_post("release", released, self.durham)
+        self._old_post("non_tender", tendered, self.durham)
+
+        out = StringIO()
+        call_command("correct_posted_departures", "--dry-run", stdout=out)
+        text = out.getvalue()
+        self.assertIn("Joe Released", text)
+        self.assertIn("+$6,000,000 (Released: salary owed)", text)
+        self.assertIn("Joe Tendered", text)
+        self.assertIn("carried salary removed", text)
+        self.assertIn("Would correct 2 posted moves.", text)
+        self.assertEqual(club_books(self.durham, YEAR)["mlb_payroll"], -500_000)
+
+        call_command("correct_posted_departures", stdout=StringIO())
+        self.assertEqual(club_books(self.durham, YEAR)["mlb_payroll"], 6_000_000)
+        self.assertEqual(club_books(self.durham, YEAR + 1)["mlb_payroll"], 6_000_000)
+        self.assertEqual(club_books(self.gmbh, YEAR)["mlb_payroll"], 0)
+
+        out = StringIO()
+        call_command("correct_posted_departures", stdout=out)
+        self.assertIn("Nothing to correct.", out.getvalue())
+        # A reload replays the correction like any posted filing.
+        ClubLedgerEntry.objects.all().delete()
+        manifest_executed_moves()
+        self.assertEqual(club_books(self.durham, YEAR)["mlb_payroll"], 6_000_000)
+
+    def test_a_release_before_the_non_tender_deadline_owes_no_termination_pay(self):
+        from io import StringIO
+
+        Season.objects.filter(pk=self.season.pk).update(
+            nontender_deadline=timezone.localdate() + datetime.timedelta(days=10),
+            term_pay_1=timezone.localdate() + datetime.timedelta(days=60),
+            term_pay_2=timezone.localdate() + datetime.timedelta(days=70),
+        )
+        cut = self._player("710003", "Early", [1_870_000], salary_class="pre_arb_1")
+        self._old_post("release", cut, self.durham)
+        out = StringIO()
+        call_command("correct_posted_departures", "--dry-run", stdout=out)
+        self.assertIn("Nothing to correct.", out.getvalue())

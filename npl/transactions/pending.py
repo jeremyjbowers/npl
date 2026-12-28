@@ -188,7 +188,7 @@ def money_moves(code, team, assets, contract_terms=None):
                 salary -= league_year_release_charge(player, team)
                 buyout = sum(
                     -amount
-                    for _year, book, _label, amount in release_obligations(player, team)
+                    for _year, book, _label, amount, *_rest in release_obligations(player, team)
                     if book == models.ClubLedgerEntry.CASH
                 )
                 if buyout:

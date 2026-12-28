@@ -67,8 +67,17 @@ class Season(BaseModel):
     year = models.IntegerField()
     year_start = models.DateField(null=True, blank=True)
     year_end = models.DateField(null=True, blank=True)
-    term_pay_1 = models.DateField(null=True, blank=True)
-    term_pay_2 = models.DateField(null=True, blank=True)
+    nontender_deadline = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Non-tender deadline. A release of an arbitration or pre-arbitration player on or before it owes no termination pay.",
+    )
+    term_pay_1 = models.DateField(
+        null=True, blank=True, help_text="30-day termination pay deadline (30/187 of the salary through this date)."
+    )
+    term_pay_2 = models.DateField(
+        null=True, blank=True, help_text="45-day termination pay deadline (45/187 of the salary through this date)."
+    )
     opening_day	= models.DateField(null=True, blank=True)
     end_of_season = models.DateField(null=True, blank=True)
     ifa_deadline = models.DateField(null=True, blank=True)
