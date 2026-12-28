@@ -67,8 +67,17 @@ class Season(BaseModel):
     year = models.IntegerField()
     year_start = models.DateField(null=True, blank=True)
     year_end = models.DateField(null=True, blank=True)
-    term_pay_1 = models.DateField(null=True, blank=True)
-    term_pay_2 = models.DateField(null=True, blank=True)
+    nontender_deadline = models.DateField(
+        null=True,
+        blank=True,
+        help_text="Non-tender deadline. A release of an arbitration or pre-arbitration player on or before it owes no termination pay.",
+    )
+    term_pay_1 = models.DateField(
+        null=True, blank=True, help_text="30-day termination pay deadline (30/187 of the salary through this date)."
+    )
+    term_pay_2 = models.DateField(
+        null=True, blank=True, help_text="45-day termination pay deadline (45/187 of the salary through this date)."
+    )
     opening_day	= models.DateField(null=True, blank=True)
     end_of_season = models.DateField(null=True, blank=True)
     ifa_deadline = models.DateField(null=True, blank=True)
@@ -260,6 +269,42 @@ class SalaryCap(BaseModel):
         ``year`` is the season year. A missing row means that season has
         no stored cap. Views should call this instead of embedding a figure.
         """
+        if year is None or year == "":
+            return None
+        try:
+            year = int(year)
+        except (TypeError, ValueError):
+            return None
+        return cls.objects.filter(season=year).values_list("amount", flat=True).first()
+
+
+class QualifyingOfferAmount(BaseModel):
+    """The league's qualifying offer salary for one season, in whole dollars.
+
+    A qualifying offer is a guaranteed one-year contract for this season.
+    The league office sets the figure after the prior regular season: the
+    average of the 120 highest-paid players (NPL Rules 5.7.1.2). Read it with
+    ``QualifyingOfferAmount.amount_for(year)``. ``Season.qo_salary`` is an
+    older copy that nothing loads; it is only a fallback.
+    """
+
+    season = models.IntegerField(
+        unique=True,
+        help_text="Season year the one-year qualifying offer covers. The 2026-27 offseason offers are for 2027.",
+    )
+    amount = models.IntegerField(help_text="Qualifying offer salary in whole dollars.")
+
+    class Meta:
+        ordering = ["-season"]
+        verbose_name = "qualifying offer amount"
+        verbose_name_plural = "qualifying offer amounts"
+
+    def __unicode__(self):
+        return f"{self.season} qualifying offer"
+
+    @classmethod
+    def amount_for(cls, year):
+        """Qualifying offer salary for a season year, in whole dollars, or None."""
         if year is None or year == "":
             return None
         try:

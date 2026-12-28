@@ -102,12 +102,15 @@ def get_season_context(owner=None):
     salary_cap = models.SalaryCap.amount_for(year)
     if salary_cap is None and season is not None:
         salary_cap = season.salary_cap
+    qo_salary = models.QualifyingOfferAmount.amount_for(year)
+    if qo_salary is None and season is not None:
+        qo_salary = season.qo_salary
     return {
         "year": year,
         "phase": phase,
         "phase_label": dict(models.Season.PHASE_CHOICES).get(phase, phase),
         "league_min": season.league_min if season else None,
-        "qo_salary": season.qo_salary if season else None,
+        "qo_salary": qo_salary,
         "salary_cap": salary_cap,
         "opening_day": season.opening_day.isoformat() if season and season.opening_day else None,
         "end_of_season": season.end_of_season.isoformat() if season and season.end_of_season else None,

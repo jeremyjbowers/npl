@@ -31,6 +31,7 @@ from npl.models import (
     TeamSeason,
     Season,
     LeagueSettings,
+    QualifyingOfferAmount,
     SalaryCap,
     ClubLedgerEntry,
     League,
@@ -474,10 +475,10 @@ class SeasonAdmin(admin.ModelAdmin):
                     "opening_day",
                     "end_of_season",
                     "ifa_deadline",
+                    "nontender_deadline",
                     "term_pay_1",
                     "term_pay_2",
                     "league_min",
-                    "qo_salary",
                     "salary_cap",
                 ),
             },
@@ -533,6 +534,14 @@ class LeagueSettingsAdmin(admin.ModelAdmin):
 
 @admin.register(SalaryCap)
 class SalaryCapAdmin(admin.ModelAdmin):
+    list_display = ["season", "amount"]
+    ordering = ["-season"]
+
+
+@admin.register(QualifyingOfferAmount)
+class QualifyingOfferAmountAdmin(admin.ModelAdmin):
+    """One row per season. Clubs cannot file a qualifying offer for a season without one."""
+
     list_display = ["season", "amount"]
     ordering = ["-season"]
 

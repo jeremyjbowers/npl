@@ -69,7 +69,7 @@ def replay_books(proposal):
 
     if proposal.kind == "release":
         write_release_books(proposal)
-    if proposal.kind in ("non_tender", "decline_option"):
+    if proposal.kind in ("non_tender", "decline_option", "release", "contract_amnesty"):
         replay_carried_wipes(proposal)
 
 

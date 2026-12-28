@@ -121,7 +121,7 @@ KINDS = {
 KINDS["contract_amnesty"]["effect"] = (
     "Dropped without penalty. The contract is voided. Filed by the league office for a new owner. "
     "He leaves the club as a free agent and his contract years from the league year on are deleted (seasons already played stay), "
-    "with no termination pay, buyout, or cash charge."
+    "with no termination pay, buyout, or cash charge. Carried salary on him is removed too."
 )
 KINDS["exercise_option"]["effect"] = (
     "Offseason only. Posts when the club files it. Locks a club option as salary for that year. "
@@ -138,7 +138,9 @@ KINDS["decline_option"]["effect"] = (
 KINDS["release"]["effect"] = (
     "Posts when the club files it. He leaves the club. The club still owes his guaranteed salary "
     "and player-option years, and a club or vesting option's buyout is debited from cash. "
-    "A minor-league contract costs nothing. Arbitration and pre-arbitration salary returns to cap space."
+    "A minor-league contract costs nothing. Arbitration and pre-arbitration salary owes termination pay: "
+    "30/187 of the salary by the season's first termination-pay date, 45/187 by the second, then the full salary. "
+    "A club carrying part of that salary pays the termination pay first."
 )
 KINDS["non_tender"]["effect"] = (
     "Offseason only. Arbitration or pre-arbitration. A guaranteed year after this season "

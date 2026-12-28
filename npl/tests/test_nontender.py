@@ -209,8 +209,9 @@ class ApprovedNonTenderTests(TestCase):
         log = Transaction.objects.get(player=duplantier)
         self.assertIn(f"adds ${renewed:,} to cap space", log.impact_summary)
 
-    def test_a_release_takes_him_off_the_roster_and_the_club_still_owes_his_guaranteed_salary(self):
-        # NPL Rules 8.4.1.1: the releasing club pays guaranteed salary in full.
+    def test_a_release_of_his_one_year_tender_owes_termination_pay(self):
+        # He is under six years with only the league year written: that salary
+        # is his tender, so a release owes 30/187 of it (NPL Rules 8.4.2.1).
         create_proposal(
             user=self.owner_user,
             team=self.team,
@@ -221,7 +222,8 @@ class ApprovedNonTenderTests(TestCase):
         self.team.refresh_from_db()
         self.assertIsNone(self.player.team_id)
         self.assertFalse(self.player.roster_40man)
-        self.assertEqual(self.team.cap_space, CAP)
+        owed = round(SALARY * 30 / 187)
+        self.assertEqual(self.team.cap_space, CAP + SALARY - owed)
         self.assertTrue(
-            ClubLedgerEntry.objects.filter(team=self.team, detail__startswith="Released: salary owed").exists()
+            ClubLedgerEntry.objects.filter(team=self.team, detail__startswith="Released: termination pay").exists()
         )
