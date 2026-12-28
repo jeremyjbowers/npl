@@ -278,6 +278,42 @@ class SalaryCap(BaseModel):
         return cls.objects.filter(season=year).values_list("amount", flat=True).first()
 
 
+class QualifyingOfferAmount(BaseModel):
+    """The league's qualifying offer salary for one season, in whole dollars.
+
+    A qualifying offer is a guaranteed one-year contract for this season.
+    The league office sets the figure after the prior regular season: the
+    average of the 120 highest-paid players (NPL Rules 5.7.1.2). Read it with
+    ``QualifyingOfferAmount.amount_for(year)``. ``Season.qo_salary`` is an
+    older copy that nothing loads; it is only a fallback.
+    """
+
+    season = models.IntegerField(
+        unique=True,
+        help_text="Season year the one-year qualifying offer covers. The 2026-27 offseason offers are for 2027.",
+    )
+    amount = models.IntegerField(help_text="Qualifying offer salary in whole dollars.")
+
+    class Meta:
+        ordering = ["-season"]
+        verbose_name = "qualifying offer amount"
+        verbose_name_plural = "qualifying offer amounts"
+
+    def __unicode__(self):
+        return f"{self.season} qualifying offer"
+
+    @classmethod
+    def amount_for(cls, year):
+        """Qualifying offer salary for a season year, in whole dollars, or None."""
+        if year is None or year == "":
+            return None
+        try:
+            year = int(year)
+        except (TypeError, ValueError):
+            return None
+        return cls.objects.filter(season=year).values_list("amount", flat=True).first()
+
+
 class Owner(BaseModel):
     name = models.CharField(max_length=255, null=True, blank=True)
     twitter = models.CharField(max_length=255, null=True, blank=True)

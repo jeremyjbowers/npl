@@ -739,6 +739,13 @@ def _calendar_rules(code, players, on_date):
         problems.append(
             "Qualifying offers and option decisions are closed. A director has to open them again."
         )
+    if code == "qualifying_offer":
+        year = models.LeagueSettings.year()
+        if models.QualifyingOfferAmount.amount_for(year) is None:
+            problems.append(
+                f"No qualifying offer amount is set for {year}. "
+                "A director has to set it under Qualifying offer amounts before clubs can file one. NPL Rules 5.7.1.2."
+            )
     if code == "trade" and phase == models.Season.POSTSEASON:
         for player in players:
             if _major_league_contract(player):

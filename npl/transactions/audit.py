@@ -532,6 +532,11 @@ def _file_kind(ctx, code):
     league = models.LeagueSettings.load()
     league.mlb_signings_open = code in SIGNING_CODES
     league.save(update_fields=["mlb_signings_open", "last_modified"])
+    if code == "qualifying_offer":
+        # The audit is rolled back, so a stand-in figure is never kept.
+        models.QualifyingOfferAmount.objects.get_or_create(
+            season=models.LeagueSettings.year(), defaults={"amount": 1}
+        )
 
     home = spec.get("home", "club")
     if spec.get("trade"):
