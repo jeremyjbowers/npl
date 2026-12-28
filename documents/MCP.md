@@ -118,6 +118,11 @@ Use this only when a client cannot do remote HTTPS MCP. It calls the same JSON A
 | `staff_list_roster_status_problems` | League staff only. Players in between roster sections, with a suggested fix |
 | `staff_set_roster_status` | League staff only. Move players into one roster section: previews by default, applies with `dry_run=false` |
 | `staff_list_roster_corrections` | League staff only. Roster fixes made so far, with who made them |
+| `staff_list_models` | League staff only. Every model the generic record tools reach, with row counts and cautions |
+| `staff_describe_model` | League staff only. A model's fields, types, choices, and which are writable |
+| `staff_search_objects` | League staff only. Find records of any model with Django lookups or text search |
+| `staff_get_object` | League staff only. One record by primary key |
+| `staff_create_object` / `staff_update_object` / `staff_delete_object` | League staff only. Edit any record like the Django admin: previews by default, saves with `dry_run=false` |
 
 `list_teams` includes `owners` on each club. The same list is on every team object. Each owner is `{"id": <Owner id>, "name": "<name>"}`. `id` is the Owner primary key.
 
@@ -136,6 +141,8 @@ Tools named `staff_` refuse any key whose user is not staff (`is_staff`). A writ
 `staff_list_roster_status_problems` lists owned players the site shows in between. In the offseason every player is on the 40-man or in the minors (assigned outright, non-roster, Double-A, or Single-A), so a player still on option or on the end-of-season IL is listed with `suggested_status: "mlb"`. In any phase it also lists a player in Triple-A with no assignment, in two sections, or in none; those have no suggestion. Pass `team` for one club.
 
 `staff_set_roster_status` takes `mlb_ids` (one or more) and one `status`: `mlb` (40-man), `option`, `il_7`, `il_56`, `il_eos`, `outrighted`, `nonroster`, `double_a`, or `single_a`. With `dry_run=true`, the default, it shows the flags that would change and the club's 40-man and 85-man counts before and after. With `dry_run=false` it saves the player and a `RosterCorrection` row (also in the admin). A correction is not a transaction: nothing posts to the ledger, no option year is spent, no waiver opens, and `has_been_outright` is not set. A sheet reload does not undo it, because `reload_sheets` and `reapply_executed_moves` replay corrections in time order with posted filings, skipping a player who has since changed clubs. Players on the restricted, foreign, or retired list are refused; file those moves instead.
+
+The generic record tools (`staff_list_models`, `staff_describe_model`, `staff_search_objects`, `staff_get_object`, `staff_create_object`, `staff_update_object`, `staff_delete_object`) are the MCP version of the Django admin, for edge cases no purpose-built tool covers. They reach every model in the `npl` and `users` apps. `model` is a name such as `Player`, `contractyear`, or `npl.player`. Filters are Django lookups (`{"team__abbreviation": "DUR"}`). A foreign key reads and writes as the related row's key (`id`, or `mlb_id` for a player). A create, update, or delete runs the model's own `full_clean()` and `save()` or `delete()` inside a transaction; with `dry_run=true`, the default, it rolls back, so the preview shows the exact changes, including every row a delete cascades to (`by_model`) or unlinks (`links_cleared`). With `dry_run=false` it commits and logs an entry in the admin history (and a django-reversion revision for versioned models). A write changes only the row: it does not post, undo, or replay a league move, and each model's `caution` says where a sheet reload or the books depend on it. Password hashes and API key hashes and secrets are never returned, written, filtered on, or sorted by. Account privileges (`is_staff`, `is_superuser`, groups, permissions, `last_login`) can't be changed, accounts can't be created or deleted (set `is_active` false), and an API key can only be revoked (`active`, `revoked_at`).
 
 ## Deploy
 
