@@ -752,7 +752,7 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         note: str | None = None,
         dry_run: bool = True,
     ) -> str:
-        """Staff only. Create a record of any model, like Add in the Django admin. values maps field names to values; a foreign key takes the related row's key (key in staff_describe_model: id, or mlb_id for a player), a many-to-many a list of ids. The model's own validation and save() run. dry_run true (the default) saves inside a transaction and rolls it back, so the preview shows the exact row. Show it to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. This writes only the row: it posts no league move."""
+        """Staff only. Create a record of any model, like Add in the Django admin. values maps field names to values; a foreign key takes the related row's key (key in staff_describe_model: id, or mlb_id for a player), a many-to-many a list of ids. The model's validation and the admin's save logic run, so a one-off ScheduledJob (mode once, run_at) gets its next_run as in the admin. dry_run true (the default) saves inside a transaction and rolls it back, so the preview shows the exact row. Show it to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. This writes only the row: it posts no league move."""
         data = await db_sync(
             staff_records.create_object, model, values, dry_run=dry_run, note=note or ""
         )

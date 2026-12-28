@@ -15,8 +15,10 @@ Guard rails:
 * Account privileges (is_staff, is_superuser, groups, permissions) can't be
   changed here, accounts can't be created or deleted, and API keys can only
   be revoked. A leaked staff key shouldn't be able to mint more access.
-* Saves go through the model's own ``save()`` and ``full_clean()``, as the
-  admin's do. Applied writes are recorded in the admin's history and, for
+* Saves run ``full_clean()``, then the model's admin ``save_model()`` and
+  ``delete_model()`` when the admin registers it, so admin-side logic runs
+  too (a one-off ScheduledJob gets its next_run; a Transaction edit with a
+  note writes its TransactionEdit audit row). Applied writes are recorded in the admin's history and, for
   models the admin versions, in django-reversion.
 * A write changes only the row. It does not post, undo, or replay any
   league move. ``caution`` on a model says where that matters.
@@ -34,6 +36,11 @@ from django.core.exceptions import FieldDoesNotExist, FieldError, ValidationErro
 from django.db import DataError, IntegrityError, models as dj_models, transaction
 from django.db.models import ProtectedError, Q, RestrictedError
 from django.db.models.deletion import Collector
+
+from types import SimpleNamespace
+
+from django.contrib import admin as dj_admin
+from django.test import RequestFactory
 
 from npl.mcp_app.staff import staff_user
 from npl.transactions import service
@@ -470,6 +477,39 @@ def get_object(model, pk):
     return _caught(run)
 
 
+def _model_admin(model):
+    return dj_admin.site._registry.get(model)
+
+
+def _admin_request(user, note):
+    request = RequestFactory().post("/mcp")
+    request.user = user
+    request.director_note = note
+    return request
+
+
+def _save(user, obj, touched, note, change):
+    """Save like the admin does: its save_model() runs when the model has one."""
+    model_admin = _model_admin(obj.__class__)
+    if model_admin is None:
+        obj.save()
+        return
+    form = SimpleNamespace(
+        changed_data=list(touched),
+        cleaned_data={**{name: getattr(obj, name, None) for name in touched}, "director_note": note},
+        instance=obj,
+    )
+    model_admin.save_model(_admin_request(user, note), obj, form, change)
+
+
+def _delete(user, obj, note):
+    model_admin = _model_admin(obj.__class__)
+    if model_admin is None:
+        obj.delete()
+    else:
+        model_admin.delete_model(_admin_request(user, note), obj)
+
+
 def _log(user, obj, flag, message):
     LogEntry.objects.log_actions(
         user_id=user.pk,
@@ -517,7 +557,8 @@ def create_object(model, values, dry_run=True, note=""):
                 obj.full_clean()
             except ValidationError as exc:
                 raise RecordError(_validation_text(exc))
-            obj.save()
+            _save(user, obj, touched, note, change=False)
+            obj.refresh_from_db()
             for field, objs in m2m.items():
                 getattr(obj, field.name).set(objs)
             if not dry_run:
@@ -549,7 +590,7 @@ def update_object(model, pk, values, dry_run=True, note=""):
             before = record(obj)["fields"]
             touched, m2m = _apply(obj, values)
             _validate(obj, touched)
-            obj.save()
+            _save(user, obj, touched, note, change=True)
             for field, objs in m2m.items():
                 getattr(obj, field.name).set(objs)
             obj.refresh_from_db()
@@ -589,6 +630,24 @@ def _cleared_links(obj):
     return out
 
 
+def _delete_counted(user, obj, note):
+    """Delete through the admin and return Django's (total, per-model) counts."""
+    counts = {}
+    original = obj.delete
+
+    def counting_delete(*args, **kwargs):
+        result = original(*args, **kwargs)
+        counts["result"] = result
+        return result
+
+    obj.delete = counting_delete
+    try:
+        _delete(user, obj, note)
+    finally:
+        obj.delete = original
+    return counts.get("result", (0, {}))
+
+
 def delete_object(model, pk, dry_run=True, note=""):
     def run():
         user = staff_user(write=not dry_run)
@@ -604,7 +663,7 @@ def delete_object(model, pk, dry_run=True, note=""):
                 # Log first: the entry keeps the object's id and text after it's gone.
                 _log(user, obj, DELETION, _message("Deleted", [], note))
             cleared = _cleared_links(obj)
-            total, by_model = obj.delete()
+            total, by_model = _delete_counted(user, obj, note)
             return {
                 "deleted": gone,
                 "rows_deleted": total,

@@ -178,3 +178,22 @@ class StaffRecordTests(TestCase):
         year.refresh_from_db()
         self.assertIsNone(year.contract_id)
         self.assertTrue(LogEntry.objects.filter(action_flag=3).exists())
+
+    def test_a_one_off_job_gets_its_next_run_like_the_admin(self):
+        values = {
+            "name": "Load Rule 4 picks",
+            "command": "load_rule4_picks",
+            "args": "--year 2027",
+            "mode": "once",
+            "run_at": "2026-12-28T21:20:00Z",
+        }
+        jobs = models.ScheduledJob.objects.filter(command="load_rule4_picks")
+        preview = self.call(self.staff_read, sr.create_object, "scheduledjob", values)
+        self.assertEqual(preview["created"]["fields"]["next_run"], "2026-12-28T21:20:00+00:00", preview)
+        self.assertFalse(jobs.exists())
+        self.call(self.staff_write, sr.create_object, "scheduledjob", values, dry_run=False)
+        job = jobs.get()
+        self.assertEqual(job.next_run, job.run_at)
+        self.assertEqual(job.cron, "")
+        bad = self.call(self.staff_read, sr.create_object, "scheduledjob", {**values, "command": "nope"})
+        self.assertIn("management command", bad["error"])
