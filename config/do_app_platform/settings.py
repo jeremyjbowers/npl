@@ -55,7 +55,8 @@ STORAGES = {
         "BACKEND": "django.core.files.storage.FileSystemStorage",
     },
     "staticfiles": {
-        "BACKEND": "storages.backends.s3boto3.S3Boto3Storage",
+        # Always re-uploads, so a deploy can't leave an old npl.css on the CDN.
+        "BACKEND": "npl.storage.StaticS3Storage",
     },
 }
 
