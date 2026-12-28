@@ -245,14 +245,14 @@ def unowned_players(limit=UNOWNED_PLAYER_LIMIT):
     return rows[:limit], len(rows) > limit
 
 
-def board_context(today=None, now=None):
+def board_context(today=None, now=None, include_auctions=True):
     """Template context for the four homepage sections."""
     from npl.transactions.impact import roster_roundup
 
     today = today or timezone.localdate()
     if now is None:
         now = datetime.datetime.now(EASTERN)
-    auctions = open_auctions(now)
+    auctions = open_auctions(now) if include_auctions else []
     players, capped = unowned_players()
     return {
         "transaction_weeks": transaction_weeks(today),

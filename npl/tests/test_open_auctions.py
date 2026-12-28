@@ -33,7 +33,7 @@ def now():
 class OpenAuctionTestCase(TestCase):
     def setUp(self):
         Season.objects.create(year=2027, phase=Season.OFFSEASON, is_current=True)
-        LeagueSettings.objects.update_or_create(pk=1, defaults={"league_year": 2027, "offseason_auctions_open": True})
+        LeagueSettings.objects.update_or_create(pk=1, defaults={"league_year": 2027, "offseason_auctions_open": True, "site_auctions_public": True})
         self.durham = Team.objects.create(full_name="Durham Tobacconists", short_name="Tobacconists", abbreviation="DUR", cash=5_000_000, ifa=4_000_000)
         self.gmbh = Team.objects.create(full_name="Berlin GmbH", short_name="GmbH", abbreviation="GMB", cash=5_000_000, ifa=4_000_000)
         self.quails = Team.objects.create(full_name="Quails", short_name="Quails", abbreviation="QUA", cash=5_000_000, ifa=4_000_000)
@@ -372,3 +372,63 @@ class NominatorPrivacyTests(PageAndApiTests):
         page = self.client.get("/nominations/")
         self.assertContains(page, "Your offseason and IFA nominations")
         self.assertContains(page, "Mine Guy")
+
+
+class StaffOnlyTests(OpenAuctionTestCase):
+    """Until directors open them, the site's auctions are for staff testing only."""
+
+    def setUp(self):
+        super().setUp()
+        LeagueSettings.objects.filter(pk=1).update(site_auctions_public=False)
+        self.user = User.objects.create_user(email="club@example.com", password="x")
+        owner = Owner.objects.create(name="Club", email="club@example.com", user=self.user)
+        self.durham.owners.add(owner)
+        self.staff = User.objects.create_user(email="lo@example.com", password="x", is_staff=True)
+        self.auction = self._auction("25")
+
+    def test_clubs_get_404_and_no_links(self):
+        client = Client()
+        client.force_login(self.user)
+        self.assertEqual(client.get("/auctions/").status_code, 404)
+        self.assertEqual(client.get("/nominations/").status_code, 404)
+        self.assertEqual(client.get(f"/api/v1/auctions/bid/{self.auction.pk}/?bid=40").status_code, 404)
+        self.assertEqual(client.post(f"/api/v1/players/{self.player.mlb_id}/nominate/?kind=fa").status_code, 404)
+        home = client.get("/")
+        self.assertNotContains(home, 'href="/auctions/"')
+        self.assertNotContains(home, 'href="/nominations/"')
+        self.assertContains(home, "Auctions run in the Google sheet.")
+        self.assertContains(home, "(Google sheet)")
+        player = client.get(f"/players/{self.player.mlb_id}/")
+        self.assertNotContains(player, "Nominate for FA")
+
+    def test_staff_still_see_them(self):
+        client = Client()
+        client.force_login(self.staff)
+        self.assertEqual(client.get("/auctions/").status_code, 200)
+        home = client.get("/")
+        self.assertContains(home, 'href="/auctions/"')
+        self.assertContains(home, "(staff test)")
+
+    def test_mcp_tools_refuse_clubs(self):
+        from npl.mcp_app import filings
+
+        class Token:
+            allows_write = True
+
+        token = Token()
+        token.user = self.user
+        token.user_id = self.user.id
+        from unittest import mock
+
+        with mock.patch.object(filings, "get_current_token", return_value=token):
+            result = filings.place_auction_bid(self.auction.pk, "40")
+            self.assertIn("Google sheet", result["error"])
+            result = filings.nominate_free_agent(self.player.mlb_id)
+            self.assertIn("Google sheet", result["error"])
+
+    def test_switch_opens_them_to_clubs(self):
+        LeagueSettings.objects.filter(pk=1).update(site_auctions_public=True)
+        client = Client()
+        client.force_login(self.user)
+        self.assertEqual(client.get("/auctions/").status_code, 200)
+        self.assertTrue(auctions.site_auctions_visible(self.user))

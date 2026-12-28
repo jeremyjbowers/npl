@@ -179,6 +179,14 @@ class LeagueSettings(BaseModel):
             "Players decide on those offers by December 21."
         ),
     )
+    site_auctions_public = models.BooleanField(
+        default=False,
+        verbose_name="Site auctions open to clubs",
+        help_text=(
+            "Off: the site's auction pages, nominate buttons, bidding and the MCP nominate and bid tools are "
+            "staff-only, for testing, and clubs use the Google sheet. Turn on to open them to every club."
+        ),
+    )
     offseason_auctions_open = models.BooleanField(
         default=False,
         verbose_name="Offseason auctions",
@@ -269,6 +277,14 @@ class LeagueSettings(BaseModel):
         if row is None:
             return True
         return bool(row.option_decisions_open)
+
+    @classmethod
+    def site_auctions_visible_to(cls, user):
+        """Staff always see the site's auctions; clubs only once directors open them."""
+        if getattr(user, "is_staff", False):
+            return True
+        row = cls._row()
+        return bool(row and row.site_auctions_public)
 
     @classmethod
     def offseason_auctions_are_open(cls):

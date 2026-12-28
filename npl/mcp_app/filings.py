@@ -198,6 +198,10 @@ def claim_waiver(waiver_id, notes="", team=None):
 
 
 def _own_club(user):
+    if not models.LeagueSettings.site_auctions_visible_to(user):
+        raise service.TransactionError(
+            "Auctions run in the Google sheet for now. The site's auctions are staff-only for testing."
+        )
     team = models.Team.objects.filter(owners__user=user).first()
     if team is None:
         raise service.TransactionError("This key's user does not own a club.")

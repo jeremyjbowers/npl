@@ -90,6 +90,8 @@ class WeekGroupingTests(SimpleTestCase):
 
 class DeadlineCollectorTests(TestCase):
     def setUp(self):
+        LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
+        LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
         user = get_user_model().objects.create_user(email="home@example.com", password="secret")
         self.client.force_login(user)
 

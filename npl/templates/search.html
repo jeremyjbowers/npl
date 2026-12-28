@@ -5,7 +5,7 @@
 {% block content %}
 <header class="mb-4">
     <h1 class="text-2xl font-bold">Players</h1>
-    <p class="mt-1 max-w-xl text-sm">The list includes players who are not on a club roster.{% if owner_team %} During the season, Nominate puts a player who has appeared in the majors on Friday's free-agent auction. IFA is shown only for a player who meets the international free-agent rules. A gray button cannot be nominated.{% endif %}</p>
+    <p class="mt-1 max-w-xl text-sm">The list includes players who are not on a club roster.{% if owner_team and show_site_auctions %} During the season, Nominate puts a player who has appeared in the majors on Friday's free-agent auction. IFA is shown only for a player who meets the international free-agent rules. A gray button cannot be nominated.{% endif %}</p>
 </header>
 
 {% include "includes/pagination.html" %}

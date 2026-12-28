@@ -178,6 +178,8 @@ class CitationTests(TestCase):
 
 class NominationTests(TestCase):
     def setUp(self):
+        LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
+        LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
         self.user = User.objects.create_user(email="nom@example.com", password="secret")
         self.owner = Owner.objects.create(name="Nom", user=self.user)
         self.team = Team.objects.create(full_name="Nom Club", short_name="Nom", abbreviation="NOM")

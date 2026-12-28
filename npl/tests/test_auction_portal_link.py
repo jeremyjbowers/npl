@@ -12,6 +12,8 @@ PORTAL = "https://docs.google.com/spreadsheets/d/portal-test/edit"
 @override_settings(AUCTION_PORTAL_URL=PORTAL)
 class AuctionPortalLinkTests(TestCase):
     def setUp(self):
+        LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
+        LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
         self.client = Client()
         self.user = User.objects.create_user(email="portal@example.com", password="secret")
         owner = models.Owner.objects.create(name="Portal Owner", email="portal@example.com", user=self.user)
