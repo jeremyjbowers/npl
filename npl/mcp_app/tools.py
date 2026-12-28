@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-from npl.mcp_app import filings, services, staff
+from npl.mcp_app import filings, roster_status, services, staff
 from npl.mcp_app.db import db_sync
 from npl.mcp_app.context import get_current_owner, require_current_owner
 
@@ -666,5 +666,40 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         """League staff only. Contract amnesty for a club's new owner: the player leaves the club as a free agent and every year of his contract is deleted, with no termination pay, buyout, or cash charge. player is the mlb_id. team is the club's abbreviation; omit it to use his current club. dry_run true (the default) only previews the contract years voided and the cap space before and after. Show that to the commissioner, then call again with dry_run false to file and post it. Posting needs a read-write key."""
         data = await db_sync(
             staff.amnesty_player, player, team=team, notes=notes or "", dry_run=dry_run
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_list_roster_status_problems(team: str | None = None) -> str:
+        """Staff only. Owned players in between roster sections: on option or on the end-of-season IL in the offseason, in Triple-A with no assignment, in two sections, or in none. Each row has suggested_status when the fix is clear. team is an abbreviation; omit it for the whole league. statuses lists the sections staff_set_roster_status accepts."""
+        data = await db_sync(roster_status.list_roster_status_problems, team=team)
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_set_roster_status(
+        mlb_ids: list[str],
+        status: str,
+        note: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """Staff only. Move players into one roster section, bypassing the filing checks. status is mlb (40-man), option, il_7, il_56, il_eos, outrighted (Triple-A, assigned outright), nonroster, double_a, or single_a. Nothing posts to the ledger, no option year is spent, and no waiver opens. The result shows the flags that change and the club's 40-man and 85-man counts. It is a preview until dry_run is false, which needs a read-write key. Show the preview to the person and apply only after they agree. A sheet reload does not undo an applied fix. Players on the restricted, foreign, or retired list are refused."""
+        data = await db_sync(
+            roster_status.set_roster_status,
+            mlb_ids,
+            status,
+            note=note or "",
+            dry_run=dry_run,
+        )
+        return _dump(data)
+
+    @mcp.tool()
+    async def staff_list_roster_corrections(
+        team: str | None = None,
+        mlb_id: str | None = None,
+        limit: int = 100,
+    ) -> str:
+        """Staff only. Roster fixes made with staff_set_roster_status, newest first, with the flags before and after and who made them."""
+        data = await db_sync(
+            roster_status.list_roster_corrections, team=team, mlb_id=mlb_id, limit=limit
         )
         return _dump(data)

@@ -17,6 +17,7 @@ LABELS = {
     "il_eos": "end-of-season IL",
     "restricted_place": "restricted list",
     "trade": "traded player",
+    "roster_correction": "roster correction",
 }
 
 
