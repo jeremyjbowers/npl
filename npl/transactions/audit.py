@@ -600,7 +600,13 @@ def _file_kind(ctx, code):
     proposal.refresh_from_db()
     player.refresh_from_db()
     _expect(proposal.status == models.TransactionProposal.EXECUTED, "The filing did not post.")
-    if code not in ("purchase_contract", "non_tender", "release", "decline_option"):
+    if code == "contract_amnesty":
+        _expect(player.team_id is None, "An amnesty left the player on the club.")
+        _expect(
+            not models.Contract.objects.filter(player=player).exists(),
+            "An amnesty left the contract in place.",
+        )
+    elif code not in ("purchase_contract", "non_tender", "release", "decline_option"):
         _expect(player.team_id == expected_team_id, "The player was moved. Directors still apply roster effects.")
     ledger = models.Transaction.objects.get(proposal=proposal)
     _expect(ledger.transaction_type_id and ledger.transaction_type.code == code, "The ledger type code does not match.")
@@ -618,6 +624,7 @@ def _file_kind(ctx, code):
         "non_tender": " He is off the club.",
         "release": " He is off the club.",
         "decline_option": " He is off the club.",
+        "contract_amnesty": " He is off the club and his contract is voided.",
         "option_minors": " He is on optional assignment at Triple-A.",
         "recall_option": " He is back on the active roster.",
         "il_7": " He is on the 7-day IL.",

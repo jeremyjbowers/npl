@@ -9,7 +9,7 @@ from typing import Any
 import httpx
 from mcp.server.fastmcp import FastMCP
 
-from npl.mcp_app import filings, services
+from npl.mcp_app import filings, services, staff
 from npl.mcp_app.db import db_sync
 from npl.mcp_app.context import get_current_owner, require_current_owner
 
@@ -44,7 +44,8 @@ INSTRUCTIONS = (
     "and withdraw_transaction answer a proposal. claim_waiver claims an open "
     "waiver and is not an auction bid. A read-only key can look these up and "
     "cannot file. list_transaction_proposals is what has been filed. "
-    "list_transactions is the posted ledger."
+    "list_transactions is the posted ledger. "
+    "Tools named staff_ are for league staff only and refuse any other key."
 )
 
 
@@ -290,6 +291,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         return _dump(data)
 
     _register_filing_tools(mcp, remote=False)
+    _register_staff_tools(mcp)
 
 
 def _register_remote_tools(mcp: FastMCP) -> None:
@@ -645,4 +647,24 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
     ) -> str:
         """Claim a player on an open waiver. This is not an auction bid. Needs a read-write key."""
         data = await db_sync(filings.claim_waiver, waiver_id, notes=notes or "", team=team)
+        return _dump(data)
+
+
+def _register_staff_tools(mcp: FastMCP) -> None:
+    """League-office tools. Each call checks that the key's user is staff.
+
+    Served by the site's /mcp only. The stdio bridge does not list them.
+    """
+
+    @mcp.tool()
+    async def staff_amnesty_player(
+        player: str | int,
+        team: str | None = None,
+        notes: str | None = None,
+        dry_run: bool = True,
+    ) -> str:
+        """League staff only. Contract amnesty for a club's new owner: the player leaves the club as a free agent and every year of his contract is deleted, with no termination pay, buyout, or cash charge. player is the mlb_id. team is the club's abbreviation; omit it to use his current club. dry_run true (the default) only previews the contract years voided and the cap space before and after. Show that to the commissioner, then call again with dry_run false to file and post it. Posting needs a read-write key."""
+        data = await db_sync(
+            staff.amnesty_player, player, team=team, notes=notes or "", dry_run=dry_run
+        )
         return _dump(data)
