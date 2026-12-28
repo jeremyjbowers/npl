@@ -5,6 +5,7 @@ from django.utils import timezone
 
 from npl import models
 from npl.mcp_app import serializers
+from npl.draft_picks import SLOT_CASH_ROUNDS
 from npl.rosters import build_sections, is_active_mlb
 from npl.transactions.catalog import normalize_sheet_type, sheet_asset_type
 from npl.transactions.clubs import FRANCHISES, franchise_number, is_current_club
@@ -164,6 +165,17 @@ def get_team_roster(abbreviation=None, owner=None):
         },
         "sections": sections,
         "unsectioned": unsectioned,
+        "draft_picks": _team_draft_picks(team),
+    }
+
+
+def _team_draft_picks(team):
+    from npl.draft_picks import pick_brief, team_pick_summary
+
+    summary = team_pick_summary(team)
+    return {
+        "slot_pool": summary["slot_pool"],
+        "picks": [pick_brief(pick) for pick in summary["picks"]],
     }
 
 
@@ -446,13 +458,15 @@ def list_draft_picks(
     if draft_type:
         query = query.filter(draft_type__iexact=draft_type.strip())
     held_bool = _bool(held)
+    unused_q = Q(player__isnull=True, skipped=False) & (Q(player_name__isnull=True) | Q(player_name=""))
     if held_bool is True:
-        query = query.filter(player__isnull=True, skipped=False)
+        query = query.filter(unused_q)
     elif held_bool is False:
-        query = query.exclude(player__isnull=True, skipped=False)
+        query = query.exclude(unused_q)
     picks = []
-    for pick in query.order_by("-year", "draft_type", "draft_round", "pick_number")[:limit]:
-        unused = pick.player_id is None and not pick.skipped
+    ordered = query.order_by("-year", "draft_type", "draft_round", "overall_pick_number", "pick_number", "id")
+    for pick in ordered[:limit]:
+        unused = not pick.is_used
         picks.append(
             {
                 "id": pick.id,
@@ -460,6 +474,10 @@ def list_draft_picks(
                 "season": pick.season,
                 "draft_type": pick.draft_type,
                 "round": pick.draft_round,
+                "round_label": pick.round_label,
+                "round_name": pick.round_name if pick.draft_type == models.DraftPick.RULE4_TYPE else None,
+                "label": pick.label,
+                "slot_value": pick.slot_value,
                 "pick_number": pick.pick_number,
                 "overall_pick_number": pick.overall_pick_number,
                 "slug": pick.slug,
@@ -499,9 +517,11 @@ def list_pick_inventory(
     for pick in payload["picks"]:
         key = pick["team"] or pick["team_name"] or "Unassigned"
         if key not in index:
-            index[key] = {"team": pick["team"], "team_name": pick["team_name"], "picks": []}
+            index[key] = {"team": pick["team"], "team_name": pick["team_name"], "slot_pool": 0, "picks": []}
             clubs.append(index[key])
         index[key]["picks"].append(pick)
+        if pick["draft_type"] == models.DraftPick.RULE4_TYPE and (pick["round"] or 0) <= SLOT_CASH_ROUNDS:
+            index[key]["slot_pool"] += pick["slot_value"] or 0
     return {"clubs": clubs, "picks": payload["picks"], "count": payload["count"]}
 
 

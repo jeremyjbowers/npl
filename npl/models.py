@@ -1580,10 +1580,12 @@ class DraftPick(BaseModel):
     AA_TYPE = "aa"
     OPEN_TYPE = "open"
     BALANCE_TYPE = "balance"
+    RULE4_TYPE = "rule4"
     DRAFT_TYPE_CHOICES = (
         (AA_TYPE, "aa"),
         (OPEN_TYPE, "open"),
         (BALANCE_TYPE, "balance"),
+        (RULE4_TYPE, "Rule 4"),
     )
     draft_type = models.CharField(max_length=255, choices=DRAFT_TYPE_CHOICES, null=True)
     draft_round = models.IntegerField(null=True)
@@ -1613,9 +1615,42 @@ class DraftPick(BaseModel):
         related_name="original_team",
     )
     skipped = models.BooleanField(default=False)
+    # Rule 4 picks come from the league's draft sheet. sheet_pick_id is its
+    # DPID column (year.original club.round, e.g. 2027.15.1), the key the
+    # loader matches on. round_label keeps the sheet's round, which is 1.1
+    # for PPI and 1.2 / 2.1 for the compensation rounds.
+    sheet_pick_id = models.CharField(max_length=32, blank=True, null=True, db_index=True)
+    round_label = models.CharField(max_length=16, blank=True, null=True)
+    slot_value = models.IntegerField(blank=True, null=True)
 
     class Meta:
         ordering = ["-year", "-season", "draft_type", "draft_round", "pick_number"]
+
+    ROUND_NAMES = {"1.1": "PPI", "1.2": "Comp A", "2.1": "Comp B"}
+
+    @property
+    def round_name(self):
+        label = self.round_label or (str(self.draft_round) if self.draft_round else "")
+        if label in self.ROUND_NAMES:
+            return self.ROUND_NAMES[label]
+        return f"Round {label}" if label else "Round ?"
+
+    @property
+    def is_used(self):
+        return bool(self.player_id or self.player_name or self.skipped)
+
+    @property
+    def label(self):
+        """How the pick reads in a trade, e.g. '2027 Rule 4, Round 1, #14 (Tobacconists)'."""
+        if self.draft_type != self.RULE4_TYPE:
+            return self.slug or f"{self.year} pick"
+        parts = [f"{self.year} Rule 4", self.round_name]
+        if self.overall_pick_number:
+            parts.append(f"#{self.overall_pick_number}")
+        text = ", ".join(parts)
+        if self.original_team_id:
+            text += f" ({self.original_team.short_name})"
+        return text
 
     def __unicode__(self):
         return "%s %s %s (%s)" % (self.year, self.season, self.slug, self.team)
@@ -1648,6 +1683,10 @@ class DraftPick(BaseModel):
         return payload
 
     def slugify(self):
+        if self.draft_type == self.RULE4_TYPE:
+            self.slug = self.label
+            return
+
         if self.draft_type == "aa":
             dt = "AA"
 
@@ -1664,6 +1703,9 @@ class DraftPick(BaseModel):
             )
 
     def set_overall_pick_number(self):
+        if self.draft_type == self.RULE4_TYPE:
+            # The draft sheet numbers Rule 4 picks itself.
+            return
         if self.pick_number:
             rnd = self.draft_round - 1
             self.overall_pick_number = self.pick_number + (rnd * 16)

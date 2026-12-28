@@ -13,6 +13,7 @@
     var teamField = document.getElementById("id_team");
 
     var rosters = {};
+    var picks = {};
     var pieces = [];
     var nextId = 1;
 
@@ -129,8 +130,10 @@
             .then(function (response) { return response.json(); })
             .then(function (payload) {
                 rosters = {};
+                picks = {};
                 (payload.teams || []).forEach(function (team) {
                     rosters[String(team.id)] = team.players || [];
+                    picks[String(team.id)] = team.picks || [];
                 });
                 renderColumns();
             })
@@ -186,7 +189,13 @@
         } else if (kind === "cap_space" || kind === "cash" || kind === "ifa_pool") {
             holder.appendChild(moneyInput("Dollars"));
         } else if (kind === "draft_pick") {
-            holder.appendChild(textInput("label", "2027 Rule 4, round 1"));
+            holder.appendChild(pickSelect(teamId));
+            var other = textInput("label", "Describe a pick not listed");
+            other.hidden = true;
+            holder.appendChild(other);
+            holder.querySelector(".pick").addEventListener("change", function (event) {
+                other.hidden = event.target.value !== "other";
+            });
         } else if (kind === "future_considerations") {
             holder.appendChild(textInput("label", "PTBNL"));
         }
@@ -197,6 +206,30 @@
         node.className = "mb-1 block text-xs font-bold";
         node.textContent = text;
         return node;
+    }
+
+    function pickSelect(teamId) {
+        var wrap = document.createElement("div");
+        wrap.appendChild(label("Pick"));
+        var select = document.createElement("select");
+        select.className = "pick w-full";
+        var empty = document.createElement("option");
+        empty.value = "";
+        empty.textContent = "Choose a pick";
+        select.appendChild(empty);
+        (picks[String(teamId)] || []).forEach(function (pick) {
+            var option = document.createElement("option");
+            option.value = pick.id;
+            option.textContent = pick.label + (pick.slot_value ? " · $" + Number(pick.slot_value).toLocaleString() + " slot" : "");
+            option.setAttribute("data-label", pick.label);
+            select.appendChild(option);
+        });
+        var other = document.createElement("option");
+        other.value = "other";
+        other.textContent = "Another pick (describe it)";
+        select.appendChild(other);
+        wrap.appendChild(select);
+        return wrap;
     }
 
     function playerSelect(teamId, className) {
@@ -312,6 +345,18 @@
                 return;
             }
             piece.amount = Number(money.value);
+        } else if (kind === "draft_pick" && column.querySelector(".pick") && /^\d+$/.test(column.querySelector(".pick").value)) {
+            var chosen = column.querySelector(".pick");
+            var taken = pieces.some(function (other) { return String(other.draftPick) === chosen.value; });
+            if (taken) {
+                showError("That pick is already in the pool.");
+                return;
+            }
+            piece.draftPick = chosen.value;
+            piece.label = chosen.selectedOptions[0].getAttribute("data-label");
+        } else if (kind === "draft_pick" && column.querySelector(".pick") && !column.querySelector(".pick").value) {
+            showError("Choose the pick " + clubName(fromId) + " is sending.");
+            return;
         } else if (kind === "draft_pick" || kind === "future_considerations") {
             var label = column.querySelector(".label");
             piece.label = label && label.value.trim();
@@ -503,6 +548,7 @@
                     label: piece.label || ""
                 };
                 if (piece.player) payload.player = piece.player;
+                if (piece.draftPick) payload.draft_pick = Number(piece.draftPick);
                 if (piece.amount != null && piece.kind !== "player") payload.amount = Number(piece.amount);
                 if (piece.kind === "coverage") {
                     payload.year = piece.year;
@@ -577,6 +623,7 @@
                     from: String(piece.from),
                     to: piece.to ? String(piece.to) : "",
                     player: piece.player ? String(piece.player) : "",
+                    draftPick: piece.draft_pick ? String(piece.draft_pick) : "",
                     amount: piece.amount,
                     label: piece.label || "",
                     year: piece.year,

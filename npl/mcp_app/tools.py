@@ -213,7 +213,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         held: str | None = None,
         limit: int = 500,
     ) -> str:
-        """List draft picks. season is offseason or midseason. draft_type is open, aa, or balance. held=true is picks no player has been taken with."""
+        """List draft picks. draft_type rule4 is the Rule 4 draft (season midseason); open, aa, and balance are older drafts. held=true is picks no player has been taken with. Each pick has an id, a label, and its slot_value from the draft sheet."""
         data = await db_sync(services.list_draft_picks,
             team=team,
             year=year,
@@ -233,7 +233,7 @@ def _register_local_tools(mcp: FastMCP) -> None:
         draft_type: str | None = None,
         limit: int = 1000,
     ) -> str:
-        """Unused draft picks still held by clubs, grouped by club name."""
+        """Unused draft picks still held by clubs, grouped by club name. slot_pool is the slot money of a club's Rule 4 picks in rounds 1-5, the cash they bring at the roster freeze. To trade a pick, pass its id as draft_pick on an asset of create_transaction_proposal."""
         data = await db_sync(services.list_pick_inventory,
             team=team,
             year=year,
@@ -390,7 +390,7 @@ def _register_remote_tools(mcp: FastMCP) -> None:
         held: str | None = None,
         limit: int = 500,
     ) -> str:
-        """List draft picks. held=true is picks no player has been taken with."""
+        """List draft picks. draft_type rule4 is the Rule 4 draft. held=true is picks no player has been taken with. Each pick has an id, a label, and its slot_value from the draft sheet."""
         params = _params(
             {
                 "team": team,
@@ -412,7 +412,7 @@ def _register_remote_tools(mcp: FastMCP) -> None:
         draft_type: str | None = None,
         limit: int = 1000,
     ) -> str:
-        """Unused draft picks still held by clubs, grouped by club name."""
+        """Unused draft picks still held by clubs, grouped by club name. slot_pool is the slot money of a club's Rule 4 picks in rounds 1-5, the cash they bring at the roster freeze. To trade a pick, pass its id as draft_pick on an asset of create_transaction_proposal."""
         params = _params(
             {
                 "team": team,
@@ -500,7 +500,7 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
             veteran_disposition: str | None = None,
             amount: int | None = None,
         ) -> str:
-            """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. That amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
+            """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. A draft pick piece is asset_type draft_pick with draft_pick set to the pick id from list_pick_inventory; its slot value moves with it. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. That amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
 
             def run():
                 body = filings.proposal_body(
@@ -599,7 +599,7 @@ def _register_filing_tools(mcp: FastMCP, *, remote: bool) -> None:
         veteran_disposition: str | None = None,
         amount: int | None = None,
     ) -> str:
-        """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. That amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
+        """File a move for the key's owner. code is non_tender, trade, option_minors (send down), recall_option (call up), release, an injured-list code, a signing, or a waiver request. player is the mlb_id for a one-player move. Omit team when the account owns one club; otherwise pass an abbreviation. A trade needs counterparty, the other club's abbreviation. assets lists the pieces of a larger trade; from_team and to_team take an abbreviation or an id. A draft pick piece is asset_type draft_pick with draft_pick set to the pick id from list_pick_inventory; its slot value moves with it. Draft selections and auction bids are refused. A nontender, option, recall, release, injured-list placement, purchase, in-limbo assignment, and restricted-list placement update the roster when filed. A decline option posts when filed and marks the option year declined. That amount is not his salary. He comes off the roster unless a later guaranteed year still binds him. The buyout is debited from cash. Exercising a club option locks that year as salary. A trade, a signing, and a waiver wait for the league office. An MLB signing does not post on its own. Needs a read-write key."""
         data = await db_sync(filings.create_transaction_proposal,
             code=code,
             team=team,
