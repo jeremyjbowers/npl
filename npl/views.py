@@ -396,6 +396,18 @@ def team_transactions(request, short_name):
         page = paginator.page(paginator.num_pages)
     context["page_obj"] = page
     context["blocks"] = group_log(page.object_list)
+
+    from npl import team_pending
+
+    can_see_drafts = context["viewer_owns"] or request.user.is_staff
+    context["pending_proposals"] = team_pending.open_proposals_for(team, include_drafts=can_see_drafts)
+    auctions_on = team_pending.auctions_visible(request.user)
+    context["show_pending_auctions"] = auctions_on
+    context["pending_nominations"] = team_pending.open_nominations_for(team) if auctions_on else []
+    # Bids and maximums are the club's secret: its own owners only.
+    show_bids = auctions_on and context["viewer_owns"]
+    context["show_pending_bids"] = show_bids
+    context["pending_bids"] = team_pending.open_bids_for(team) if show_bids else []
     return render(request, "team.html", context)
 
 def user_can_file(user):
