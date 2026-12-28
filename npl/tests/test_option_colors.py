@@ -159,6 +159,7 @@ class OptionColorTests(SimpleTestCase):
                 ),
                 "owners": [],
                 "viewer_owns": False,
+                "team_tab": "roster",
                 "pending_player_count": 0,
                 "total_count": 1,
                 "roster_40_man_count": 1,

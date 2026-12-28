@@ -82,7 +82,7 @@ class CarriedSalaryPageTests(TestCase):
         self.assertEqual(years[1]["total"], 1_250_000)
 
     def test_team_page_lists_each_line_and_keeps_the_header_total(self):
-        response = self.client.get("/teams/villagers/")
+        response = self.client.get("/teams/villagers/financials/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Carried $1,250,000")
         self.assertContains(response, 'id="financials"')
@@ -107,16 +107,15 @@ class CarriedSalaryPageTests(TestCase):
         owner = Owner.objects.create(name="Villagers Owner", email="owner@example.com", user=owner_user)
         self.team.owners.add(owner)
         self.client.force_login(owner_user)
-        response = self.client.get("/teams/villagers/")
+        response = self.client.get("/teams/villagers/financials/")
         self.assertContains(response, "Nootbaar, Lars")
         self.assertContains(response, "File a transaction")
-        self.assertContains(response, "This week's card")
 
     def test_a_club_with_no_carried_lines_says_so(self):
         empty = Team.objects.create(
             full_name="Empty Club", short_name="Empty", abbreviation="EMP", carried_salary=0
         )
-        response = self.client.get("/teams/empty/")
+        response = self.client.get("/teams/empty/financials/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No carried salary is on the books.")
         self.assertContains(response, "Carried $0")

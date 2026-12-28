@@ -20,48 +20,35 @@
             {% endfor %}
         </ul>
         {% endif %}
-        <p class="mt-3 text-xs">
-            Roster {{ total_count }}
-            · 40-man {{ roster_40_man_count }}
-            · C {{ pos_counts.C }}
-            · IF {{ pos_counts.IF }}
-            · OF {{ pos_counts.OF }}
-            · P {{ pos_counts.P }}
-            {% if pos_counts.UT %}· UT {{ pos_counts.UT }}{% endif %}
-        </p>
-        <p class="mt-2 text-xs">
-            Payroll ${{ team.mlb_payroll|default:0|intcomma }}
-            · Cap ${{ team.cap_space|default:0|intcomma }}
-            {% if team.pending_cap_after != None %}(if pending clear ${{ team.pending_cap_after|intcomma }}){% endif %}
-            · Carried ${{ team.carried_salary|default:0|intcomma }}
-            · Cash ${{ team.cash|default:0|intcomma }}
-            {% if team.pending_cash_after != None %}(if pending clear ${{ team.pending_cash_after|intcomma }}){% endif %}
-            · Borrowed ${{ team.cash_borrowing|default:0|intcomma }}
-            · IFA ${{ team.ifa|default:0|intcomma }}
-            {% if team.pending_ifa_after != None %}(if pending clear ${{ team.pending_ifa_after|intcomma }}){% endif %}
-            · Luxury ${{ team.luxury_cap_space|default:0|intcomma }}
-        </p>
-        {% if pending_player_count %}
-        <p class="mt-2 text-xs text-gray-600">Grey rows are in a proposal that has not been processed. The letters in parentheses name the move. They stay on the club until Monday.</p>
-        {% endif %}
-        <p class="mt-2 text-xs">
-            <a class="underline" href="{% url 'schedule' %}">League schedule</a>
-            {% if team.short_name %}
-            · <a class="underline" href="{% url 'team_schedule' team.short_name|lower %}">Schedule</a>
-            · <a class="underline" href="{% url 'team_stats' team.short_name|lower %}">Stats</a>
-            · <a class="underline" href="{% url 'team_cards' team.short_name|lower %}">Week cards</a>
-            {% if viewer_owns %}· <a class="underline" href="{% url 'team_lineup' team.short_name|lower %}">This week's card</a>{% endif %}
-            {% endif %}
-            {% if viewer_owns %}· <a class="underline" href="/transactions/form/">File a transaction</a>{% endif %}
-        </p>
-        <p class="salary-key mt-3 text-xs">
-            <span class="salary-club_option">Club option</span>
-            · <span class="salary-vesting_option">Vesting option</span>
-            · <span class="salary-player_option">Player option</span>
-            · <span class="salary-buyout">Buyout</span>
-        </p>
+        {% if viewer_owns %}<p class="mt-2 text-xs"><a class="underline" href="/transactions/form/">File a transaction</a></p>{% endif %}
+        <nav class="team-tabs mt-4 flex gap-4 text-sm" aria-label="Team sections">
+            {% for t in team_tabs %}
+            <a href="{{ t.href }}" class="{% if t.key == team_tab %}font-bold no-underline{% else %}underline{% endif %}"{% if t.key == team_tab %} aria-current="page"{% endif %}>{{ t.label }}</a>
+            {% endfor %}
+        </nav>
     </header>
 
+    {% if team_tab == "roster" %}
+    <div class="mb-6">
+    <p class="text-xs">
+        Roster {{ total_count }}
+        · 40-man {{ roster_40_man_count }}
+        · C {{ pos_counts.C }}
+        · IF {{ pos_counts.IF }}
+        · OF {{ pos_counts.OF }}
+        · P {{ pos_counts.P }}
+        {% if pos_counts.UT %}· UT {{ pos_counts.UT }}{% endif %}
+    </p>
+    {% if pending_player_count %}
+    <p class="mt-2 text-xs text-gray-600">Grey rows are in a proposal that has not been processed. The letters in parentheses name the move. They stay on the club until Monday.</p>
+    {% endif %}
+    <p class="salary-key mt-3 text-xs">
+        <span class="salary-club_option">Club option</span>
+        · <span class="salary-vesting_option">Vesting option</span>
+        · <span class="salary-player_option">Player option</span>
+        · <span class="salary-buyout">Buyout</span>
+    </p>
+    </div>
     {% for section in roster_sections %}
     <section class="mb-8" id="{{ section.anchor }}" aria-labelledby="heading-{{ section.anchor }}">
         <h2 id="heading-{{ section.anchor }}" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
@@ -92,6 +79,59 @@
     <p>No players are rostered.</p>
     {% endfor %}
 
+
+    {% elif team_tab == "financials" %}
+    <div class="mb-6">
+    <p class="text-xs">
+        Payroll ${{ team.mlb_payroll|default:0|intcomma }}
+        · Cap ${{ team.cap_space|default:0|intcomma }}
+        {% if team.pending_cap_after != None %}(if pending clear ${{ team.pending_cap_after|intcomma }}){% endif %}
+        · Carried ${{ team.carried_salary|default:0|intcomma }}
+        · Cash ${{ team.cash|default:0|intcomma }}
+        {% if team.pending_cash_after != None %}(if pending clear ${{ team.pending_cash_after|intcomma }}){% endif %}
+        · Borrowed ${{ team.cash_borrowing|default:0|intcomma }}
+        · IFA ${{ team.ifa|default:0|intcomma }}
+        {% if team.pending_ifa_after != None %}(if pending clear ${{ team.pending_ifa_after|intcomma }}){% endif %}
+        · Luxury ${{ team.luxury_cap_space|default:0|intcomma }}
+    </p>
+    </div>
+    <section class="mb-8" id="financials" aria-labelledby="heading-financials">
+        <h2 id="heading-financials" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+            Financials
+            <a href="#top" class="ml-2 text-xs font-normal">top</a>
+        </h2>
+        <h3 class="mb-2 text-sm font-bold">Carried salary</h3>
+        {% if carried_salary_years %}
+        <div class="overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Year</th>
+                        <th scope="col">Obligation</th>
+                        <th scope="col">Amount</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for year in carried_salary_years %}
+                    {% for line in year.lines %}
+                    <tr>
+                        <td>{{ line.year }}</td>
+                        <td class="whitespace-normal">{% if line.label %}{{ line.label }}{% endif %}{% if line.label and line.detail %} · {% endif %}{% if line.detail %}{{ line.detail }}{% endif %}{% if not line.label and not line.detail %}—{% endif %}</td>
+                        <td>${{ line.amount|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="band">
+                        <th scope="row" colspan="2">{{ year.year }} total</th>
+                        <td>${{ year.total|intcomma }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p>No carried salary is on the books.</p>
+        {% endif %}
+    </section>
     <section class="mb-8" id="draft-picks" aria-labelledby="heading-draft-picks">
         <h2 id="heading-draft-picks" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
             Draft picks ({{ draft_picks|length }})
@@ -130,42 +170,19 @@
         {% endif %}
     </section>
 
-    <section class="mb-8" id="financials" aria-labelledby="heading-financials">
-        <h2 id="heading-financials" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
-            Financials
-            <a href="#top" class="ml-2 text-xs font-normal">top</a>
-        </h2>
-        <h3 class="mb-2 text-sm font-bold">Carried salary</h3>
-        {% if carried_salary_years %}
-        <div class="overflow-x-auto">
-            <table class="sheet">
-                <thead>
-                    <tr>
-                        <th scope="col">Year</th>
-                        <th scope="col">Obligation</th>
-                        <th scope="col">Amount</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {% for year in carried_salary_years %}
-                    {% for line in year.lines %}
-                    <tr>
-                        <td>{{ line.year }}</td>
-                        <td class="whitespace-normal">{% if line.label %}{{ line.label }}{% endif %}{% if line.label and line.detail %} · {% endif %}{% if line.detail %}{{ line.detail }}{% endif %}{% if not line.label and not line.detail %}—{% endif %}</td>
-                        <td>${{ line.amount|intcomma }}</td>
-                    </tr>
-                    {% endfor %}
-                    <tr class="band">
-                        <th scope="row" colspan="2">{{ year.year }} total</th>
-                        <td>${{ year.total|intcomma }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-        </div>
+
+    {% elif team_tab == "transactions" %}
+    {% include "includes/pagination.html" %}
+    {% for block in blocks %}
+        {% if block.kind == "trade" %}
+            {% include "includes/trade_card.html" with show_notes=True %}
         {% else %}
-        <p>No carried salary is on the books.</p>
+            {% include "includes/transaction_rows.html" with rows=block.rows show_notes=True %}
         {% endif %}
-    </section>
+    {% empty %}
+    <p>No transactions are recorded for this club.</p>
+    {% endfor %}
+    {% include "includes/pagination.html" %}
+    {% endif %}
 </article>
 {% endblock %}

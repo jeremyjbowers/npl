@@ -1178,9 +1178,10 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertContains(page, "(tr)")
         self.assertContains(page, 'title="Pending trade"')
         self.assertNotContains(page, "Pending trade</a>")
-        self.assertContains(page, "(if pending clear $750,000)")
         self.assertContains(page, "They stay on the club until Monday.")
         self.assertNotContains(page, "File a transaction")
+        money = self.client.get("/teams/rules/financials/")
+        self.assertContains(money, "(if pending clear $750,000)")
 
         home = self.client.get("/")
         self.assertEqual(home.status_code, 200)

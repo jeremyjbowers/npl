@@ -106,9 +106,10 @@ class ApprovedPurchaseTests(TestCase):
         self.assertEqual(season_books.cap_space, CAP - SALARY)
         self.assertEqual(season_books.mlb_payroll, PAYROLL + SALARY)
 
+        money = self.client.get("/teams/kodiaks/financials/")
+        self.assertContains(money, "Cap $9,187,500")
+        self.assertNotContains(money, "if pending clear")
         page = self.client.get("/teams/kodiaks/")
-        self.assertContains(page, "Cap $9,187,500")
-        self.assertNotContains(page, "if pending clear")
         sections = {section["key"]: section for section in page.context["roster_sections"]}
         self.assertIn("Chase Petty", [player.name for player in sections["mlb"]["players"]])
         self.assertNotIn("roster_doubleA", sections)

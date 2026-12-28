@@ -125,7 +125,7 @@ class DraftPickTests(TestCase):
     def test_team_page_lists_picks(self):
         self._load()
         self.client.force_login(self.durham_user)
-        page = self.client.get("/teams/tobacconists/")
+        page = self.client.get("/teams/tobacconists/financials/")
         self.assertContains(page, "Draft picks (3)")
         self.assertContains(page, "Slot pool $3,702,700")
         self.assertContains(page, "$1,069,600")
