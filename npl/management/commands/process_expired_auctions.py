@@ -3,40 +3,77 @@ from django.utils import timezone
 from npl import models
 from npl.models import Auction, MLBAuctionBid
 import datetime
+from decimal import Decimal
+
 import pytz
 
 
-def close_auction(auction, winner_team, winning_amount, max_bid):
+def _number(value):
+    """A whole number stays an int; tenths of a point stay a float."""
+    value = Decimal(str(value))
+    if value == value.to_integral_value():
+        return int(value)
+    return float(value)
+
+
+def close_auction(auction, winner_team, winning_amount, max_bid, how="bid"):
     """File the auction result as a proposal. An in-season dollar auction posts it.
 
     An in-season free agent signs a one-year contract for the winning
     amount (NPL Rules 7.1), so that result posts at once: he joins the
     club's 40-man with that contract. A points auction is converted to a
-    contract on the tender sheet, and an IFA or minor-league auction has
-    its own terms, so those wait for the league office to add the terms
-    and post. Either way the auction is closed and points at the proposal.
+    contract on the tender sheet, which the winner owes within 72 hours
+    (7.2.1), so it waits for the league office to add the terms and post.
+    An IFA auction files an IFA signing for the bonus, which also waits
+    for the league office. Either way the auction is closed and points at
+    the proposal.
     """
     from npl.transactions.service import _post_proposal, transaction_type_for
 
     if auction.resulting_proposal_id:
         return auction.resulting_proposal
-    in_season = auction.auction_kind == Auction.IN_SEASON and auction.bid_unit == Auction.DOLLARS
+    in_season = (
+        auction.auction_kind == Auction.IN_SEASON
+        and auction.bid_unit == Auction.DOLLARS
+        and not auction.open_bidding
+    )
+    ifa = auction.auction_kind == Auction.IFA and auction.open_bidding
+    kind = "ifa_signing" if ifa else "auction_result"
     terms = {
         "auction_id": auction.pk,
         "auction_kind": auction.auction_kind,
         "bid_unit": auction.bid_unit,
-        "winning_amount": int(winning_amount),
-        "max_bid": int(max_bid),
+        "winning_amount": _number(winning_amount),
+        "max_bid": _number(max_bid),
     }
     if in_season:
         terms.update({"years": 1, "total": int(winning_amount)})
+    if ifa:
+        terms.update({"total": int(winning_amount), "bonus": int(winning_amount)})
+    if auction.open_bidding and auction.bid_unit == Auction.POINTS:
+        terms["points"] = _number(winning_amount)
+        terms["minor_league_contract"] = Decimal(str(winning_amount)) < Decimal("11")
+        terms["tender_sheet_due"] = (auction.closes + datetime.timedelta(hours=72)).isoformat()
+    if how == "nominator":
+        terms["won_as_nominator"] = True
+    if auction.holding_status:
+        terms["holding_status"] = auction.holding_status
+        if auction.holding_team_id:
+            terms["former_club"] = auction.holding_team.abbreviation or auction.holding_team.short_name
+    unit = "points" if auction.bid_unit == Auction.POINTS else "dollars"
+    if how == "nominator":
+        notes = f"No bids: the nominating club signs him at the minimum, {_number(winning_amount):,} {unit}."
+    else:
+        notes = f"Won auction with max bid of {_number(max_bid):,}, winning amount {_number(winning_amount):,} ({unit})."
+    if auction.open_bidding and auction.bid_unit == Auction.POINTS:
+        notes += " Tender sheet due within 72 hours."
     proposal = models.TransactionProposal.objects.create(
-        kind="auction_result",
-        transaction_type=transaction_type_for("auction_result"),
+        kind=kind,
+        transaction_type=transaction_type_for(kind),
         status=models.TransactionProposal.PROPOSED,
         originating_team=winner_team,
         effective_date=auction.closes.date(),
-        notes=f"Won auction with max bid of {max_bid:,}, winning amount {winning_amount:,} ({auction.bid_unit}).",
+        notes=notes,
         source=models.TransactionProposal.API,
         contract_terms=terms,
     )
@@ -53,7 +90,7 @@ def close_auction(auction, winner_team, winning_amount, max_bid):
         mlb_id=auction.player.mlb_id if auction.player else None,
         raw_label=auction.player.name if auction.player else "",
         to_team=winner_team,
-        amount=int(winning_amount) if in_season else None,
+        amount=int(winning_amount) if (in_season or ifa) else None,
         contract_terms=terms,
     )
     auction.active = False
@@ -63,6 +100,31 @@ def close_auction(auction, winner_team, winning_amount, max_bid):
         _post_proposal(proposal)
         proposal.refresh_from_db()
     return proposal
+
+
+def close_open_auction(auction):
+    """Close an offseason or IFA auction. Returns (proposal or None, message)."""
+    from npl import open_auctions
+
+    team, amount, how = open_auctions.result_for(auction)
+    if how in ("bid", "nominator"):
+        state = open_auctions.standing(auction)
+        top = state["leader_bid"].value() if state["leader_bid"] else amount
+        proposal = close_auction(auction, team, amount, top, how=how)
+        label = open_auctions.format_amount(auction, amount)
+        if how == "nominator":
+            auction.result_note = f"{team.short_name} (nominator, no bids) at {label}"
+        else:
+            auction.result_note = f"{team.short_name} at {label}"
+        auction.save(update_fields=["result_note", "last_modified"])
+        return proposal, auction.result_note
+    if how == "stays":
+        auction.result_note = f"No bids: stays with {team.short_name} ({auction.get_holding_status_display()})"
+    else:
+        auction.result_note = "No bids: unsigned"
+    auction.active = False
+    auction.save(update_fields=["active", "result_note", "last_modified"])
+    return None, auction.result_note
 
 
 class Command(BaseCommand):
@@ -104,6 +166,17 @@ class Command(BaseCommand):
     def process_auction(self, auction, dry_run):
         """Process a single expired auction"""
         self.stdout.write(f'\nProcessing auction: {auction.player.name} (closed {auction.closes})')
+        if auction.open_bidding:
+            if dry_run:
+                from npl import open_auctions
+
+                team, amount, how = open_auctions.result_for(auction)
+                self.stdout.write(f'  Result: {how} {team.short_name if team else "-"} {amount if amount is not None else ""}')
+                return
+            proposal, message = close_open_auction(auction)
+            suffix = f' (proposal #{proposal.pk}, waits for the league office)' if proposal else ''
+            self.stdout.write(self.style.SUCCESS(f'  ✓ {message}{suffix}'))
+            return
         
         # Get all bids for this auction
         bids = MLBAuctionBid.objects.filter(auction=auction).order_by('-max_bid')

@@ -180,6 +180,7 @@ COMMAND_HELP_ARGUMENTS = {
     "load_unowned_mlb": [],
     "mcp_serve": [],
     "move_sickos_to_rats": ["--confirm"],
+    "post_auction": ["--player", "--kind", "--minimum", "--increment", "--opens", "--holding-team", "--status", "--nominating-team", "--dry-run"],
     "post_deploy": [],
     "process_expired_auctions": ["--dry-run"],
     "project_pre_arb_raises": ["--from-year", "--to-year", "--confirm"],

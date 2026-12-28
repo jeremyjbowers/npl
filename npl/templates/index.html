@@ -57,7 +57,7 @@
 <section class="mb-8">
     <header class="mb-3">
         <h2 class="text-lg font-bold">Auctions</h2>
-        <p class="mt-1"><a class="underline" href="/auctions/">All auctions</a> · <a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">Offseason auction portal (Google sheet) ↗</a></p>
+        <p class="mt-1"><a class="underline" href="/auctions/">All auctions</a> · <a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a></p>
     </header>
     {% if open_auctions %}
     <div class="overflow-x-auto">
@@ -80,7 +80,7 @@
                         {% endif %}
                     </td>
                     <td>{{ auction.closes }}</td>
-                    <td>${{ auction.min_bid|intcomma }}</td>
+                    <td>{{ auction.minimum_label }}</td>
                 </tr>
                 {% endfor %}
             </tbody>

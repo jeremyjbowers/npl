@@ -195,3 +195,59 @@ def claim_waiver(waiver_id, notes="", team=None):
         }
 
     return _caught(run)
+
+
+def _own_club(user):
+    team = models.Team.objects.filter(owners__user=user).first()
+    if team is None:
+        raise service.TransactionError("This key's user does not own a club.")
+    return team
+
+
+def place_auction_bid(auction_id, amount):
+    """A maximum bid in an open (offseason or IFA) auction."""
+    from npl import open_auctions
+
+    def run():
+        team = _own_club(_writer())
+        try:
+            result = open_auctions.place_bid(int(auction_id), team, amount)
+        except open_auctions.BidError as error:
+            return {"error": str(error)}
+        except models.Auction.DoesNotExist:
+            return {"error": "Auction not found."}
+        auction = result["auction"]
+        return {
+            "auction_id": auction.id,
+            "player": auction.player.name if auction.player else None,
+            "your_max": str(result["your_max"]),
+            "price": str(result["price"]),
+            "leading": result["leading"],
+            "next_minimum": str(result["next_minimum"]),
+            "closes": result["closes"].isoformat(),
+        }
+
+    return _caught(run)
+
+
+def nominate_free_agent(player, kind="fa"):
+    """Nominate an unowned player: kind fa (free agent) or ifa."""
+    from npl import auctions
+
+    def run():
+        team = _own_club(_writer())
+        target = models.Player.objects.get(mlb_id=str(player))
+        try:
+            auction = auctions.nominate_player(team, target, kind)
+        except auctions.NominationError as error:
+            return {"error": str(error)}
+        return {
+            "auction_id": auction.id,
+            "player": target.name,
+            "opens": auction.opens.isoformat() if auction.opens else None,
+            "closes": auction.closes.isoformat(),
+            "minimum": str(auction.opening_bid if auction.opening_bid is not None else auction.min_bid),
+            "open_bidding": auction.open_bidding,
+        }
+
+    return _caught(run)

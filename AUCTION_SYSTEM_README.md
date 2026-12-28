@@ -277,3 +277,32 @@ Potential additions:
 - Mobile-responsive bid interface
 - Integration with external player databases
 - Automated player valuation for minimum bids 
+## Offseason and IFA auctions (open bidding)
+
+`npl/open_auctions.py` runs offseason free agency (points) and IFA (dollars)
+the way the league ran them in the 2025-26 Google sheet. These auctions have
+`open_bidding=True`; the in-season blind auction above is unchanged.
+
+- Clubs see the price, not the bidder. A bid is a maximum; the price is one
+  increment over the next-best maximum. Equal maximums go to the club that got
+  there first. Bids can be raised, never lowered. Every try is in `AuctionBidLog`.
+- Points: major-league bids are whole numbers from 11, rising 1 / 5 / 10 by
+  price (under 75 / 75-199 / 200+). Minor-league bids are 0.1-9.9 in tenths
+  and need an auction posted with a minimum under 11; three per club per
+  offseason. IFA bids are dollars, within cash and IFA pool, with the period's
+  fixed increment.
+- Clock: `LeagueSettings.auction_length_days` (3) from posting; a bid with
+  `auction_extension_hours` (24) or less left adds that many hours.
+- Nominations (`LeagueSettings.offseason_auctions_open`) post the next day at
+  `auction_post_hour` (3 PM ET), optionally capped per day and skipping weekends.
+  The minimum is the `AuctionMinimum` row in effect on the posting day (seeded:
+  25 on 2027-01-18, 11 on 2027-01-25, 0.1 on 2027-02-15; the January 4 opener is
+  added in the admin).
+- Directors post QO / player option / opt-out players with
+  `manage.py post_auction --player ID --minimum N --holding-team ABC --status qo`.
+- `process_expired_auctions` closes them: the leader wins at the price; with no
+  bids the nominator wins at the minimum, and a QO/option/opt-out player stays
+  with his club. Points results file an `auction_result` proposal (tender sheet
+  due in 72 hours) for the league office to add terms; IFA files an
+  `ifa_signing` for the bonus.
+- MCP: `list_auctions`, `nominate_free_agent`, `place_auction_bid`.

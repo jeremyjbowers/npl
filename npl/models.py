@@ -179,6 +179,42 @@ class LeagueSettings(BaseModel):
             "Players decide on those offers by December 21."
         ),
     )
+    offseason_auctions_open = models.BooleanField(
+        default=False,
+        verbose_name="Offseason auctions",
+        help_text=(
+            "Clubs can nominate offseason free agents and IFA players on the site, and bid in points or dollars. "
+            "Free agency begins January 4, 2027. Turn this off when offseason free agency closes (March 22, 2027)."
+        ),
+    )
+    auction_length_days = models.PositiveIntegerField(
+        default=3,
+        verbose_name="Offseason auction length (days)",
+        help_text="How long an offseason or IFA auction runs from its posting time before any extension.",
+    )
+    auction_extension_hours = models.PositiveIntegerField(
+        default=24,
+        verbose_name="Extension (hours)",
+        help_text=(
+            "A bid placed with this many hours or fewer left adds this many hours to the clock, "
+            "on top of whatever time was left."
+        ),
+    )
+    auction_post_hour = models.PositiveIntegerField(
+        default=15,
+        verbose_name="Posting hour (ET)",
+        help_text="Nominated players go up for bidding at this hour, Eastern, the day after they are nominated.",
+    )
+    auction_posts_per_day = models.PositiveIntegerField(
+        default=0,
+        verbose_name="New auctions per day",
+        help_text="The most nominated players posted on one day. 0 means no limit. The rulebook says three.",
+    )
+    auction_post_weekends = models.BooleanField(
+        default=True,
+        verbose_name="Post on weekends",
+        help_text="Turn off to hold Saturday and Sunday postings until Monday, as the rulebook says.",
+    )
     bidding_paused = models.BooleanField(
         default=False,
         verbose_name="Bidding paused",
@@ -233,6 +269,11 @@ class LeagueSettings(BaseModel):
         if row is None:
             return True
         return bool(row.option_decisions_open)
+
+    @classmethod
+    def offseason_auctions_are_open(cls):
+        row = cls._row()
+        return bool(row and row.offseason_auctions_open)
 
     @classmethod
     def bidding_is_paused(cls):
@@ -1383,6 +1424,52 @@ class Auction(BaseModel):
         null=True,
         related_name="source_auction",
     )
+    # Open bidding is the offseason and IFA auction (NPL Rules 2.5, 6.2.2,
+    # 7.2.4): everyone sees the price, clubs may raise their bid, each bid
+    # is a maximum the site bids up to, and late bids extend the clock.
+    # The in-season auction stays blind with one bid per club.
+    open_bidding = models.BooleanField(
+        default=False,
+        help_text="Offseason or IFA auction: visible price, rebids, proxy bidding and extensions.",
+    )
+    opens = models.DateTimeField(
+        blank=True,
+        null=True,
+        help_text="When bidding opens. Blank means it is open now.",
+    )
+    original_closes = models.DateTimeField(blank=True, null=True)
+    opening_bid = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        blank=True,
+        null=True,
+        help_text="Open bidding: the minimum bid, in points (tenths allowed) or whole dollars.",
+    )
+    increment = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        blank=True,
+        null=True,
+        help_text="Open bidding: a fixed raise. Blank uses the points table (0.1, 1, 5 or 10 by price).",
+    )
+    QUALIFYING_OFFER = "qo"
+    PLAYER_OPTION = "player_option"
+    OPT_OUT = "opt_out"
+    HOLDING_CHOICES = (
+        (QUALIFYING_OFFER, "Qualifying offer"),
+        (PLAYER_OPTION, "Player option"),
+        (OPT_OUT, "Opt-out"),
+    )
+    holding_status = models.CharField(max_length=16, choices=HOLDING_CHOICES, blank=True, default="")
+    holding_team = models.ForeignKey(
+        "Team",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name="held_auctions",
+        help_text="QO, player option or opt-out: the club he stays with if nobody bids (Rule 5.7.2).",
+    )
+    result_note = models.CharField(max_length=255, blank=True, default="")
 
     class Meta:
         ordering = ['-closes']
@@ -1552,10 +1639,23 @@ class Auction(BaseModel):
                 return bid.max_bid
         return None
 
+    def minimum_label(self):
+        if self.open_bidding:
+            from npl import open_auctions
+
+            return open_auctions.format_amount(self, open_auctions.opening(self))
+        return f"${self.min_bid or 0:,}"
+
+    def is_open_now(self):
+        now = datetime.datetime.now(pytz.timezone('US/Eastern'))
+        return (self.opens is None or self.opens <= now) and not self.is_expired()
+
     def user_can_bid(self, user):
         """Check if user can place a bid on this auction"""
         if not user.is_authenticated or self.is_expired():
             return False
+        if self.open_bidding:
+            return self.is_open_now()
         
         # Can't bid if already have a bid
         return not self.user_has_bid(user)
@@ -1588,13 +1688,27 @@ class MLBAuctionBid(BaseModel):
         null=True,
         help_text="Minor-league contract bids, in tenths of a point (maximum 9.9).",
     )
+    # Open bidding keeps one row per club holding its current maximum.
+    # max_reached_at breaks ties: the club that got there first leads.
+    max_reached_at = models.DateTimeField(blank=True, null=True)
 
     class Meta:
         unique_together = ['team', 'auction']
 
+    def value(self):
+        """The bid as a Decimal: points with tenths, or whole dollars."""
+        from decimal import Decimal
+
+        if self.max_bid_decimal is not None:
+            return Decimal(self.max_bid_decimal)
+        return Decimal(self.max_bid or 0)
+
     def clean(self):
         from django.core.exceptions import ValidationError
-        
+
+        if self.auction and self.auction.open_bidding:
+            # npl.open_auctions.place_bid checks open-bidding rules.
+            return
         # Validate bid amount is positive and meets minimum
         if self.auction and self.auction.auction_kind == Auction.MLC:
             if self.max_bid_decimal is None or self.max_bid_decimal <= 0:
@@ -1620,6 +1734,57 @@ class MLBAuctionBid(BaseModel):
 
     def __unicode__(self):
         return f"{self.auction} > {self.team.nickname} (${self.max_bid})"
+
+class AuctionBidLog(BaseModel):
+    """Every bid a club makes in an open auction, accepted or not."""
+
+    auction = models.ForeignKey(Auction, on_delete=models.CASCADE, related_name="bid_log")
+    team = models.ForeignKey(Team, on_delete=models.CASCADE)
+    amount = models.DecimalField(max_digits=12, decimal_places=1)
+    accepted = models.BooleanField(default=False)
+    message = models.CharField(max_length=255, blank=True, default="")
+    price_after = models.DecimalField(max_digits=12, decimal_places=1, blank=True, null=True)
+    closes_after = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        ordering = ["-created"]
+
+    def __unicode__(self):
+        return f"{self.team} bid {self.amount} on {self.auction_id}"
+
+
+class AuctionMinimum(BaseModel):
+    """The minimum bid from a date on (Rule 7.2.4.3 and the offseason calendar).
+
+    An auction takes the minimum in effect on the day it posts. A points
+    minimum under 11 opens minor-league contract bids (0.1 to 9.9).
+    """
+
+    OFFSEASON = "offseason"
+    IFA = "ifa"
+    KIND_CHOICES = ((OFFSEASON, "Offseason free agency (points)"), (IFA, "IFA (dollars)"))
+    kind = models.CharField(max_length=16, choices=KIND_CHOICES, default=OFFSEASON)
+    starts = models.DateField()
+    minimum = models.DecimalField(max_digits=12, decimal_places=1)
+    increment = models.DecimalField(
+        max_digits=12,
+        decimal_places=1,
+        blank=True,
+        null=True,
+        help_text="IFA: the fixed raise for auctions posted in this period. Points use the table.",
+    )
+    note = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        ordering = ["kind", "starts"]
+
+    def __unicode__(self):
+        return f"{self.get_kind_display()} from {self.starts}: {self.minimum}"
+
+    @classmethod
+    def in_effect(cls, kind, day):
+        return cls.objects.filter(kind=kind, starts__lte=day).order_by("-starts", "-id").first()
+
 
 class DraftPick(BaseModel):
     AA_TYPE = "aa"

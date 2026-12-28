@@ -28,7 +28,7 @@
                 <div class="nav-dropdown-panel">
                     <a href="/auctions/" class="block py-0.5 text-sm underline">Auctions</a>
                     <a href="/nominations/" class="block py-0.5 text-sm underline">Nominations</a>
-                    {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block py-0.5 text-sm underline" target="_blank" rel="noopener">Offseason auction portal (Google sheet) ↗</a>{% endif %}
+                    {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block py-0.5 text-sm underline" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a>{% endif %}
                 </div>
             </div>
 
@@ -106,7 +106,7 @@
         <a href="https://tbb.quarto.pub/npl-rules/" class="block underline" target="_blank" rel="noopener">Rules</a>
         <a href="/auctions/" class="block underline">Auctions</a>
         <a href="/nominations/" class="block underline">Nominations</a>
-        {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block underline" target="_blank" rel="noopener">Offseason auction portal (Google sheet) ↗</a>{% endif %}
+        {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block underline" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a>{% endif %}
         <a href="/transactions/trades/" class="block underline">Trades</a>
         <a href="/transactions/other/" class="block underline">Other transactions</a>
         <a href="/transactions/roundup/" class="block underline">Roster check</a>

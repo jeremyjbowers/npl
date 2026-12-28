@@ -5,18 +5,76 @@
 
 {% block content %}
 <header class="mb-4">
-    <h1 class="text-2xl font-bold">In-Season FA Bidding</h1>
+    <h1 class="text-2xl font-bold">Auctions</h1>
 </header>
 
-<div class="note mb-4">
-    <p class="font-bold">Auction rules</p>
+{% if offseason_open or points_auctions or ifa_auctions or upcoming_auctions or recent_open_auctions %}
+<section class="mb-8">
+    <h2 class="text-lg font-bold">Offseason free agency and IFA</h2>
+    <div class="note my-3">
+        <ul>
+            <li>Bidding is open: you see the current price but not who holds it. You can raise your bid any time. Bids can't be withdrawn or lowered.</li>
+            <li>Enter the most you'll pay. The site bids for you only as high as it takes to stay one increment ahead. If two clubs enter the same maximum, the club that got there first leads.</li>
+            <li>Points: major-league bids are whole numbers from 11 up and rise by 1, 5 or 10 points depending on the price. Minor-league bids are 0.1 to 9.9 in tenths, once the minimum drops below 11. Clubs can sign at most three minor-league contracts. IFA bids are in dollars, within your cash and IFA pool.</li>
+            <li>A bid with 24 hours or less left adds 24 hours to the clock.</li>
+            <li>A nominated player goes up the next day at 3 PM ET. If nobody bids, the club that nominated him signs him at the minimum. QO, player option and opt-out players with no bids stay with their club.</li>
+            <li>The winner sends the tender sheet within 72 hours.</li>
+        </ul>
+    </div>
+    {% include "includes/open_auction_table.html" with rows=points_auctions heading="Free agents (points)" %}
+    {% include "includes/open_auction_table.html" with rows=ifa_auctions heading="International free agents (dollars)" %}
+
+    {% if upcoming_auctions %}
+    <h3 class="mt-6 font-bold">Posting soon</h3>
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead><tr><th scope="col">Player</th><th scope="col">Pos</th><th scope="col">Team</th><th scope="col">Type</th><th scope="col">Opens (ET)</th><th scope="col">Minimum</th></tr></thead>
+            <tbody>
+                {% for auction in upcoming_auctions %}
+                <tr>
+                    <td><a href="/players/{{ auction.player.mlb_id }}/">{{ auction.player.name }}</a>{% if auction.holding_status %} <span class="text-gray-600">{{ auction.get_holding_status_display }}</span>{% endif %}</td>
+                    <td>{{ auction.player.position|default:"—" }}</td>
+                    <td>{{ auction.player.mlb_org|default:"—" }}</td>
+                    <td>{{ auction.kind_label }}</td>
+                    <td>{{ auction.opens|date:"n/j/Y G:i" }}</td>
+                    <td>{{ auction.opening_display }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% if recent_open_auctions %}
+    <h3 class="mt-6 font-bold">Closed in the last week</h3>
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead><tr><th scope="col">Player</th><th scope="col">Closed (ET)</th><th scope="col">Result</th></tr></thead>
+            <tbody>
+                {% for auction in recent_open_auctions %}
+                <tr>
+                    <td><a href="/players/{{ auction.player.mlb_id }}/">{{ auction.player.name }}</a></td>
+                    <td>{{ auction.closes|date:"n/j/Y G:i" }}</td>
+                    <td>{{ auction.result_note|default:"Processing" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+</section>
+{% endif %}
+
+<section>
+<h2 class="text-lg font-bold">In-season free agency (dollars)</h2>
+<div class="note my-3">
     <ul>
         <li>One bid per club.</li>
         <li>Nominating a player puts him on this Friday's auction. You still have to bid to win him.</li>
         <li>Auctions are blind and expire at 3 PM ET on Friday. The clock does not extend.</li>
         <li>Bids are in dollars. Each club bids its highest price once. The winner pays $1 more than the second-highest bid.</li>
     </ul>
-    <p class="mt-2">This page is in-season bidding only. Offseason free agency (nominations and point bids) runs in the <a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">offseason auction portal (Google sheet) ↗</a>.</p>
+    {% if auction_portal_url %}<p class="mt-2">Past auctions are in the <a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">auction portal (Google sheet) ↗</a>.</p>{% endif %}
 </div>
 
 {% if auctions %}
@@ -80,12 +138,37 @@
     </table>
 </div>
 {% else %}
-<p>There are no active auctions.</p>
+<p>There are no in-season auctions open.</p>
 {% endif %}
+</section>
 {% endblock %}
 
 {% block extrascript %}
 <script>
+function submitOpenBid(event, auctionId, label) {
+    event.preventDefault();
+    var input = document.getElementById("open-bid-" + auctionId);
+    var amount = (input.value || "").trim();
+    if (!amount) {
+        return false;
+    }
+    if (!confirm("Bid a maximum of " + amount + " on " + label + "? Bids can't be withdrawn.")) {
+        return false;
+    }
+    fetch("/api/v1/auctions/bid/" + auctionId + "/?bid=" + encodeURIComponent(amount))
+        .then(function (response) { return response.json(); })
+        .then(function (data) {
+            alert(data.message || (data.success ? "Bid in." : "Bid failed."));
+            if (data.success) {
+                window.location.reload();
+            }
+        })
+        .catch(function () {
+            alert("Error submitting bid. Please try again.");
+        });
+    return false;
+}
+
 function submitBid(event, auctionId, minBid) {
     event.preventDefault();
     var bidInput = document.getElementById("bid-" + auctionId);

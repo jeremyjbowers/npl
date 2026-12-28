@@ -244,7 +244,7 @@ class ButtonTests(TestCase):
         self.season.save(update_fields=["phase"])
         page = self.client.get(f"/players/{kid.mlb_id}/")
         self.assertContains(page, "Nominate for IFA")
-        self.assertContains(page, "Offseason auctions are a separate process.")
+        self.assertContains(page, "once the directors open offseason free agency.")
         with self.assertRaises(NominationError):
             nominate_player(self.team, kid, "ifa")
 

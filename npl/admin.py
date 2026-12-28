@@ -9,6 +9,7 @@ from django.utils.html import format_html
 from django.utils import timezone
 from reversion.admin import VersionAdmin
 
+from npl import models as _models
 from npl.scheduler import available_commands, command_help, following_run
 from npl.transactions.service import TransactionError, execute_proposal
 
@@ -81,8 +82,8 @@ class MLBAuctionBidInline(admin.TabularInline):
 class AuctionAdmin(admin.ModelAdmin):
     model = Auction
     search_fields = ['player__name']
-    list_display = ['player', 'closes', 'is_nomination', 'min_bid', 'total_bids', 'has_bids', 'nominated_by', 'active']
-    list_filter = ['active', 'is_nomination', 'closes']
+    list_display = ['player', 'auction_kind', 'open_bidding', 'opens', 'closes', 'is_nomination', 'min_bid', 'total_bids', 'has_bids', 'nominated_by', 'result_note', 'active']
+    list_filter = ['active', 'open_bidding', 'auction_kind', 'is_nomination', 'closes']
     inlines = [MLBAuctionBidInline]
     autocomplete_fields = ['player']
     list_editable = ['active', 'is_nomination', 'min_bid']
@@ -956,3 +957,16 @@ class JobRunAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+@admin.register(_models.AuctionMinimum)
+class AuctionMinimumAdmin(admin.ModelAdmin):
+    list_display = ["kind", "starts", "minimum", "increment", "note"]
+    list_filter = ["kind"]
+
+
+@admin.register(_models.AuctionBidLog)
+class AuctionBidLogAdmin(admin.ModelAdmin):
+    list_display = ["created", "auction", "team", "amount", "accepted", "price_after", "closes_after", "message"]
+    list_filter = ["accepted", "team"]
+    search_fields = ["auction__player__name", "team__short_name"]
+    readonly_fields = ["auction", "team", "amount", "accepted", "message", "price_after", "closes_after"]

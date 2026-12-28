@@ -1,0 +1,57 @@
+{% if rows %}
+<h3 class="mt-4 font-bold">{{ heading }}</h3>
+<div class="overflow-x-auto">
+    <table class="sheet">
+        <thead>
+            <tr>
+                <th scope="col">Player</th>
+                <th scope="col">Pos</th>
+                <th scope="col">Team</th>
+                <th scope="col">MLS</th>
+                <th scope="col">Price</th>
+                <th scope="col">Next bid</th>
+                <th scope="col">Bids</th>
+                <th scope="col">Minimum</th>
+                <th scope="col">Closes (ET)</th>
+                <th scope="col">Left</th>
+                <th scope="col">You</th>
+                <th scope="col">Bid</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for auction in rows %}
+            <tr>
+                <td>
+                    <a href="/players/{{ auction.player.mlb_id }}/">{{ auction.player.name }}</a>
+                    {% if auction.holding_status %}<span class="text-gray-600">{{ auction.get_holding_status_display }}{% if auction.holding_team %}, {{ auction.holding_team.abbreviation|default:auction.holding_team.short_name }}{% endif %}</span>{% endif %}
+                </td>
+                <td>{{ auction.player.position|default:"—" }}</td>
+                <td>{{ auction.player.mlb_org|default:"—" }}</td>
+                <td>{{ auction.player.service_time|default:"0.000" }}</td>
+                <td class="font-bold">{{ auction.price_display }}</td>
+                <td>{{ auction.next_minimum_display }}</td>
+                <td>{{ auction.bid_total }}</td>
+                <td>{{ auction.minimum_display }}</td>
+                <td>{{ auction.closes|date:"n/j/Y G:i" }}{% if auction.extended %} <span class="text-gray-600">(extended)</span>{% endif %}</td>
+                <td>{{ auction.time_remaining_display }}</td>
+                <td>
+                    {% if auction.you_lead %}<span class="font-bold text-green-800">Leading</span>{% elif auction.your_max_display %}<span class="text-red-700">Outbid</span>{% endif %}
+                    {% if auction.your_max_display %}<br><span class="text-xs">max {{ auction.your_max_display }}</span>{% endif %}
+                </td>
+                <td>
+                    {% if auction.can_bid %}
+                    <form class="flex items-center gap-1" data-auction="{{ auction.id }}" onsubmit="return submitOpenBid(event, {{ auction.id }}, '{{ auction.player.name|escapejs }}')">
+                        <label class="sr-only" for="open-bid-{{ auction.id }}">Maximum bid on {{ auction.player.name }}</label>
+                        <input type="number" id="open-bid-{{ auction.id }}" step="{{ auction.step }}" min="0" placeholder="{{ auction.next_minimum|floatformat:'-1' }}" class="w-24">
+                        <button type="submit" class="btn-line">Bid</button>
+                    </form>
+                    {% elif not user.is_authenticated %}
+                    Log in to bid
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endif %}
