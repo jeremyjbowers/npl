@@ -120,7 +120,7 @@ KINDS = {
 
 KINDS["contract_amnesty"]["effect"] = (
     "Dropped without penalty. The contract is voided. Filed by the league office for a new owner. "
-    "He leaves the club as a free agent and every year of his contract is deleted, "
+    "He leaves the club as a free agent and his contract years from the league year on are deleted (seasons already played stay), "
     "with no termination pay, buyout, or cash charge."
 )
 KINDS["exercise_option"]["effect"] = (

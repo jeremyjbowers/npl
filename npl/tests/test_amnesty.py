@@ -21,6 +21,7 @@ YEAR = settings.LEAGUE_YEAR
 SALARY = 27_272_727
 CAP = 5_000_000
 PAYROLL = 150_000_000
+PAST = 13_000_000
 
 
 class StaffAmnestyTests(TestCase):
@@ -44,6 +45,9 @@ class StaffAmnestyTests(TestCase):
         )
         deal = models.Contract.objects.create(
             player=self.player, team=self.team, total_years=3, total_amount=SALARY * 3
+        )
+        models.ContractYear.objects.create(
+            contract=deal, year=YEAR - 1, amount=PAST, salary_class=GUARANTEED
         )
         for offset in range(3):
             models.ContractYear.objects.create(
@@ -90,7 +94,7 @@ class StaffAmnestyTests(TestCase):
         refused = self._call(self.staff_read, staff.amnesty_player, "607208", dry_run=False)
         self.assertIn("read-only", refused["error"])
 
-    def test_posting_frees_the_player_and_voids_every_year(self):
+    def test_posting_frees_the_player_and_voids_the_league_year_on(self):
         result = self._call(
             self.staff_write, staff.amnesty_player, "607208", team="ATL", dry_run=False
         )
@@ -100,8 +104,14 @@ class StaffAmnestyTests(TestCase):
         self.player.refresh_from_db()
         self.assertIsNone(self.player.team_id)
         self.assertFalse(self.player.roster_40man)
-        self.assertFalse(models.Contract.objects.filter(player=self.player).exists())
-        self.assertFalse(models.ContractYear.objects.filter(year__gte=YEAR, amount=SALARY).exists())
+        self.assertFalse(
+            models.ContractYear.objects.filter(contract__player=self.player, year__gte=YEAR).exists()
+        )
+        # The season already played stays on the contract.
+        kept = models.ContractYear.objects.get(contract__player=self.player)
+        self.assertEqual((kept.year, kept.amount), (YEAR - 1, PAST))
+        self.assertNotIn(str(YEAR - 1), proposal_notes := models.TransactionProposal.objects.get().notes)
+        self.assertIn(f"{YEAR + 2} ${SALARY:,}", proposal_notes)
         for offset in range(3):
             books = club_books(self.team, YEAR + offset)
             self.assertEqual(books["contract_salary"], 0)
@@ -126,7 +136,9 @@ class StaffAmnestyTests(TestCase):
         manifest_executed_moves()
         self.player.refresh_from_db()
         self.assertIsNone(self.player.team_id)
-        self.assertFalse(models.Contract.objects.filter(player=self.player).exists())
+        self.assertFalse(
+            models.ContractYear.objects.filter(contract__player=self.player, year__gte=YEAR).exists()
+        )
         self.team.refresh_from_db()
         self.assertEqual(self.team.cap_space, CAP + SALARY)
 
