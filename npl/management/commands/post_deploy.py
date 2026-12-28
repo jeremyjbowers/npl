@@ -26,7 +26,7 @@ class Command(BaseCommand):
             self.stdout.write("Site admins: " + ", ".join(updated))
         if missing:
             self.stdout.write(self.style.WARNING("No login account yet for: " + ", ".join(missing)))
-        # The bucket copy can be older in content and newer by timestamp.
-        # collectstatic then skips it. Clear first so the new CSS is uploaded.
-        call_command("collectstatic", "--noinput", "--clear")
+        # npl.storage.StaticS3Storage uploads every file, so no --clear:
+        # clearing first leaves the live site without CSS until the upload ends.
+        call_command("collectstatic", "--noinput")
         call_command('util_save_all_players')
