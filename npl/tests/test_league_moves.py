@@ -310,6 +310,18 @@ class LeagueMoveTests(TestCase):
         self._post("extension", self.durham, player, terms={"years": 2, "total": 10_000_000})
         self.assertEqual([row[0] for row in self._years(player, self.durham)], [YEAR, YEAR + 1])
 
+    def test_a_tender_written_as_guaranteed_is_still_a_tender(self):
+        # The salary file writes pre-arb and arbitration renewals as guaranteed.
+        # A one-year league-year salary for a player under six years is his tender.
+        player = self._player("700037", "Renewed", team=self.durham, salaries=[1_870_000], mls_time="2.100")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 300_000)
+
+    def test_a_veteran_one_year_guarantee_is_owed_in_full(self):
+        player = self._player("700038", "Veteran", team=self.durham, salaries=[1_870_000], mls_time="8.050")
+        self._post("release", self.durham, player)
+        self.assertEqual(self._payroll(self.durham), 1_870_000)
+
     def test_release_of_a_minor_league_contract_costs_nothing(self):
         player = self._player(
             "700022", "Farmhand", team=self.durham, salaries=[780_000], roster_40man=False, roster_doubleA=True

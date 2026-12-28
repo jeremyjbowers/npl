@@ -532,16 +532,25 @@ def release_obligations(player, team, on_date=None):
         .order_by("year")
     )
     payroll = models.ClubLedgerEntry.PAYROLL
+    years = list(years)
+    tender = _tender_renewal(player, years, league_year)
     for year in years:
-        if year.salary_class in (GUARANTEED, PLAYER_OPTION):
+        salary_class = year.salary_class
+        if tender and int(year.year) == league_year and salary_class == GUARANTEED:
+            # The league-year salary of a player still under tender control
+            # is his arbitration or pre-arbitration tender, even where the
+            # salary file wrote it as guaranteed. The non-tender check reads
+            # it the same way (rules._nontender_contract).
+            salary_class = ARBITRATION
+        if salary_class in (GUARANTEED, PLAYER_OPTION):
             if year.amount:
                 rows.append((int(year.year), payroll, "Released: salary owed", int(year.amount), team.id))
-        elif year.salary_class in (CLUB_OPTION, VESTING_OPTION):
+        elif salary_class in (CLUB_OPTION, VESTING_OPTION):
             contract = year.contract
             if contract is not None and contract.pk not in buyout_charged and contract.buyout_amount:
                 buyout_charged.add(contract.pk)
                 rows.append((league_year, models.ClubLedgerEntry.CASH, "Released: option buyout", -int(contract.buyout_amount), team.id))
-        elif year.salary_class in NON_GUARANTEED and int(year.year) == league_year and year.amount:
+        elif salary_class in NON_GUARANTEED and int(year.year) == league_year and year.amount:
             owed = int(round(int(year.amount) * termination_share(on_date)))
             for payer_id, carried in sorted(_carried_by_others(player, team, league_year).items()):
                 covered = min(owed, carried)
@@ -551,6 +560,21 @@ def release_obligations(player, team, on_date=None):
             if owed:
                 rows.append((league_year, payroll, "Released: termination pay", owed, team.id))
     return rows
+
+
+def _tender_renewal(player, years, league_year):
+    """True when his league-year salary is a one-year tender, not a guarantee.
+
+    He is under six years of service and nothing is written after the
+    league year, the same test the non-tender check uses.
+    """
+    from npl.transactions.rules import _under_tender_control
+
+    if any(int(year.year) > league_year for year in years):
+        return False
+    if not hasattr(player, "service_time") and not hasattr(player, "mls_time"):
+        return False
+    return _under_tender_control(player)
 
 
 def releases_with_termination_pay(rows):
