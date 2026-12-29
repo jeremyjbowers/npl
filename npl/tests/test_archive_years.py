@@ -11,15 +11,21 @@ from npl.management.commands.initial_load_transactions import default_archive_ye
 
 
 class ArchiveYearTests(TestCase):
-    def test_the_default_is_the_league_year_and_the_year_before(self):
-        self.assertEqual(default_archive_years(), (settings.LEAGUE_YEAR, settings.LEAGUE_YEAR - 1))
-        self.assertEqual(default_archive_years(), (2027, 2026))
+    def test_the_default_is_the_league_year_and_the_two_years_before(self):
+        self.assertEqual(
+            default_archive_years(),
+            (settings.LEAGUE_YEAR, settings.LEAGUE_YEAR - 1, settings.LEAGUE_YEAR - 2),
+        )
+        self.assertEqual(default_archive_years(), (2027, 2026, 2025))
 
     @patch("npl.management.commands.initial_load_transactions.utils.get_sheet", return_value=[])
-    def test_a_reload_reads_the_2027_tab(self, get_sheet):
+    def test_a_reload_reads_the_league_year_tab_and_two_before(self, get_sheet):
         call_command("initial_load_transactions")
         ranges = [call.args[1] for call in get_sheet.call_args_list]
-        self.assertEqual(ranges, ["2027 Transactions!A:H", "2026 Transactions!A:H"])
+        self.assertEqual(
+            ranges,
+            ["2027 Transactions!A:H", "2026 Transactions!A:H", "2025 Transactions!A:H"],
+        )
 
     @patch("npl.management.commands.initial_load_transactions.utils.get_sheet", return_value=[])
     def test_an_explicit_year_is_the_only_tab(self, get_sheet):

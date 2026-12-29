@@ -23,7 +23,7 @@ class Command(BaseCommand):
         with transaction.atomic():
             summary = persist_archive_trades()
             self.stdout.write(
-                f"Trades created: {summary['trades']}. "
+                f"Trades created: {summary['trades']}. Reattached: {summary['reattached']}. "
                 f"Ledger lines attached: {summary['receipts']}. "
                 f"Already attached: {summary['already_linked']}. "
                 f"Undated trade lines skipped: {summary['undated']}."
