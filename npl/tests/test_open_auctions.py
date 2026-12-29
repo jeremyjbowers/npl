@@ -432,3 +432,7 @@ class StaffOnlyTests(OpenAuctionTestCase):
         client.force_login(self.user)
         self.assertEqual(client.get("/auctions/").status_code, 200)
         self.assertTrue(auctions.site_auctions_visible(self.user))
+        player = client.get(f"/players/{self.player.mlb_id}/")
+        self.assertNotContains(player, "Nominate for FA")
+        search = client.get("/players/search/?name=Free")
+        self.assertNotContains(search, 'data-kind="fa"')

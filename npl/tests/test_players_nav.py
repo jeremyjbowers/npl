@@ -1,4 +1,4 @@
-"""Players tab: login-required list, linked from the primary nav."""
+"""Players tab: login-required list. The search form stays; the nav link does not."""
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -17,7 +17,7 @@ class PlayersNavTests(TestCase):
             fetch_redirect_response=False,
         )
 
-    def test_logged_in_nav_links_to_player_list(self):
+    def test_logged_in_player_list_stays_reachable_without_a_nav_link(self):
         Player.objects.create(
             mlb_id="000001",
             name="Pat Freeagent",
@@ -33,11 +33,12 @@ class PlayersNavTests(TestCase):
         response = client.get("/players/search/")
 
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, '<a href="/players/search/" class="underline">Players</a>')
-        self.assertContains(
+        self.assertNotContains(response, '<a href="/players/search/" class="underline">Players</a>')
+        self.assertNotContains(
             response,
             '<a href="/players/search/" class="block underline">Players</a>',
         )
+        self.assertContains(response, 'action="/players/search/"')
         self.assertContains(
             response,
             "The list includes players who are not on a club roster.",
