@@ -183,6 +183,7 @@ COMMAND_HELP_ARGUMENTS = {
     "recalculate_cap_space": ["--year", "--dry-run"],
     "reload": [],
     "record_decline_buyouts": ["--charge-missing"],
+    "relabel_tender_salaries": ["--year", "--club", "--group", "--compact", "--confirm"],
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "settle_declined_options": [],
