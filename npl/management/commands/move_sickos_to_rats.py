@@ -17,14 +17,14 @@ from django.db import IntegrityError, transaction
 from django.db.models import ForeignKey, OneToOneField, Q
 
 from npl.models import Team
+from npl.payroll import refresh_books
 
 
+# Payroll, contract salary, carried salary, and cap space are worked out
+# from contracts and the ledger (npl.payroll), so they are recalculated,
+# not copied.
 MONEY = (
-    "mlb_payroll",
-    "contract_salary",
-    "carried_salary",
     "cash_borrowing",
-    "cap_space",
     "luxury_cap_space",
     "cash",
     "ifa",
@@ -175,6 +175,8 @@ def move_sickos_to_rats(confirm):
         sickos.active = False
         sickos.tab_id = ""
         sickos.save()
+        refresh_books(rats)
+        refresh_books(sickos)
     sickos.refresh_from_db()
     rats.refresh_from_db()
     lines.append(

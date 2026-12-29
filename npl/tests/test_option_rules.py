@@ -73,6 +73,7 @@ class OptionRuleTests(TestCase):
             amount=amount,
             salary_class=salary_class,
         )
+        seed_books(self.team, PAYROLL, CAP)
         return deal, filed
 
     def test_vesting_words_are_not_guessed(self):

@@ -6,6 +6,7 @@ from django.conf import settings
 import requests
 
 from npl import models, utils
+from npl.payroll import deferred_refresh
 from npl.sheetload import current_summary, founded_year, parse_team_sheet
 
 
@@ -16,6 +17,11 @@ class Command(BaseCommand):
     )
 
     def handle(self, *args, **options):
+        # Recalculate every club's books once at the end, not once per row.
+        with deferred_refresh():
+            self._load(*args, **options)
+
+    def _load(self, *args, **options):
 
         models.Player.objects.filter(team__isnull=False).update(team=None)
         models.Player.objects.all().update(roster_30man=False)

@@ -7,11 +7,16 @@ on the club, less declined option years and players in the minors off the
 its ledger (termination pay, carried salary, cap space traded). Cap space is
 that year's ``SalaryCap`` row less payroll.
 
-``refresh_books`` stores those figures on the club and on its ``TeamSeason``
-row, so the pages, the filing checks, and the MCP server keep reading the
-same fields. Cash is left alone: the filings still charge luxury tax and
+``refresh_books`` stores those figures, with carried salary, on the club
+and on its ``TeamSeason`` row, so the pages, the filing checks, and the MCP
+server keep reading the same fields. They stay current on their own: any
+save to a contract year, contract, payroll ledger line, club roster spot,
+or salary cap recalculates the clubs it touches (``npl.payroll_signals``). Cash is left alone: the filings still charge luxury tax and
 buyouts to it.
 """
+
+import threading
+from contextlib import contextmanager
 
 from django.db.models import Q, Sum
 
@@ -29,17 +34,24 @@ MINOR_ONLY = (
 ) & Q(contract__player__roster_40man=False)
 
 
+def counted_contract_years(team, year=None):
+    """The contract years that count on this club's payroll.
+
+    The player is still on the club, the year is not a declined option,
+    and he is not in the minors off the 40-man.
+    """
+    years = models.ContractYear.objects.filter(
+        contract__team=team,
+        contract__player__team=team,
+        declined=False,
+    ).exclude(MINOR_ONLY)
+    if year is not None:
+        years = years.filter(year=int(year))
+    return years
+
+
 def contract_salary(team, year):
-    total = (
-        models.ContractYear.objects.filter(
-            contract__team=team,
-            contract__player__team=team,
-            year=int(year),
-            declined=False,
-        )
-        .exclude(MINOR_ONLY)
-        .aggregate(total=Sum("amount"))["total"]
-    )
+    total = counted_contract_years(team, year).aggregate(total=Sum("amount"))["total"]
     return int(total or 0)
 
 
@@ -99,8 +111,19 @@ def ledger_book_years(team, book):
     return _ledger_years(entries)
 
 
+def carried_salary(team, year):
+    """This year's carried-salary ledger lines, summed."""
+    total = 0
+    for entry in models.ClubLedgerEntry.objects.filter(
+        team=team, year=int(year), book=models.ClubLedgerEntry.PAYROLL
+    ).only("book", "label", "detail", "amount"):
+        if is_carried_salary_entry(entry):
+            total += entry.amount
+    return total
+
+
 def club_books(team, year=None):
-    """Payroll, contract salary, and cap space for ``year``.
+    """Payroll, contract salary, carried salary, and cap space for ``year``.
 
     ``cap_space`` is None when the site has no salary cap stored for that year.
     """
@@ -112,38 +135,54 @@ def club_books(team, year=None):
         "year": year,
         "salary_cap": cap,
         "contract_salary": contracts,
+        "carried_salary": carried_salary(team, year),
         "mlb_payroll": payroll,
         "cap_space": None if cap is None else cap - payroll,
     }
 
 
+STORED = ("mlb_payroll", "contract_salary", "carried_salary", "cap_space")
+
+
+def _write(obj, fields):
+    changed = [name for name, value in fields.items() if getattr(obj, name) != value]
+    for name in changed:
+        setattr(obj, name, fields[name])
+    return changed
+
+
 def refresh_books(team, year=None):
-    """Store this year's calculated payroll and cap space on the club.
+    """Store this year's calculated payroll, carried salary, and cap space.
 
     The club's own fields are the league year. Another year writes only its
     ``TeamSeason`` row. A year with no stored cap leaves cap space as it was.
+    Only figures that changed are written. The club object passed in is
+    updated in place, so a caller can read the fresh figures from it.
     """
     league_year = models.LeagueSettings.year()
     books = club_books(team, year or league_year)
-    fields = {"mlb_payroll": books["mlb_payroll"], "contract_salary": books["contract_salary"]}
-    if books["cap_space"] is not None:
-        fields["cap_space"] = books["cap_space"]
+    fields = {name: books[name] for name in STORED if books[name] is not None}
 
-    if books["year"] == league_year:
+    if books["year"] == league_year and team.pk:
         for name, value in fields.items():
             setattr(team, name, value)
-        team.save(update_fields=list(fields) + ["last_modified"])
+        # Compare with the stored row, not this object, which may be stale.
+        stored = models.Team.objects.filter(pk=team.pk).values(*fields).first() or {}
+        changed = {name: value for name, value in fields.items() if stored.get(name) != value}
+        if changed:
+            models.Team.objects.filter(pk=team.pk).update(**changed)
 
     season = (
         models.Season.objects.filter(year=books["year"]).order_by("-is_current", "-id").first()
     )
-    if season is not None:
+    if season is not None and team.pk:
         row = models.TeamSeason.objects.filter(team=team, season=season).first()
         if row is None:
             row = models.TeamSeason(team=team, season=season)
-        for name, value in fields.items():
-            setattr(row, name, value)
-        row.save()
+            _write(row, fields)
+            row.save()
+        elif _write(row, fields):
+            row.save()
     return books
 
 
@@ -153,3 +192,29 @@ def refresh_all(year=None):
         (team, refresh_books(team, year))
         for team in models.Team.objects.filter(active=True).order_by("id")
     ]
+
+
+# Saves to contracts, the ledger, rosters, and the cap recalculate the clubs
+# they touch (npl.payroll_signals). A bulk load runs inside
+# ``deferred_refresh`` so it recalculates every club once at the end
+# instead of once per row.
+_state = threading.local()
+
+
+def refresh_is_deferred():
+    return getattr(_state, "depth", 0) > 0
+
+
+@contextmanager
+def deferred_refresh(refresh_at_end=True):
+    """Hold per-row recalculation, then recalculate every club once.
+
+    Pass ``refresh_at_end=False`` when the caller runs ``refresh_all`` itself.
+    """
+    _state.depth = getattr(_state, "depth", 0) + 1
+    try:
+        yield
+    finally:
+        _state.depth -= 1
+    if _state.depth == 0 and refresh_at_end:
+        refresh_all()
