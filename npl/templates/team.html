@@ -164,6 +164,94 @@
 
 
     {% elif team_tab == "transactions" %}
+    <section class="mb-8" id="pending" aria-labelledby="heading-pending">
+        <h2 id="heading-pending" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Pending</h2>
+        {% if pending_proposals %}
+        <h3 class="mb-1 text-sm font-bold">Proposals ({{ pending_proposals|length }})</h3>
+        <div class="mb-4 overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Filed</th>
+                        <th scope="col">Move</th>
+                        <th scope="col">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in pending_proposals %}
+                    <tr>
+                        <td>{{ row.proposal.created|date:"M j" }}</td>
+                        <td class="whitespace-normal"><a class="underline" href="/transactions/proposals/{{ row.proposal.id }}/">{{ row.proposal.kind_label }}</a>{% if row.proposal.originating_team_id != team.id %} from {{ row.proposal.originating_team.short_name }}{% endif %} · {{ row.headline }}</td>
+                        <td>{{ row.status }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if pending_nominations %}
+        <h3 class="mb-1 text-sm font-bold">Nominations ({{ pending_nominations|length }})</h3>
+        <div class="mb-4 overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Player</th>
+                        <th scope="col">Auction</th>
+                        <th scope="col">Closes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for nomination in pending_nominations %}
+                    <tr>
+                        <td>{% if nomination.auction.player %}<a class="underline" href="/players/{{ nomination.auction.player.mlb_id }}/">{{ nomination.auction.player.name }}</a>{% else %}—{% endif %}</td>
+                        <td>{{ nomination.auction.get_auction_kind_display }}</td>
+                        <td>{{ nomination.closes_display }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% endif %}
+        {% if show_pending_bids %}
+        <h3 class="mb-1 text-sm font-bold">Your bids ({{ pending_bids|length }})</h3>
+        <p class="mb-1 text-xs text-gray-600">Only this club's owners see its bids.</p>
+        {% if pending_bids %}
+        <div class="mb-4 overflow-x-auto">
+            <table class="sheet">
+                <thead>
+                    <tr>
+                        <th scope="col">Player</th>
+                        <th scope="col">Auction</th>
+                        <th scope="col" class="text-right">Your max</th>
+                        <th scope="col" class="text-right">Price now</th>
+                        <th scope="col">Standing</th>
+                        <th scope="col">Closes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for bid in pending_bids %}
+                    <tr>
+                        <td>{% if bid.auction.player %}<a class="underline" href="/players/{{ bid.auction.player.mlb_id }}/">{{ bid.auction.player.name }}</a>{% else %}—{% endif %}</td>
+                        <td>{{ bid.kind }}</td>
+                        <td class="text-right">{{ bid.max_bid }}</td>
+                        <td class="text-right">{{ bid.price|default:"Blind" }}</td>
+                        <td>{% if bid.leading is None %}Blind{% elif bid.leading %}Leading{% else %}Outbid{% endif %}</td>
+                        <td>{{ bid.closes }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="mb-4">No open bids.</p>
+        {% endif %}
+        {% endif %}
+        {% if not pending_proposals and not pending_nominations and not show_pending_bids %}
+        <p>Nothing pending.</p>
+        {% endif %}
+    </section>
+
+    <h2 class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Posted</h2>
     {% include "includes/pagination.html" %}
     {% for block in blocks %}
         {% if block.kind == "trade" %}
