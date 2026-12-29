@@ -39,8 +39,16 @@ class Command(BaseCommand):
             p = models.Player(mlb_id=player['mlbid'])
 
             url = p.mlb_api_url + "?hydrate=currentTeam,team"
-            r = requests.get(url)
-            player_json = r.json().get('people', None)
+            r = requests.get(url, timeout=30)
+            try:
+                player_json = r.json().get('people', None)
+            except ValueError:
+                player_json = None
+            if not player_json or len(player_json) != 1:
+                self.stdout.write(
+                    f"{player['mlbid']}: MLB people API gave no single player "
+                    f"(HTTP {r.status_code}): {r.text[:200]}"
+                )
 
             if player_json:
                 if len(player_json) == 1:
