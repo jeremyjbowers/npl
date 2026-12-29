@@ -25,7 +25,6 @@ The checks:
 from __future__ import annotations
 
 import re
-import unicodedata
 from collections import defaultdict
 from datetime import timedelta
 
@@ -35,6 +34,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from npl import models, payroll
+from npl.payroll import name_key, player_key
 from npl.transactions.clubs import team_for_label
 from npl.transactions.league_moves import LEAGUE_KINDS
 from npl.transactions.impact import (
@@ -69,28 +69,6 @@ def admin_url(obj):
         return f"/admin/npl/contract/{obj.contract_id}/change/" if obj.contract_id else ""
     meta = obj._meta
     return f"/admin/{meta.app_label}/{meta.model_name}/{obj.pk}/change/"
-
-
-def _fold(text):
-    text = unicodedata.normalize("NFKD", str(text or ""))
-    text = "".join(ch for ch in text if not unicodedata.combining(ch)).lower()
-    text = re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", " ", text)
-    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", text).split())
-
-
-def name_key(label):
-    """'Edman, Tommy' and 'Tommy Edman' give the same key."""
-    label = str(label or "").strip()
-    if "," in label:
-        last, first = label.split(",", 1)
-        label = f"{first} {last}"
-    return _fold(label)
-
-
-def player_key(player):
-    if player.first_name or player.last_name:
-        return _fold(f"{player.first_name or ''} {player.last_name or ''}")
-    return name_key(player.name)
 
 
 def _club_name(team):

@@ -139,6 +139,48 @@ class TradeMovesTests(TestCase):
         self.durham.refresh_from_db()
         self.assertEqual(self.durham.cap_space, durham["cap_space"])
 
+    def test_a_carried_credit_travels_with_the_player(self):
+        # Lukas: "carried salary credits always travel with the player."
+        credits = [
+            ClubLedgerEntry.objects.create(
+                team=self.durham, year=year, book="payroll", label="Buehler, Walker",
+                detail="Carried salary by Valkyries", amount=-1_000_000,
+            )
+            for year in (YEAR, YEAR + 1)
+        ]
+        past = ClubLedgerEntry.objects.create(
+            team=self.durham, year=YEAR - 1, book="payroll", label="Buehler, Walker",
+            detail="Carried salary by Valkyries", amount=-1_000_000,
+        )
+        for team in (self.durham, self.gmbh):
+            refresh_books(team)
+        before = {team.pk: club_books(team)["cap_space"] for team in (self.durham, self.gmbh)}
+        proposal = self._post()
+        for credit in credits:
+            credit.refresh_from_db()
+            self.assertEqual(credit.team_id, self.gmbh.id)
+            self.assertIn(f"(proposal #{proposal.pk})", credit.detail)
+        past.refresh_from_db()
+        self.assertEqual(past.team_id, self.durham.id)
+        # 1,000,000 more than the trade without the credit, on each side.
+        self.assertEqual(before[self.durham.id] - club_books(self.durham)["cap_space"], 8_256_451 + 1_000_000)
+        self.assertEqual(club_books(self.gmbh)["cap_space"] - before[self.gmbh.id], 8_256_451 + 1_000_000)
+        # Replaying the trade does not move them twice.
+        manifest_executed_moves()
+        self.assertEqual(ClubLedgerEntry.objects.filter(team=self.gmbh, label="Buehler, Walker", amount=-1_000_000).count(), 2)
+
+    def test_the_preview_includes_a_traveling_credit(self):
+        ClubLedgerEntry.objects.create(
+            team=self.durham, year=YEAR, book="payroll", label="Buehler, Walker",
+            detail="Carried salary by Valkyries", amount=-1_000_000,
+        )
+        from npl.transactions.pending import _traveling_credit_moves
+
+        moves = _traveling_credit_moves(
+            {"player": self.buehler, "from_team": self.durham, "to_team": self.gmbh}
+        )
+        self.assertEqual(sorted(moves), sorted([(self.durham.id, "cap", -1_000_000), (self.gmbh.id, "cap", 1_000_000)]))
+
     def test_carried_salary_is_on_both_ledgers_for_every_year(self):
         proposal = self._post()
         for year in (YEAR, YEAR + 1, YEAR + 2):

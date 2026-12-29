@@ -152,6 +152,7 @@ def money_moves(code, team, assets, contract_terms=None):
             if asset.get("asset_type") != ASSET_PLAYER:
                 continue
             moves.extend(_player_coverage_moves(asset))
+            moves.extend(_traveling_credit_moves(asset))
     if code in SIGNING_CODES and code != "ifa_signing":
         hit = _signing_cap_hit(assets, contract_terms)
         if hit and team is not None:
@@ -254,6 +255,26 @@ def _player_coverage_moves(asset):
         relief = salary - paid_by_sender
         if relief:
             moves.append((origin.id, "cap", relief))
+    return moves
+
+
+def _traveling_credit_moves(asset):
+    """A carried-salary credit the sender holds for him goes with him (this year's)."""
+    from npl.payroll import player_credits
+
+    player = asset.get("player")
+    origin = asset.get("from_team")
+    dest = asset.get("to_team")
+    if player is None or origin is None or dest is None or player.team_id != origin.id:
+        return []
+    year = models.LeagueSettings.year()
+    moves = []
+    for entry in player_credits(player, origin.id, year):
+        if entry.year != year:
+            continue
+        # The credit lowered the sender's payroll; it now lowers the receiver's.
+        moves.append((origin.id, "cap", entry.amount))
+        moves.append((dest.id, "cap", -entry.amount))
     return moves
 
 
