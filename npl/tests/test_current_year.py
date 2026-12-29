@@ -1,17 +1,14 @@
 """The current salary column is the league year. 2027 follows 2026."""
 
 import re
-from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth.models import AnonymousUser
-from django.core.management.base import CommandError
 from django.template.loader import render_to_string
 from django.test import SimpleTestCase, TestCase
 
 from npl import models
 from npl.books import apply_finances
-from npl.management.commands.reload_sheets import Command
 from npl.sheetload import current_summary
 
 
@@ -36,48 +33,6 @@ class CurrentYearColumnTests(SimpleTestCase):
             ]
         }
         self.assertEqual(current_summary(parsed, settings.LEAGUE_YEAR)["payroll"], 200)
-
-    def test_reload_sheets_reads_the_team_tabs(self):
-        with patch("npl.management.commands.reload_sheets.call_command") as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_moves"
-        ) as manifest, patch("npl.management.commands.reload_sheets.refresh_all") as refresh:
-            Command().handle()
-        manifest.assert_called_once_with()
-        refresh.assert_called_once_with()
-        self.assertEqual(
-            [call.args[0] for call in mocked.call_args_list],
-            [
-                "load_mlb_rosters",
-                "initial_load_teams",
-                "initial_load_npl_roster_sheet",
-                "initial_load_contracts",
-                "initial_load_transactions",
-            ],
-        )
-
-    def test_a_failed_team_load_still_reads_the_roster_sheet(self):
-        def run(name, *args, **kwargs):
-            if name == "initial_load_teams":
-                raise CommandError("League matching query does not exist.")
-
-        with patch("npl.management.commands.reload_sheets.call_command", side_effect=run) as mocked, patch(
-            "npl.management.commands.reload_sheets.manifest_executed_moves"
-        ) as manifest, patch("npl.management.commands.reload_sheets.refresh_all") as refresh:
-            with self.assertRaises(CommandError) as raised:
-                Command().handle()
-        manifest.assert_called_once_with()
-        refresh.assert_called_once_with()
-        self.assertIn("initial_load_teams", str(raised.exception))
-        self.assertEqual(
-            [call.args[0] for call in mocked.call_args_list],
-            [
-                "load_mlb_rosters",
-                "initial_load_teams",
-                "initial_load_npl_roster_sheet",
-                "initial_load_contracts",
-                "initial_load_transactions",
-            ],
-        )
 
 
 class CurrentYearBooksTests(TestCase):
@@ -115,29 +70,3 @@ class CurrentYearBooksTests(TestCase):
         self.assertEqual(team.cap_space, models.SalaryCap.amount_for(2027) - 20)
         self.assertEqual(team.cash, 5)
 
-
-class AssignTeamsTests(TestCase):
-    def test_a_colon_note_does_not_drop_the_division(self):
-        from npl.management.commands.initial_load_teams import Command as Teams
-
-        league = models.League.objects.create(name="AL")
-        division = models.Division.objects.create(name="East", league=league)
-        team = models.Team.objects.create(
-            full_name="Baltimore Orioles", short_name="Orioles", abbreviation="BAL"
-        )
-        rows = [[""] for _ in range(38)]
-        rows.extend(
-            [
-                ["AL: East"],
-                ["Notes: moved a row"],
-                ["Baltimore Orioles"],
-            ]
-        )
-        with patch(
-            "npl.management.commands.initial_load_teams.utils.get_sheet",
-            return_value=rows,
-        ):
-            Teams().assign_teams()
-        team.refresh_from_db()
-        self.assertEqual(team.league_id, league.id)
-        self.assertEqual(team.division_id, division.id)

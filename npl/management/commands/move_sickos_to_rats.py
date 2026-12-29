@@ -1,9 +1,9 @@
 """Point the Sickos club's books at Rats, then hide Sickos.
 
 The roster workbook is not the source of truth for moves already posted on
-the site. ``reload_sheets`` and ``initial_load_npl_roster_sheet`` clear
-``player.team`` and load the workbook back over those moves. This command
-does not read a sheet.
+the site. The retired sheet loaders in ``npl/deprecated/sheet_loaders``
+cleared ``player.team`` and loaded the workbook back over those moves.
+This command does not read a sheet.
 
 It refuses to run unless it finds one Sickos row and one other Rats row.
 It does not delete the Sickos row. A delete from the admin crashes while

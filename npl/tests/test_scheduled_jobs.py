@@ -131,7 +131,6 @@ class LogTextUnitTests(SimpleTestCase):
 COMMAND_HELP_ARGUMENTS = {
     "accrue_service_time": ["--confirm"],
     "add_login_accounts": ["--confirm"],
-    "add_skipped_option_years": [],
     "activate_injured_list": ["--confirm"],
     "archive_download_fg_stats": ["season"],
     "assign_cash_and_ifa": ["--year"],
@@ -154,13 +153,7 @@ COMMAND_HELP_ARGUMENTS = {
     "grant_director_staff": [],
     "grant_site_admins": [],
     "import_ulmg": ["--dry-run", "--years"],
-    "initial_load_contracts": [],
-    "initial_load_fa": [],
-    "initial_load_npl_roster_sheet": [],
     "initial_load_scoresheet": [],
-    "initial_load_teams": [],
-    "initial_load_transactions": ["--year"],
-    "initial_load_users": [],
     "live_crosswalk_ids": [],
     "live_download_fg_rosters": [],
     "live_download_fg_stats": [],
@@ -176,7 +169,6 @@ COMMAND_HELP_ARGUMENTS = {
     "load_mlb_stats": [],
     "load_new_players": ["--mlb-ids"],
     "load_projected_salaries": ["--year", "--confirm"],
-    "load_roster_managers": ["--confirm"],
     "load_rule4_picks": ["--year", "--sheet-id", "--dry-run"],
     "load_unowned_mlb": [],
     "mcp_serve": [],
@@ -190,8 +182,6 @@ COMMAND_HELP_ARGUMENTS = {
     "reapply_executed_moves": [],
     "recalculate_cap_space": ["--year", "--dry-run"],
     "reload": [],
-    "reload_sheets": [],
-    "restore_roster_service": [],
     "record_decline_buyouts": ["--charge-missing"],
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
@@ -260,7 +250,7 @@ class CommandHelpUnitTests(SimpleTestCase):
         self.assertIn("&quot;load_fg_stats&quot;: &quot;&quot;", html)
 
 
-SEEDED_COMMANDS = ("reload_sheets", "live_update", "settle_declined_options")
+SEEDED_COMMANDS = ("live_update", "settle_declined_options")
 
 
 def hold_seeded_jobs():
@@ -463,18 +453,18 @@ class ScheduledJobIntegrationTests(TestCase):
 
 
 class SeededRosterJobTests(TestCase):
-    def test_the_roster_workbook_reload_is_an_hourly_job(self):
-        job = models.ScheduledJob.objects.get(name="Reload roster workbook")
-        self.assertEqual(job.command, "reload_sheets")
-        self.assertEqual(job.args, "")
-        self.assertEqual(job.mode, models.ScheduledJob.RECURRING)
-        self.assertEqual(job.cron, "0 * * * *")
-        self.assertTrue(job.enabled)
-        self.assertFalse(job.is_running)
-        local = timezone.localtime(job.next_run)
-        self.assertEqual(zone_key(local), "US/Eastern")
-        self.assertEqual((local.minute, local.second), (0, 0))
-        self.assertGreater(job.next_run, timezone.now() - timedelta(minutes=1))
+    def test_no_sheet_reload_is_seeded_or_runnable(self):
+        self.assertFalse(models.ScheduledJob.objects.filter(command="reload_sheets").exists())
+        self.assertFalse(models.ScheduledJob.objects.filter(name="Reload roster workbook").exists())
+        self.assertNotIn("reload_sheets", available_commands())
+
+    def test_an_old_sheet_reload_job_fails_without_running(self):
+        hold_seeded_jobs()
+        job = due_job(name="Reload roster workbook", command="reload_sheets", args="")
+        run_due_jobs()
+        run = job.runs.get()
+        self.assertEqual(run.status, models.JobRun.FAILED)
+        self.assertIn("Unknown management command: reload_sheets", run.error)
 
     def test_the_live_stat_update_is_an_hourly_job(self):
         job = models.ScheduledJob.objects.get(name="Live stat update")

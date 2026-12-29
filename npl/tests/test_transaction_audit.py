@@ -3,7 +3,7 @@
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
 
-from npl.management.commands.initial_load_transactions import parse_transaction_row
+from npl.transactions.sheet_rows import parse_transaction_row
 from npl.models import Player, Season, Team, Transaction, TransactionProposal
 from npl.transactions.audit import director_audit, load_corpus, sheet_report
 from npl.transactions.catalog import KINDS

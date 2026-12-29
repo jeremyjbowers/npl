@@ -1,14 +1,11 @@
 """Option years a blank first cell kept out of the contract load."""
 
-from io import StringIO
-from unittest.mock import patch
 
-from django.core.management import call_command
 from django.test import TestCase
 
 from npl.books import add_missing_option_years
 from npl.models import Contract, ContractYear, Player, Team
-from npl.sheetload import CLUB_OPTION, Cell, VESTING_OPTION
+from npl.sheetload import CLUB_OPTION, VESTING_OPTION
 
 
 def _parsed():
@@ -151,43 +148,3 @@ class SkippedOptionYearTests(TestCase):
         self.assertEqual(again, [])
         self.assertEqual(skipped_again, ["Missing, Player"])
         self.assertEqual(ContractYear.objects.filter(contract__player=self.paddack).count(), 1)
-
-    def test_the_command_reads_the_sheet_and_does_not_assign_a_club(self):
-        self.paddack.team = None
-        self.paddack.save(update_fields=["team"])
-
-        def cell(value, bg=None):
-            return Cell(value, bg=bg)
-
-        def row(width=20):
-            return [cell("") for _ in range(width)]
-
-        header = row()
-        header[9] = cell("2026")
-        header[10] = cell("2027")
-        header[17] = cell("BUYOUT")
-        paddack = row()
-        paddack[1] = cell("Paddack, Chris")
-        paddack[3] = cell("663978")
-        paddack[9] = cell("$961,300")
-        paddack[10] = cell("$1,201,600", bg=(255, 255, 0))
-        grid = [header, paddack]
-
-        with patch(
-            "npl.management.commands.add_skipped_option_years.utils.get_sheet_grid",
-            return_value=grid,
-        ) as fetched:
-            output = StringIO()
-            call_command("add_skipped_option_years", stdout=output)
-
-        fetched.assert_called_once()
-        self.paddack.refresh_from_db()
-        self.assertIsNone(self.paddack.team_id)
-        year = ContractYear.objects.get(contract__player=self.paddack)
-        self.assertEqual(year.year, 2027)
-        self.assertEqual(year.salary_class, CLUB_OPTION)
-        self.assertEqual(year.amount, 1_201_600)
-        self.assertFalse(year.declined)
-        self.assertEqual(year.contract.team_id, self.bosses.id)
-        self.assertIn("Chris Paddack — 2027 club option $1,201,600", output.getvalue())
-        self.assertFalse(ContractYear.objects.filter(contract__player=self.paddack, year=2026).exists())
