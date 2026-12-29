@@ -377,6 +377,8 @@ def team_financials(request, short_name):
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]
     context["carried_salary_years"] = payroll.carried_salary_years(team)
+    context["cash_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.CASH)
+    context["ifa_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.IFA)
     return render(request, "team.html", context)
 
 
