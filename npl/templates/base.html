@@ -90,6 +90,34 @@
             });
         }
 
+        // Touch screens (iPad) have no hover: a tap opens a nav dropdown,
+        // a second tap or a tap elsewhere closes it.
+        var dropdowns = document.querySelectorAll(".nav-dropdown");
+        dropdowns.forEach(function (dropdown) {
+            var button = dropdown.querySelector("button");
+            if (!button) return;
+            button.addEventListener("click", function (event) {
+                event.stopPropagation();
+                var open = !dropdown.classList.contains("is-open");
+                dropdowns.forEach(function (other) {
+                    other.classList.remove("is-open");
+                    var b = other.querySelector("button");
+                    if (b) b.setAttribute("aria-expanded", "false");
+                });
+                dropdown.classList.toggle("is-open", open);
+                button.setAttribute("aria-expanded", open ? "true" : "false");
+            });
+        });
+        document.addEventListener("click", function (event) {
+            dropdowns.forEach(function (dropdown) {
+                if (!dropdown.contains(event.target)) {
+                    dropdown.classList.remove("is-open");
+                    var b = dropdown.querySelector("button");
+                    if (b) b.setAttribute("aria-expanded", "false");
+                }
+            });
+        });
+
         var menuButton = document.getElementById("mobile-menu-button");
         var menu = document.getElementById("mobile-menu");
         var menuClose = document.getElementById("mobile-menu-close");
