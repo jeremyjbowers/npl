@@ -71,8 +71,18 @@ class StaffAuditTests(TestCase):
         self.line(self.gmb, "Edman, Tommy", "Carried salary by Tobacconists", -5_325_000)
         self.assertTrue(any("2 clubs" in text for text in self.warnings(self.dur)))
         gmbh = self.warnings(self.gmb)
-        self.assertTrue(any("does not count" in text for text in gmbh), gmbh)
-        self.assertFalse(any("does not count" in text for text in self.warnings(self.val)))
+        # Lukas: credits travel with the player. Edman is on the Valkyries.
+        self.assertTrue(any("he is on Valkyries" in text and "travel with the player" in text for text in gmbh), gmbh)
+        self.assertFalse(any("travel with the player" in text for text in self.warnings(self.val)))
+
+    def test_site_trade_lines_paid_by_count_as_carried_and_match(self):
+        self.deal("1", "Tommy Edman", self.val, 10_000_000)
+        self.line(self.dur, "Edman, Tommy", "Carried salary by Tobacconists (proposal #188)", 2_000_000)
+        self.line(self.val, "Edman, Tommy", "Paid by Tobacconists (proposal #188)", -2_000_000)
+        self.assertEqual(club_books(self.val, YEAR)["carried_salary"], -2_000_000)
+        rows = staff_audit.audit_club(self.dur, YEAR)["carried"]
+        self.assertTrue(rows[0]["ok"], rows[0]["problems"])
+        self.assertEqual(self.warnings(self.val), [])
 
     def test_an_unmatched_line_and_a_former_club_name(self):
         self.line(self.dur, "Nobody, Some", "Carried salary by Nonexistent Club", 1_000_000)

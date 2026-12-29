@@ -157,7 +157,9 @@ class TradeMovesTests(TestCase):
         self.durham.refresh_from_db()
         self.gmbh.refresh_from_db()
         self.assertEqual(self.durham.carried_salary, 2_000_000)
-        self.assertEqual(self.gmbh.carried_salary, 0)
+        # The holder's credit counts in its carried figure, as sheet credit
+        # lines do (Lukas's Valkyries total nets them).
+        self.assertEqual(self.gmbh.carried_salary, -2_000_000)
 
     def test_picks_cash_and_ifa_change_hands(self):
         pick = DraftPick.objects.create(

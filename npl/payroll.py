@@ -67,13 +67,16 @@ def ledger_payroll(team, year):
 def is_carried_salary_entry(entry):
     """A payroll ledger line whose label or note names carried salary.
 
-    Sheet rows say "Carried salary by Villagers" or "Carried by GmbH".
+    Sheet rows say "Carried salary by Villagers" or "Carried by GmbH", on
+    both the paying club (+) and the club holding the contract (-). A trade
+    posted on the site writes "Paid by GmbH" on the holder's credit line.
     An outright that leaves the club writes "Carried salary" in the note.
     Cash lines such as carried reserves are a different book.
     """
     if entry.book != models.ClubLedgerEntry.PAYROLL:
         return False
-    return "carried" in f"{entry.label} {entry.detail}".lower()
+    text = f"{entry.label} {entry.detail}".lower()
+    return "carried" in text or str(entry.detail or "").strip().lower().startswith("paid by ")
 
 
 def _ledger_years(entries):

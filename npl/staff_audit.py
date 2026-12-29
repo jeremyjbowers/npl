@@ -99,7 +99,7 @@ def _club_name(team):
     return team.short_name or team.full_name or team.abbreviation or f"club {team.pk}"
 
 
-_NAMED_CLUB = re.compile(r"carried(?:\s+salary)?\s+by\s+(.+)$", re.I)
+_NAMED_CLUB = re.compile(r"(?:carried(?:\s+salary)?|paid)\s+by\s+(.+?)(?:\s*\(proposal #\d+\))?$", re.I)
 
 
 def named_payer(entry):
@@ -148,6 +148,16 @@ class LeagueBooks:
             )
         ):
             self.counted[cy.contract.team_id].add(player_key(cy.contract.player))
+
+        self.teams = {team.pk: team for team in models.Team.objects.all()}
+        self.player_clubs = defaultdict(set)  # name key -> club ids he is on now
+        for player in models.Player.objects.filter(team__isnull=False).only(
+            "mlb_id", "team_id", "first_name", "last_name", "name"
+        ):
+            self.player_clubs[player_key(player)].add(player.team_id)
+
+    def clubs_for(self, key):
+        return self.player_clubs.get(key, set())
 
     def payer(self, label):
         """The live club a 'by X' name means, cached."""
@@ -391,14 +401,27 @@ def carried_rows(team, year, books, warnings):
                 )
             if entry.amount < 0 and payer.id == team.id:
                 problems.append((CHECK, "This club gets the credit, but the line says it pays."))
-        if entry.amount < 0 and key not in books.counted.get(team.id, set()):
-            problems.append(
-                (
-                    ERROR,
-                    f"This club is credited ${-entry.amount:,} for {entry.label}, but it does not count "
-                    f"a {year} contract for him, so the credit lowers its payroll for nothing.",
+        if entry.amount < 0:
+            # Lukas (2026-12-29): a carried-salary credit always travels with
+            # the player, so only the club that has him now may hold it.
+            now_on = books.clubs_for(key)
+            if team.id not in now_on:
+                where = ", ".join(sorted(_club_name(books.teams[pk]) for pk in now_on)) or "no club"
+                problems.append(
+                    (
+                        ERROR,
+                        f"This club is credited ${-entry.amount:,} for {entry.label}, but he is on {where}. "
+                        "Credits travel with the player, so this one should move or come off.",
+                    )
                 )
-            )
+            elif key not in books.counted.get(team.id, set()):
+                problems.append(
+                    (
+                        CHECK,
+                        f"This club is credited ${-entry.amount:,} for {entry.label}, but does not count "
+                        f"a {year} contract for him, so the credit lowers its payroll for nothing.",
+                    )
+                )
         for level, text in problems:
             _warn(warnings, level, "carried", f"{entry.label} ({entry.amount:+,}): {text}", admin_url(entry))
         rows.append(
