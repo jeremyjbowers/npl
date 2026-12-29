@@ -168,6 +168,8 @@ class RuleTests(SimpleTestCase):
 
 class ButtonTests(TestCase):
     def setUp(self):
+        LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
+        LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
         self.user = User.objects.create_user(email="ifa@example.com", password="secret")
         self.owner = Owner.objects.create(name="IFA", user=self.user)
         self.team = Team.objects.create(full_name="IFA Club", short_name="Ifa", abbreviation="IFA")

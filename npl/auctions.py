@@ -224,3 +224,12 @@ def _nominate_offseason(team, player, kind, now):
         raise NominationError(str(error))
     auction.nomination_label = "IFA" if kind == "ifa" else "offseason free-agent"
     return auction
+
+
+def site_auctions_visible(user):
+    """Whether this user may see and use the site's auctions.
+
+    Staff always may. Clubs may once directors turn on
+    LeagueSettings.site_auctions_public; until then auctions run in the sheet.
+    """
+    return models.LeagueSettings.site_auctions_visible_to(user)

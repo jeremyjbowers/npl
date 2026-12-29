@@ -19,7 +19,7 @@
 
     <div class="note mb-4">
         <p>{{ processing_info }}</p>
-        <p class="mt-1">Trades wait for the other club to agree. Auctions stay on the <a href="/auctions/">auctions page</a>.</p>
+        <p class="mt-1">Trades wait for the other club to agree. {% if show_site_auctions %}Auctions stay on the <a href="/auctions/">auctions page</a>.{% else %}Auctions run in the {% if auction_portal_url %}<a href="{{ auction_portal_url }}" target="_blank" rel="noopener">Google sheet</a>{% else %}Google sheet{% endif %}.{% endif %}</p>
         <p class="mt-1"><strong>Next deadline:</strong> {{ next_deadline|date:"l, F j, Y \a\t g:i A T" }}</p>
         {% if league_phase_label %}<p class="mt-1">The league is in the <strong>{{ league_phase_label|lower }}</strong>.</p>{% endif %}
     </div>

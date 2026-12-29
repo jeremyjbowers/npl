@@ -57,9 +57,11 @@
 <section class="mb-8">
     <header class="mb-3">
         <h2 class="text-lg font-bold">Auctions</h2>
-        <p class="mt-1"><a class="underline" href="/auctions/">All auctions</a> · <a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a></p>
+        <p class="mt-1">{% if show_site_auctions %}<a class="underline" href="/auctions/">All auctions</a> · {% endif %}<a class="underline" href="{{ auction_portal_url }}" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a></p>
     </header>
-    {% if open_auctions %}
+    {% if not show_site_auctions %}
+    <p>Auctions run in the Google sheet.</p>
+    {% elif open_auctions %}
     <div class="overflow-x-auto">
         <table class="sheet">
             <thead>

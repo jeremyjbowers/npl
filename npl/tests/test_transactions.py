@@ -1935,6 +1935,7 @@ class MlbSigningWindowTests(TestCase):
         league.contract_purchases_open = False
         league.option_decisions_open = False
         league.bidding_paused = True
+        league.site_auctions_public = True
         league.save()
         self.assertEqual(LeagueSettings.year(), 2031)
 

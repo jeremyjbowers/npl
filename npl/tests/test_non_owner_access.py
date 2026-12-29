@@ -18,6 +18,8 @@ SHEET = {"year": 2027, "sections": [], "error": None}
 
 class NonOwnerAccessTests(TestCase):
     def setUp(self):
+        LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
+        LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
         self.client = Client()
         self.user = User.objects.create_user(email="reader@example.com", password="secret")
         self.team = models.Team.objects.create(

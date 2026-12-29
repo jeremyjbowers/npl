@@ -54,7 +54,16 @@ from npl.transactions.service import (
 
 logger = logging.getLogger(__name__)
 
+def _site_auctions_or_404(request):
+    """The site's auctions are staff-only until directors open them to clubs."""
+    from django.http import Http404
+
+    if not models.LeagueSettings.site_auctions_visible_to(request.user):
+        raise Http404("Auctions run in the Google sheet.")
+
+
 def auction_bid_api(request, auctionid):
+    _site_auctions_or_404(request)
     now = datetime.now(pytz.timezone('US/Eastern'))
     payload = {
         "message": None,
@@ -238,6 +247,7 @@ def _auction_queryset():
 
 
 def auction_list(request):
+    _site_auctions_or_404(request)
     context = utils.build_context(request)
     context['time'] = datetime.now(pytz.timezone('US/Eastern'))
     owner_team = context.get("owner_team")
@@ -285,7 +295,7 @@ def npl_page_detail(request, slug):
 
 def index(request):
     context = utils.build_context(request)
-    context.update(board_context())
+    context.update(board_context(include_auctions=models.LeagueSettings.site_auctions_visible_to(request.user)))
     return render(request, "index.html", context)
 
 def player_detail(request, playerid):
@@ -1196,6 +1206,7 @@ def nominate_player_api(request, playerid):
     ``kind=fa`` is the in-season free-agent auction (majors debut required).
     ``kind=ifa`` is only for a player who meets the international free-agent rules.
     """
+    _site_auctions_or_404(request)
     context = utils.build_context(request, with_teams=False)
     payload = {
         "success": False,
@@ -1266,6 +1277,7 @@ def transaction_audit_page(request):
 
 def nominations_list(request):
     """View to show current player nominations"""
+    _site_auctions_or_404(request)
     context = utils.build_context(request)
 
     nomination_qs = (
