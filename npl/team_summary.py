@@ -53,6 +53,9 @@ def _money_years(team):
                 cap_after = row["pending_cap"] if row["pending_cap"] is not None else books["cap_space"]
                 cash_after = row["pending_cash"] if row["pending_cash"] is not None else (team.cash or 0)
                 row["pending_room"] = cap_after + cash_after
+        row["has_pending"] = any(
+            row[name] is not None for name in ("pending_cap", "pending_cash", "pending_ifa", "pending_room")
+        )
         rows.append(row)
     return rows
 

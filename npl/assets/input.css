@@ -58,7 +58,7 @@
     vertical-align: middle;
   }
 
-  .sheet tbody tr:nth-child(odd of :not(.band)) {
+  .sheet tbody tr:nth-child(odd of :not(.band, .pending-row)) {
     background: #e7f6e7;
   }
 
@@ -184,17 +184,29 @@
 
   .sheet.summary td,
   .sheet.summary th {
-    padding: 0.3rem 0.6rem;
-    vertical-align: top;
+    padding: 0.4rem 0.9rem;
+  }
+
+  .sheet.summary td + td,
+  .sheet.summary th + td,
+  .sheet.summary th + th {
+    border-left: 1px solid #e5e7eb;
   }
 
   .sheet.summary tbody th {
     border-bottom: 0;
   }
 
-  .sheet.summary .pending-after {
-    display: block;
-    font-size: 0.65rem;
+  /* Open filings' effect on the row above: grey, smaller, unstriped. */
+  .sheet.summary tbody tr.pending-row {
+    background: #fff;
+  }
+
+  .sheet.summary tr.pending-row th,
+  .sheet.summary tr.pending-row td {
+    padding-top: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 400;
     color: #6b7280;
   }
 
