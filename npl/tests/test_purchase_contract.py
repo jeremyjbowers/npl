@@ -181,3 +181,88 @@ class ApprovedPurchaseTests(TestCase):
         self.assertIsNone(self.player.team_id)
         # NPL Rules 8.4.1.1: guaranteed salary stays on the releasing club's books.
         self.assertEqual(self.team.cap_space, CAP)
+
+
+class PurchaseWithNoContractTests(ApprovedPurchaseTests):
+    """A minor leaguer with no league-year salary is purchased at the league minimum."""
+
+    MINIMUM = 780_000
+
+    def setUp(self):
+        super().setUp()
+        Contract.objects.filter(player=self.player).delete()
+        Season.objects.filter(year=settings.LEAGUE_YEAR).update(league_min=self.MINIMUM)
+        seed_books(self.team, PAYROLL, CAP)
+
+    def _years(self):
+        return ContractYear.objects.filter(
+            contract__player=self.player, year=settings.LEAGUE_YEAR
+        )
+
+    # The inherited tests assume he already has a contract.
+    test_the_filing_names_the_cap_hit_and_posts_without_a_director = None
+    test_filing_the_purchase_puts_him_on_the_kodiaks_and_lowers_the_cap = None
+    test_a_sheet_reload_does_not_drop_an_approved_purchase = None
+    test_a_player_missing_from_the_sheet_is_put_back_on_the_club = None
+    test_a_release_takes_him_off_the_roster_and_the_club_still_owes_his_guaranteed_salary = None
+
+    def test_the_purchase_writes_a_league_minimum_year_and_charges_it(self):
+        proposal = self._proposal()
+        text = Transaction.objects.get(proposal=proposal).impact_summary
+        self.assertIn("removes $780,000 from cap space", text)
+
+        years = list(self._years())
+        self.assertEqual(len(years), 1)
+        self.assertEqual(years[0].amount, self.MINIMUM)
+        self.assertEqual(years[0].salary_class, "pre_arb_0")
+        self.assertEqual(Contract.objects.filter(player=self.player).count(), 1)
+        self.assertIn(f"proposal #{proposal.pk}", years[0].contract.notes)
+        self.team.refresh_from_db()
+        self.assertEqual(self.team.cap_space, CAP - self.MINIMUM)
+
+    def test_the_year_goes_on_the_contract_he_already_has(self):
+        old = Contract.objects.create(player=self.player, team=self.team, total_years=1)
+        ContractYear.objects.create(
+            contract=old, year=settings.LEAGUE_YEAR - 1, amount=760_000, salary_class="pre_arb_0"
+        )
+        self._proposal()
+        self.assertEqual(Contract.objects.filter(player=self.player).count(), 1)
+        self.assertEqual(self._years().get().contract_id, old.id)
+
+    def test_replay_does_not_write_a_second_year(self):
+        self._proposal()
+        self.player.roster_40man = False
+        self.player.roster_doubleA = True
+        self.player.save()
+        manifest_executed_purchases()
+        manifest_executed_purchases()
+        self.assertEqual(self._years().count(), 1)
+        self.assertEqual(Contract.objects.filter(player=self.player).count(), 1)
+
+    def test_a_year_entered_by_hand_is_left_alone(self):
+        proposal = self._proposal()
+        # A director fixes the salary by hand, then the roster drifts and replay runs.
+        year = self._years().get()
+        year.amount = 1_000_000
+        year.save()
+        self.player.roster_40man = False
+        self.player.save()
+        manifest_executed_purchases()
+        self.assertEqual(self._years().count(), 1)
+        self.assertEqual(self._years().get().amount, 1_000_000)
+        self.assertEqual(proposal.status, "executed")
+
+    def test_a_hand_entered_contract_before_replay_is_not_doubled(self):
+        """Live case: the purchase posted before the fix, a director then added the contract."""
+        proposal = self._proposal()
+        Contract.objects.filter(player=self.player).delete()
+        by_hand = Contract.objects.create(player=self.player, team=self.team, total_years=1)
+        ContractYear.objects.create(
+            contract=by_hand, year=settings.LEAGUE_YEAR, amount=self.MINIMUM, salary_class="guaranteed"
+        )
+        self.player.roster_40man = False
+        self.player.save()
+        manifest_executed_purchases()
+        self.assertEqual(self._years().count(), 1)
+        self.assertEqual(Contract.objects.filter(player=self.player).count(), 1)
+        self.assertEqual(proposal.status, "executed")
