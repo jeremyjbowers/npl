@@ -22,7 +22,7 @@
         {% endif %}
         {% if viewer_owns %}<p class="mt-2 text-xs"><a class="underline" href="/transactions/form/">File a transaction</a></p>{% endif %}
         {% include "includes/team_summary.html" %}
-        <nav class="team-tabs mt-4 flex gap-4 text-sm" aria-label="Team sections">
+        <nav class="team-tabs mt-4 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Team sections">
             {% for t in team_tabs %}
             <a href="{{ t.href }}" class="{% if t.key == team_tab %}font-bold no-underline{% else %}underline{% endif %}"{% if t.key == team_tab %} aria-current="page"{% endif %}>{{ t.label }}</a>
             {% endfor %}
@@ -48,7 +48,7 @@
             <a href="#top" class="ml-2 text-xs font-normal">top</a>
         </h2>
         <div class="overflow-x-auto">
-            <table class="sheet roster">
+            <table class="sheet roster sticky-first">
                 {% include "includes/roster_columns.html" %}
                 <thead>
                     {% include "includes/player_columns.html" %}
@@ -57,7 +57,7 @@
                     {% regroup section.players by simple_position as position_groups %}
                     {% for group in position_groups %}
                     <tr class="band">
-                        <th scope="colgroup" colspan="17">{{ group.grouper|default:"—" }} ({{ group.list|length }})</th>
+                        <th scope="colgroup" colspan="17"><span class="band-label">{{ group.grouper|default:"—" }} ({{ group.list|length }})</span></th>
                     </tr>
                     {% for p in group.list %}
                     {% include "includes/player_row.html" %}

@@ -83,8 +83,10 @@ def _roster_counts(team):
 
 def club_summary(team):
     """Rows for the team page's summary grid. Call after ``refresh_books``."""
+    years = _money_years(team)
     return {
-        "years": _money_years(team),
+        "years": years,
+        "has_pending": any(row["has_pending"] for row in years),
         "rosters": _roster_counts(team),
         "borrowed": team.cash_borrowing or 0,
     }

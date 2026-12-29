@@ -135,6 +135,18 @@
     padding: 0.5rem 0.65rem;
   }
 
+  /* Phones: one club's side above the other instead of a sideways scroll. */
+  @media (max-width: 39.99rem) {
+    .trade-columns {
+      flex-direction: column;
+      overflow-x: visible;
+    }
+
+    .trade-column {
+      flex: none;
+    }
+  }
+
   .choice-list {
     display: flex;
     flex-direction: column;
@@ -156,13 +168,13 @@
 
   .sheet.roster {
     table-layout: fixed;
-    width: 98rem;
-    min-width: 98rem;
+    width: 109rem;
+    min-width: 109rem;
   }
 
   .sheet.roster .c-player { width: 14rem; }
   .sheet.roster .c-pos { width: 3.5rem; }
-  .sheet.roster .c-roster { width: 5rem; }
+  .sheet.roster .c-roster { width: 7.5rem; }
   .sheet.roster .c-age { width: 3.5rem; }
   .sheet.roster .c-mlb { width: 4rem; }
   .sheet.roster .c-mls { width: 5rem; }
@@ -172,8 +184,74 @@
   .sheet.roster .c-buyout { width: 7rem; }
 
   .sheet.roster td:first-child,
-  .sheet.roster th:first-child {
+  .sheet.roster th:first-child,
+  .sheet.roster td.roster-cell {
     white-space: normal;
+  }
+
+  @media (max-width: 39.99rem) {
+    .sheet.roster {
+      width: 105.5rem;
+      min-width: 105.5rem;
+    }
+
+    .sheet.roster .c-player { width: 10.5rem; }
+  }
+
+  /* Wide sheets keep the first column (the player, the year) in view
+     while the rest scrolls sideways inside its overflow-x-auto box. */
+  .sheet.sticky-first td:first-child,
+  .sheet.sticky-first th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: inset -1px 0 0 #e5e7eb;
+  }
+
+  .sheet.sticky-first tbody tr:nth-child(odd of :not(.band, .pending-row)) > :first-child {
+    background: #e7f6e7;
+  }
+
+  .sheet.sticky-first tr.band > th:first-child {
+    position: static;
+    box-shadow: none;
+  }
+
+  .sheet tr.band .band-label {
+    position: sticky;
+    left: 0.35rem;
+  }
+
+  .team-tabs a {
+    white-space: nowrap;
+  }
+
+  /* The summary grid has a wide form (years down, money across) and a
+     stacked form (money down, years across) for phones and iPad portrait. */
+  .summary-stack {
+    display: none;
+  }
+
+  @media (max-width: 55.99rem) {
+    .summary-wide {
+      display: none;
+    }
+
+    .summary-stack {
+      display: block;
+    }
+  }
+
+  .summary-stack .sheet.summary td,
+  .summary-stack .sheet.summary th {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .summary-stack .pending-value {
+    display: block;
+    font-size: 0.7rem;
+    color: #6b7280;
   }
 
   /* Team page summary grid: this year and next, like the old club books. */
@@ -438,7 +516,8 @@
 }
 
 .nav-dropdown:hover .nav-dropdown-panel,
-.nav-dropdown:focus-within .nav-dropdown-panel {
+.nav-dropdown:focus-within .nav-dropdown-panel,
+.nav-dropdown.is-open .nav-dropdown-panel {
   display: block;
 }
 

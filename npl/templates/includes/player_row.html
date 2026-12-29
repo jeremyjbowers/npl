@@ -11,7 +11,7 @@
         {% endif %}
     </td>
     <td>{{ p.position|default:"" }}</td>
-    <td>{{ p.get_roster_status|default:"" }}{% if p.fg_role and p.fg_role|upper != p.roster_status|upper %} · {{ p.fg_role }}{% endif %}</td>
+    <td class="roster-cell">{{ p.get_roster_status|default:"" }}{% if p.fg_role and p.fg_role|upper != p.roster_status|upper %} · {{ p.fg_role }}{% endif %}</td>
     <td>{{ p.age|default:"" }}</td>
     <td>{{ p.mlb_org|default:"" }}</td>
     <td>{% if p.mls_time %}{{ p.mls_time }}{% else %}{{ p.mls_year|default:"" }}{% endif %}</td>
