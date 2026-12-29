@@ -22,7 +22,7 @@
                 <td>{{ t.transaction_type|default:t.raw_transaction_type }}</td>
                 <td>{{ t.calculated_acquiring_team|default:"" }}</td>
                 {% if show_notes %}
-                <td class="whitespace-normal">
+                <td class="whitespace-normal max-sm:min-w-48">
                     {{ t.notes|default:"" }}
                     {% for edit in t.edits.all %}
                     <p class="mt-1 text-xs text-gray-700">Director note{% if edit.created %} · {{ edit.created|date:"M j, Y" }}{% endif %}: {{ edit.note }}</p>
@@ -31,7 +31,7 @@
                     <p class="mt-1 text-xs"><a class="underline" href="/admin/npl/transaction/{{ t.id }}/change/">Edit</a></p>
                     {% endif %}
                 </td>
-                <td class="whitespace-normal">{{ t.impact_summary|default:"" }}</td>
+                <td class="whitespace-normal max-sm:min-w-48">{{ t.impact_summary|default:"" }}</td>
                 {% endif %}
             </tr>
             {% endfor %}

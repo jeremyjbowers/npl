@@ -8,6 +8,7 @@ from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
 
 from npl.admin import TransactionAssetInline
+from npl.tests.books_helpers import seed_books
 from npl.models import Owner, Player, Team, Transaction, TransactionAsset, TransactionProposal
 from npl.transactions.catalog import KINDS
 from npl.transactions.present import VERBS, filing_headline
@@ -221,11 +222,10 @@ class ProposalReviewTests(TestCase):
         self.assertContains(page, 'class="btn is-deny no-underline px-3 py-3 text-lg font-bold" name="action" value="deny"')
 
     def test_deny_closes_the_filing_and_leaves_the_roster_and_cap(self):
-        self.team.cap_space = 4_000_000
-        self.team.save(update_fields=["cap_space"])
         self.player.roster_40man = True
         self.player.roster_status = "MLB"
         self.player.save(update_fields=["roster_40man", "roster_status"])
+        seed_books(self.team, 0, 4_000_000)
         url = f"/transactions/proposals/{self.proposal.id}/"
 
         self.client.force_login(self.owner_user)

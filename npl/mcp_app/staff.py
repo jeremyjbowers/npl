@@ -116,3 +116,19 @@ def amnesty_player(player, team=None, notes="", dry_run=True):
         return preview
 
     return _caught(run)
+
+
+def audit_club(team=None, year=None):
+    """The staff audit for one club, or every club's warnings when team is omitted."""
+    from npl import payroll, staff_audit
+    from npl.mcp_app import services
+
+    def run():
+        staff_user(write=False)
+        if not team:
+            return staff_audit.audit_league(year)
+        club = services.resolve_team(team)
+        payroll.refresh_books(club, year)
+        return staff_audit.audit_club(club, year)
+
+    return _caught(run)

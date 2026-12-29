@@ -5,6 +5,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from npl.tests.books_helpers import seed_books
 from npl.models import Team, Trade, Transaction
 
 
@@ -26,15 +27,15 @@ class TeamTabTests(TestCase):
         self.assertContains(page, 'href="/teams/tobacconists/financials/"')
         self.assertContains(page, 'href="/teams/tobacconists/transactions/"')
         self.assertContains(page, "40-man")
-        self.assertNotContains(page, "Cap $")
         for gone in ("League schedule", ">Schedule<", ">Stats<", "Week cards", "This week's card"):
             self.assertNotContains(page, gone)
 
     def test_financials_tab_shows_money_and_picks(self):
+        seed_books(self.team, 0, 4_500_000)
         page = self.client.get("/teams/tobacconists/financials/")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'aria-current="page">Financials</a>')
-        self.assertContains(page, "Cap $4,500,000")
+        self.assertContains(page, "$4,500,000")
         self.assertContains(page, "Draft picks (0)")
         self.assertNotContains(page, "No players are rostered.")
 
@@ -62,3 +63,54 @@ class TeamTabTests(TestCase):
     def test_a_club_with_no_moves_says_so(self):
         page = self.client.get("/teams/bears/transactions/")
         self.assertContains(page, "No transactions are recorded for this club.")
+
+
+class TeamSummaryGridTests(TestCase):
+    """Every tab opens with the old club-books grid: this year and next."""
+
+    def setUp(self):
+        from npl.models import ClubLedgerEntry, LeagueSettings, Player, SalaryCap
+
+        self.year = LeagueSettings.year()
+        self.team = Team.objects.create(
+            full_name="Durham Tobacconists", short_name="Tobacconists", abbreviation="DUR",
+            cash=3_000_000, ifa=6_500_000,
+        )
+        seed_books(self.team, 150_000_000, 36_928_269, self.year)
+        SalaryCap.objects.filter(season=self.year + 1).delete()
+        ClubLedgerEntry.objects.create(
+            team=self.team, year=self.year + 1, book=ClubLedgerEntry.PAYROLL,
+            label="Opening payroll", amount=90_000_000,
+        )
+        Player.objects.create(mlb_id="900001", name="On Forty", team=self.team, roster_40man=True, roster_30man=True)
+        Player.objects.create(mlb_id="900002", name="Farmhand", team=self.team, roster_singleA=True)
+        user = get_user_model().objects.create_user(email="grid@example.com", password="secret")
+        self.client.force_login(user)
+
+    def test_grid_shows_both_years_on_every_tab(self):
+        for path in ("", "financials/", "transactions/"):
+            page = self.client.get(f"/teams/tobacconists/{path}")
+            self.assertEqual(page.status_code, 200)
+            years = page.context["summary"]["years"]
+            self.assertEqual([row["year"] for row in years], [self.year, self.year + 1])
+            self.assertContains(page, 'class="sheet summary"')
+
+        now, later = years
+        self.assertEqual(now["payroll"], 150_000_000)
+        self.assertEqual(now["cap_space"], 36_928_269)
+        self.assertEqual(now["cash"], 3_000_000)
+        self.assertEqual(now["room"], 39_928_269)
+        # No cap stored for next year: no cap space guessed, no cash balance.
+        self.assertEqual(later["payroll"], 90_000_000)
+        self.assertIsNone(later["cap"])
+        self.assertIsNone(later["cap_space"])
+        self.assertIsNone(later["cash"])
+        self.assertContains(page, "not set")
+
+    def test_roster_counts_against_limits(self):
+        page = self.client.get("/teams/tobacconists/")
+        rosters = {r["label"]: r for r in page.context["summary"]["rosters"]}
+        self.assertEqual(rosters["85-man"]["count"], 2)
+        self.assertEqual(rosters["40-man"]["count"], 1)
+        self.assertEqual(rosters["30-man"]["count"], 1)
+        self.assertContains(page, "1 / 40")

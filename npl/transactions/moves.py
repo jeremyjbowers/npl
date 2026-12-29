@@ -20,7 +20,7 @@ corrections (``roster_corrections``) replay in the same timeline.
 from django.db.models import Q
 
 from npl import models
-from npl.payroll import refresh_all
+from npl.payroll import refresh_all, refresh_books
 from npl.transactions.assignments import apply_assignment
 from npl.transactions.catalog import AUTO_POST
 from npl.transactions.nontenders import apply_non_tender, apply_release
@@ -62,13 +62,19 @@ def apply_posted(proposal):
 def replay_books(proposal):
     """Ledger lines a sheet reload removed, for a filing whose player already moved.
 
-    A release writes what the club still owes, and a non-tender or decline
+    A release writes what the club still owes, a decline writes its
+    buyout cash line (and debits it) when the reload removed it, and a non-tender or decline
     takes carried salary off again. Each is a no-op when nothing is stored.
     """
     from npl.transactions.league_moves import replay_carried_wipes, write_release_books
 
     if proposal.kind == "release":
         write_release_books(proposal)
+    if proposal.kind == "decline_option":
+        from npl.transactions.declines import write_decline_books
+
+        if write_decline_books(proposal):
+            refresh_books(proposal.originating_team)
     if proposal.kind in ("non_tender", "decline_option", "release", "contract_amnesty"):
         replay_carried_wipes(proposal)
 

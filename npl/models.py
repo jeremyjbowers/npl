@@ -2478,3 +2478,6 @@ from npl.game_models import (  # noqa: E402,F401
     WeeklyPlan,
     SimTeamSeason,
 )
+
+# Recalculate club books when contracts, the ledger, rosters, or the cap change.
+from npl import payroll_signals  # noqa: E402,F401

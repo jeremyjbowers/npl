@@ -58,7 +58,7 @@
     vertical-align: middle;
   }
 
-  .sheet tbody tr:nth-child(odd of :not(.band)) {
+  .sheet tbody tr:nth-child(odd of :not(.band, .pending-row)) {
     background: #e7f6e7;
   }
 
@@ -135,6 +135,18 @@
     padding: 0.5rem 0.65rem;
   }
 
+  /* Phones: one club's side above the other instead of a sideways scroll. */
+  @media (max-width: 39.99rem) {
+    .trade-columns {
+      flex-direction: column;
+      overflow-x: visible;
+    }
+
+    .trade-column {
+      flex: none;
+    }
+  }
+
   .choice-list {
     display: flex;
     flex-direction: column;
@@ -156,13 +168,13 @@
 
   .sheet.roster {
     table-layout: fixed;
-    width: 98rem;
-    min-width: 98rem;
+    width: 109rem;
+    min-width: 109rem;
   }
 
   .sheet.roster .c-player { width: 14rem; }
   .sheet.roster .c-pos { width: 3.5rem; }
-  .sheet.roster .c-roster { width: 5rem; }
+  .sheet.roster .c-roster { width: 7.5rem; }
   .sheet.roster .c-age { width: 3.5rem; }
   .sheet.roster .c-mlb { width: 4rem; }
   .sheet.roster .c-mls { width: 5rem; }
@@ -172,8 +184,169 @@
   .sheet.roster .c-buyout { width: 7rem; }
 
   .sheet.roster td:first-child,
-  .sheet.roster th:first-child {
+  .sheet.roster th:first-child,
+  .sheet.roster td.roster-cell {
     white-space: normal;
+  }
+
+  @media (max-width: 39.99rem) {
+    .sheet.roster {
+      width: 105.5rem;
+      min-width: 105.5rem;
+    }
+
+    .sheet.roster .c-player { width: 10.5rem; }
+  }
+
+  /* Wide sheets keep the first column (the player, the year) in view
+     while the rest scrolls sideways inside its overflow-x-auto box. */
+  .sheet.sticky-first td:first-child,
+  .sheet.sticky-first th:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: inset -1px 0 0 #e5e7eb;
+  }
+
+  .sheet.sticky-first tbody tr:nth-child(odd of :not(.band, .pending-row)) > :first-child {
+    background: #e7f6e7;
+  }
+
+  .sheet.sticky-first tr.band > th:first-child {
+    position: static;
+    box-shadow: none;
+  }
+
+  .sheet tr.band .band-label {
+    position: sticky;
+    left: 0.35rem;
+  }
+
+  .team-tabs a {
+    white-space: nowrap;
+  }
+
+  /* The summary grid has a wide form (years down, money across) and a
+     stacked form (money down, years across) for phones and iPad portrait. */
+  .summary-stack {
+    display: none;
+  }
+
+  @media (max-width: 55.99rem) {
+    .summary-wide {
+      display: none;
+    }
+
+    .summary-stack {
+      display: block;
+    }
+  }
+
+  .summary-stack .sheet.summary td,
+  .summary-stack .sheet.summary th {
+    padding: 0.3rem 0.45rem;
+  }
+
+  .summary-stack .pending-value {
+    display: block;
+    font-size: 0.7rem;
+    color: #6b7280;
+  }
+
+  /* Team page summary grid: this year and next, like the old club books. */
+  .sheet.summary {
+    width: auto;
+    font-size: 0.8rem;
+  }
+
+  .sheet.summary td,
+  .sheet.summary th {
+    padding: 0.4rem 0.9rem;
+  }
+
+  .sheet.summary td + td,
+  .sheet.summary th + td,
+  .sheet.summary th + th {
+    border-left: 1px solid #e5e7eb;
+  }
+
+  .sheet.summary tbody th {
+    border-bottom: 0;
+  }
+
+  /* Open filings' effect on the row above: grey, smaller, unstriped. */
+  .sheet.summary tbody tr.pending-row {
+    background: #fff;
+  }
+
+  .sheet.summary tr.pending-row th,
+  .sheet.summary tr.pending-row td {
+    padding-top: 0.15rem;
+    font-size: 0.7rem;
+    font-weight: 400;
+    color: #6b7280;
+  }
+
+  /* Homepage league table: every club's counts and money, by division. */
+  .sheet.league {
+    width: auto;
+    font-size: 0.8rem;
+  }
+
+  .sheet.league td,
+  .sheet.league th {
+    padding: 0.3rem 0.75rem;
+  }
+
+  .sheet.league tbody th {
+    font-weight: 400;
+    border-bottom: 0;
+  }
+
+  .sheet.league tbody tr.band th {
+    font-weight: 700;
+  }
+
+  /* The club name stays put while a phone scrolls the numbers sideways. */
+  .sheet.league thead th:first-child,
+  .sheet.league tbody tr:not(.band) th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: 1px 0 0 #e5e7eb;
+  }
+
+  .sheet.league tbody tr:nth-child(odd of :not(.band, .pending-row)) th {
+    background: #e7f6e7;
+  }
+
+  .sheet.league .band-label {
+    position: sticky;
+    left: 0.75rem;
+  }
+
+  /* A count past a limit that applies today, and money below zero. */
+  .sheet td.over-limit {
+    background: #fecaca;
+    color: #991b1b;
+    font-weight: 700;
+  }
+
+  .sheet td.negative {
+    color: #b91c1c;
+  }
+
+  @media (max-width: 640px) {
+    .sheet.league td,
+    .sheet.league th {
+      padding: 0.3rem 0.45rem;
+    }
+
+    .sheet.league .band-label {
+      left: 0.45rem;
+    }
   }
 
   .sheet tr.majors td {
@@ -343,7 +516,8 @@
 }
 
 .nav-dropdown:hover .nav-dropdown-panel,
-.nav-dropdown:focus-within .nav-dropdown-panel {
+.nav-dropdown:focus-within .nav-dropdown-panel,
+.nav-dropdown.is-open .nav-dropdown-panel {
   display: block;
 }
 

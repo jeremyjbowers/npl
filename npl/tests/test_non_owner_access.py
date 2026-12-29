@@ -1,7 +1,6 @@
 """A signed-in user with no club can read the site and cannot file."""
 
 from datetime import timedelta
-from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
 from django.test import Client, TestCase
@@ -12,9 +11,6 @@ from npl import models
 from npl.forms import ReleasePlayerForm
 
 User = get_user_model()
-
-SHEET = {"year": 2027, "sections": [], "error": None}
-
 
 class NonOwnerAccessTests(TestCase):
     def setUp(self):
@@ -58,15 +54,13 @@ class NonOwnerAccessTests(TestCase):
             "/teams/my/wishlist/",
             reverse("my_api_keys"),
         )
-        with patch("npl.views.free_agents.load_free_agent_sheet", return_value=SHEET):
-            for path in paths:
-                with self.subTest(path=path):
-                    response = self.client.get(path)
-                    self.assertEqual(response.status_code, 200, path)
+        for path in paths:
+            with self.subTest(path=path):
+                response = self.client.get(path)
+                self.assertEqual(response.status_code, 200, path)
 
     def test_nav_hides_filing_and_keeps_the_public_links(self):
-        with patch("npl.views.free_agents.load_free_agent_sheet", return_value=SHEET):
-            home = self.client.get("/")
+        home = self.client.get("/")
         self.assertContains(home, "Account ▼")
         self.assertContains(home, ">My submissions</a>")
         self.assertContains(home, ">API keys</a>")

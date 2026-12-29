@@ -12,6 +12,9 @@ When the league office posts a trade:
 - Coverage of a player who stays, carried salary passed to another club
   (8.7.5.2.4), and cap space go on the payroll ledger the same way. Cash and
   IFA pool space go on the cash and IFA ledgers and move the club's balance.
+- A carried-salary credit the sending club holds for a traded player (a
+  negative "carried" line) moves with him to the receiving club: credits
+  always travel with the player (Lukas, 2026-12-29).
 - A draft pick goes to the club that receives it.
 
 Every ledger line names the proposal in its detail, for example
@@ -28,7 +31,7 @@ the club sheets.
 from django.utils import timezone
 
 from npl import models
-from npl.payroll import refresh_books
+from npl.payroll import player_credits, refresh_books
 from npl.transactions.catalog import (
     ASSET_CAP,
     ASSET_CARRIED_SALARY,
@@ -157,6 +160,7 @@ def apply_trade(proposal):
     lines = _Lines(proposal)
     moved = []
     write_lines = not already_on_books(proposal)
+    credits = []  # (ledger line, receiving club): carried credits that travel with him
 
     for asset in proposal.assets.select_related("player", "draft_pick").all():
         origin = asset.from_team_id
@@ -170,6 +174,10 @@ def apply_trade(proposal):
         if kind == ASSET_PLAYER and asset.player is not None:
             if _move_player(asset.player, origin, dest):
                 moved.append((asset.player, None))
+                if write_lines:
+                    credits.extend(
+                        (entry, dest) for entry in player_credits(asset.player, origin, league_year)
+                    )
             lines.touch(origin, league_year)
             lines.touch(dest, league_year)
             for row in terms.get("coverage") or []:
@@ -212,6 +220,12 @@ def apply_trade(proposal):
 
     if write_lines:
         models.ClubLedgerEntry.objects.bulk_create(lines.rows)
+        for entry, dest in credits:
+            lines.touch(entry.team_id, entry.year)
+            lines.touch(dest, entry.year)
+            entry.detail = f"{entry.detail} · moved from {lines.name(entry.team_id)} {lines.tag}"[:255]
+            entry.team_id = dest
+            entry.save(update_fields=["team", "detail", "last_modified"])
         _move_balances(lines.cash, "cash", league_year)
         _move_balances(lines.ifa, "ifa", league_year)
 

@@ -149,11 +149,33 @@ def archive_trade_groups(rows):
     return groups
 
 
-def persist_archive_trades():
-    """Create one trade, with a UUID, for each unlinked cluster.
+def _orphan_trades():
+    """Trades with no ledger lines, keyed by date and the set of clubs.
 
-    Rows are read in the same order as the transaction log. A second run
-    leaves existing trades where they are.
+    Reloading the archive sheet deletes and re-creates its rows, which cuts
+    each backfilled trade off from its pieces. Matching the new rows back
+    to those trades keeps every trade's public id stable.
+    """
+    from npl.models import Trade
+
+    orphans = defaultdict(list)
+    for trade in (
+        Trade.objects.filter(receipts__isnull=True, tradereceipt__isnull=True)
+        .prefetch_related("teams")
+        .order_by("id")
+    ):
+        key = (trade.date, frozenset(team.id for team in trade.teams.all()))
+        orphans[key].append(trade)
+    return orphans
+
+
+def persist_archive_trades():
+    """Attach each unlinked cluster to a trade, creating one with a UUID if needed.
+
+    Rows are read in the same order as the transaction log. A cluster goes
+    back under an existing trade that lost its lines (same date, same
+    clubs) before a new trade is made. A second run leaves existing trades
+    where they are.
     """
     from npl.models import Trade, Transaction
 
@@ -163,27 +185,35 @@ def persist_archive_trades():
         )
     )
     already_linked = sum(1 for row in rows if is_trade_row(row) and getattr(row, "trade_id", None))
+    orphans = _orphan_trades()
     created = 0
+    reattached = 0
     linked = 0
     undated = 0
     for group in archive_trade_groups(rows):
         if not group[0].date:
             undated += len(group)
             continue
-        trade = Trade(date=group[0].date)
-        trade.save()
         team_ids = []
         for row in group:
             for team_id in (getattr(row, "team_id", None), getattr(row, "acquiring_team_id", None)):
                 if team_id and team_id not in team_ids:
                     team_ids.append(team_id)
-        if team_ids:
-            trade.teams.add(*team_ids)
+        waiting = orphans.get((group[0].date, frozenset(team_ids)))
+        if waiting:
+            trade = waiting.pop(0)
+            reattached += 1
+        else:
+            trade = Trade(date=group[0].date)
+            trade.save()
+            if team_ids:
+                trade.teams.add(*team_ids)
+            created += 1
         Transaction.objects.filter(pk__in=[row.pk for row in group]).update(trade=trade)
-        created += 1
         linked += len(group)
     return {
         "trades": created,
+        "reattached": reattached,
         "receipts": linked,
         "undated": undated,
         "already_linked": already_linked,

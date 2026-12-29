@@ -13,7 +13,7 @@
 <article id="top">
     <header class="mb-4">
         <h1 class="text-2xl font-bold">Free Agents</h1>
-        <p class="mt-1 max-w-3xl text-sm">{{ free_agent_year }}. The Free Agents tab, in the pools the sheet uses.</p>
+        <p class="mt-1 max-w-3xl text-sm">{{ free_agent_year }}. Players no NPL club owns who are on an MLB 40-man roster or have debuted in the majors. Players who have not debuted go through the draft.</p>
         {% if sections %}
         <p class="mt-2 text-xs">
             {% for section in sections %}
@@ -22,10 +22,6 @@
         </p>
         {% endif %}
     </header>
-
-    {% if sheet_error %}
-    <p>{{ sheet_error }}</p>
-    {% endif %}
 
     {% for section in sections %}
     <section class="mb-8" id="{{ section.anchor }}" aria-labelledby="heading-{{ section.anchor }}">
@@ -62,9 +58,7 @@
         {% endif %}
     </section>
     {% empty %}
-    {% if not sheet_error %}
     <p>No players are listed.</p>
-    {% endif %}
     {% endfor %}
 </article>
 {% endblock %}

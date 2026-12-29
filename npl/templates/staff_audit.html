@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load npl_tags %}
+
+{% block title %}Club books audit — The NPL{% endblock %}
+
+{% block content %}
+<article id="top">
+    <header class="mb-6 border-b border-gray-300 pb-4">
+        <h1 class="text-2xl font-bold">Club books audit, {{ league_audit.year }}</h1>
+        <p class="mt-1 text-sm">
+            Staff only. The same checks as each club's Staff audit tab, for every club, worst first.
+            {% if audit_years %}
+            Year:
+            {% for y in audit_years %}<a class="{% if y == league_audit.year %}font-bold no-underline{% else %}underline{% endif %}" href="?year={{ y }}">{{ y }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+            {% endif %}
+        </p>
+    </header>
+    <div class="mb-8 overflow-x-auto">
+        <table class="sheet">
+            <thead>
+                <tr>
+                    <th scope="col">Club</th>
+                    <th scope="col" class="text-right">Payroll</th>
+                    <th scope="col" class="text-right">Cap space</th>
+                    <th scope="col" class="text-right">To fix</th>
+                    <th scope="col" class="text-right">To check</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for club in league_audit.clubs %}
+                <tr>
+                    <td><a class="underline" href="/teams/{{ club.short_name }}/audit/?year={{ league_audit.year }}">{{ club.team }}</a></td>
+                    <td class="text-right">{{ club.payroll|dollars }}</td>
+                    <td class="text-right">{{ club.cap_space|dollars }}</td>
+                    <td class="text-right">{% if club.error_count %}<strong>{{ club.error_count }}</strong>{% else %}0{% endif %}</td>
+                    <td class="text-right">{{ club.check_count }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% for club in league_audit.clubs %}{% if club.warnings %}
+    <section class="mb-6" id="club-{{ club.short_name }}">
+        <h2 class="mb-1 border-b border-gray-300 pb-1 text-lg font-bold"><a class="underline" href="/teams/{{ club.short_name }}/audit/?year={{ league_audit.year }}">{{ club.team }}</a></h2>
+        <ul class="list-disc pl-5 text-sm">
+            {% for w in club.warnings %}
+            <li class="mb-1">{% include "includes/staff_audit_warning.html" %}</li>
+            {% endfor %}
+        </ul>
+    </section>
+    {% endif %}{% endfor %}
+</article>
+{% endblock %}

@@ -1,0 +1,2 @@
+<strong>{% if w.level == "error" %}Fix{% else %}Check{% endif %}</strong> · {{ w.text }}{% if w.items %} ({{ w.items|length }}):
+{% for i in w.items %}{% if i.admin_url %}<a class="underline" href="{{ i.admin_url }}">{{ i.label }}</a>{% else %}{{ i.label }}{% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}{% elif w.admin_url %} · <a class="underline" href="{{ w.admin_url }}">fix</a>{% endif %}

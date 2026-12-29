@@ -5,6 +5,7 @@ from django.core.management.base import CommandError
 from django.test import TestCase
 
 from npl.game_models import SimTeamSeason
+from npl.payroll import club_books
 from npl.models import Contract, Owner, Player, Season, Team, Transaction
 
 
@@ -53,7 +54,7 @@ class MoveSickosToRatsTests(TestCase):
         self.contract.refresh_from_db()
         self.assertTrue(self.sickos.active)
         self.assertEqual(self.sickos.tab_id, "Sickos #8")
-        self.assertEqual(self.rats.cap_space, 5)
+        self.assertEqual(self.rats.cash, 1)
         self.assertEqual(self.contract.team_id, self.sickos.pk)
         self.assertTrue(self.sickos.owners.filter(pk=self.orr.pk).exists())
 
@@ -74,9 +75,10 @@ class MoveSickosToRatsTests(TestCase):
         self.assertEqual(self.trade.acquiring_team_id, self.bulldog.pk)
         self.assertEqual(self.inbound.acquiring_team_id, self.rats.pk)
         self.assertEqual(self.inbound.team_id, self.bulldog.pk)
-        self.assertEqual(self.rats.cap_space, 42)
         self.assertEqual(self.rats.cash, 9)
-        self.assertEqual(self.bulldog.cap_space, 3)
+        # Cap space is worked out from the contracts Rats now holds.
+        self.assertEqual(self.rats.cap_space, club_books(self.rats)["cap_space"])
+        self.assertEqual(self.rats.contract_salary, 0)
         self.assertFalse(self.sickos.active)
         self.assertEqual(self.sickos.tab_id, "")
         self.assertEqual(self.rats.tab_id, "Rats #8")

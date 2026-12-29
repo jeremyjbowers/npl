@@ -3,7 +3,7 @@ import datetime
 import itertools
 import logging
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse, HttpResponseForbidden
+from django.http import Http404, HttpResponse, HttpResponseForbidden
 from django.views.decorators.csrf import csrf_exempt
 
 from django.shortcuts import render, get_object_or_404, redirect
@@ -23,7 +23,7 @@ import ujson as json
 from datetime import date, datetime, timedelta
 import pytz
 
-from npl import auctions, free_agents, models, payroll, rosters, utils
+from npl import auctions, free_agent_pool, models, payroll, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
 from npl.transactions.declines import result_sentence
@@ -315,6 +315,10 @@ TEAM_TABS = (
 )
 
 
+# League staff only: shown to staff accounts, 404 for everyone else.
+STAFF_AUDIT_TAB = ("audit", "Staff audit", "audit/")
+
+
 def _team_context(request, short_name, tab):
     context = utils.build_context(request)
     context["team"] = get_object_or_404(
@@ -323,14 +327,25 @@ def _team_context(request, short_name, tab):
         active=True,
     )
     team = context["team"]
+    # Payroll, carried salary, and cap space are worked out on every view,
+    # never read from a stored copy that could be stale.
+    payroll.refresh_books(team)
+    from npl.team_summary import club_summary
+    from npl.transactions.pending import attach_money, money_for_teams, open_proposals
+
+    attach_money(team, money_for_teams(open_proposals()))
+    context["summary"] = club_summary(team)
     context["owners"] = list(team.owners.all())
     context["viewer_owns"] = request.user.is_authenticated and any(
         owner.user_id == request.user.id for owner in context["owners"]
     )
     base = f"/teams/{(team.short_name or '').lower()}/"
     context["team_tab"] = tab
+    tabs = list(TEAM_TABS)
+    if request.user.is_authenticated and request.user.is_staff:
+        tabs.append(STAFF_AUDIT_TAB)
     context["team_tabs"] = [
-        {"key": key, "label": label, "href": base + suffix} for key, label, suffix in TEAM_TABS
+        {"key": key, "label": label, "href": base + suffix} for key, label, suffix in tabs
     ]
     return context
 
@@ -370,14 +385,56 @@ def team_financials(request, short_name):
     team = context["team"]
 
     from npl.draft_picks import team_pick_summary
-    from npl.transactions.pending import attach_money, money_for_teams, open_proposals
 
-    attach_money(team, money_for_teams(open_proposals()))
     picks = team_pick_summary(team)
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]
     context["carried_salary_years"] = payroll.carried_salary_years(team)
+    context["cash_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.CASH)
+    context["ifa_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.IFA)
     return render(request, "team.html", context)
+
+
+def team_audit(request, short_name):
+    """Staff audit tab: why the club's money figures are what they are."""
+    if not (request.user.is_authenticated and request.user.is_staff):
+        raise Http404("No such page.")
+    context = _team_context(request, short_name, "audit")
+    team = context["team"]
+    from npl import staff_audit
+
+    year = request.GET.get("year")
+    try:
+        year = int(year) if year else None
+    except ValueError:
+        year = None
+    payroll.refresh_books(team, year)
+    audit = staff_audit.audit_club(team, year)
+    context["audit"] = audit
+    context["audit_years"] = staff_audit.audit_years()
+    context["audit_recent_days"] = staff_audit.RECENT_DAYS
+    context["audit_books"] = [
+        {"title": "Cash reserves", "data": audit["cash"], "outside": "Not on a ledger line (charged straight to cash)"},
+        {"title": "IFA pool", "data": audit["ifa"], "outside": "Base pool and changes not on a ledger line"},
+    ]
+    return render(request, "team.html", context)
+
+
+def staff_audit_league(request):
+    """Every club's audit warnings on one page, worst first. Staff only."""
+    if not (request.user.is_authenticated and request.user.is_staff):
+        raise Http404("No such page.")
+    from npl import staff_audit
+
+    year = request.GET.get("year")
+    try:
+        year = int(year) if year else None
+    except ValueError:
+        year = None
+    context = utils.build_context(request)
+    context["league_audit"] = staff_audit.audit_league(year)
+    context["audit_years"] = staff_audit.audit_years()
+    return render(request, "staff_audit.html", context)
 
 
 TEAM_LOG_PAGE_SIZE = 100
@@ -873,13 +930,12 @@ def proposal_respond(request, proposal_id):
 
 @login_required
 def free_agents_page(request):
-    """2027 free agents from the Free Agents tab of the league sheet."""
+    """Free agents from the site's players: unowned and on a 40-man or debuted in MLB."""
     context = utils.build_context(request)
-    sheet = free_agents.load_free_agent_sheet()
-    free_agents.link_free_agent_sheet(sheet["sections"], context["all_teams"])
-    context["free_agent_year"] = sheet["year"]
-    context["sections"] = attach_player_options(sheet["sections"], sheet["year"])
-    context["sheet_error"] = sheet["error"]
+    sections = free_agent_pool.free_agent_sections()
+    context["free_agent_year"] = models.LeagueSettings.year()
+    context["last_season"] = free_agent_pool.last_completed_season()
+    context["sections"] = attach_player_options(sections, after=sections[0]["title"])
     return render(request, "free_agents.html", context)
 
 

@@ -133,7 +133,8 @@ KINDS["decline_option"]["effect"] = (
     "A vesting year whose terms say it did not vest is a club option. "
     "The year is marked declined. The salary figure stays written and does not count. "
     "He comes off the roster unless a later guaranteed year still binds him. "
-    "The buyout is debited from cash. A player option is not declined."
+    "The buyout is debited from cash once, as a cash ledger line naming him and the filing. "
+    "A player option is not declined."
 )
 KINDS["release"]["effect"] = (
     "Posts when the club files it. He leaves the club. The club still owes his guaranteed salary "

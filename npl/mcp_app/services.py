@@ -984,35 +984,36 @@ def list_team_ledger(abbreviation=None, owner=None, year=None, book=None):
 
 
 def _payroll_lines(team, year):
-    """Contract salaries. Ledger entries are the adjustments, not these lines."""
-    contracts = (
-        models.Contract.objects.filter(team=team)
-        .select_related("player")
-        .prefetch_related("contractyear_set")
-        .order_by("player__last_name", "player__name", "id")
+    """Contract salaries that count on the payroll. Ledger entries are the adjustments.
+
+    The same rule as the payroll total (``npl.payroll.counted_contract_years``):
+    a player who left the club or sits in the minors off the 40-man is not listed.
+    """
+    from npl.payroll import counted_contract_years
+
+    items = (
+        counted_contract_years(team, year or None)
+        .select_related("contract", "contract__player")
+        .order_by("contract__player__last_name", "contract__player__name", "contract_id", "year")
     )
     lines = []
-    for contract in contracts:
+    for item in items:
+        contract = item.contract
         player = contract.player
-        for item in contract.contractyear_set.all():
-            if year and item.year != int(year):
-                continue
-            if item.declined:
-                continue
-            lines.append(
-                {
-                    "year": item.year,
-                    "player": player.name if player else None,
-                    "mlb_id": player.mlb_id if player else None,
-                    "position": player.position if player else None,
-                    "amount": item.amount,
-                    "salary_class": item.salary_class,
-                    "salary_label": item.salary_label,
-                    "terms_pending": contract.terms_pending,
-                    "buyout_amount": contract.buyout_amount if contract.can_buyout else None,
-                    "notes": contract.notes,
-                }
-            )
+        lines.append(
+            {
+                "year": item.year,
+                "player": player.name if player else None,
+                "mlb_id": player.mlb_id if player else None,
+                "position": player.position if player else None,
+                "amount": item.amount,
+                "salary_class": item.salary_class,
+                "salary_label": item.salary_label,
+                "terms_pending": contract.terms_pending,
+                "buyout_amount": contract.buyout_amount if contract.can_buyout else None,
+                "notes": contract.notes,
+            }
+        )
     return lines
 
 

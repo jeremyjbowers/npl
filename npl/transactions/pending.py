@@ -110,6 +110,33 @@ def _current_salary(player, team):
     return amount or 0
 
 
+def has_league_year_salary(player, team):
+    """Whether he has a league-year contract year with this club.
+
+    A declined year counts: the club decided that year, so a purchase must
+    not write a second one over it.
+    """
+    return models.ContractYear.objects.filter(
+        contract__player=player,
+        contract__team=team,
+        year=models.LeagueSettings.year(),
+    ).exists()
+
+
+def purchase_salary(player, team):
+    """What a purchase adds to the cap: his league-year salary.
+
+    A minor leaguer with no league-year salary on file is purchased at the
+    league minimum (2027: $780,000).
+    """
+    if has_league_year_salary(player, team):
+        return _current_salary(player, team)
+    from npl.offseason.outrights import minimum_salary
+
+    minimum, _source = minimum_salary()
+    return minimum or 0
+
+
 def money_moves(code, team, assets, contract_terms=None):
     """Dollar moves as (team_id, field, delta). Field is cash, cap, or ifa."""
     moves = []
@@ -152,6 +179,7 @@ def money_moves(code, team, assets, contract_terms=None):
             if asset.get("asset_type") != ASSET_PLAYER:
                 continue
             moves.extend(_player_coverage_moves(asset))
+            moves.extend(_traveling_credit_moves(asset))
     if code in SIGNING_CODES and code != "ifa_signing":
         hit = _signing_cap_hit(assets, contract_terms)
         if hit and team is not None:
@@ -167,7 +195,7 @@ def money_moves(code, team, assets, contract_terms=None):
             player = asset.get("player")
             if player is None:
                 continue
-            salary = _current_salary(player, team)
+            salary = purchase_salary(player, team)
             if salary:
                 moves.append((team.id, "cap", -salary))
     # A nontender and an amnesty take the salary off the books. Amnesty
@@ -254,6 +282,26 @@ def _player_coverage_moves(asset):
         relief = salary - paid_by_sender
         if relief:
             moves.append((origin.id, "cap", relief))
+    return moves
+
+
+def _traveling_credit_moves(asset):
+    """A carried-salary credit the sender holds for him goes with him (this year's)."""
+    from npl.payroll import player_credits
+
+    player = asset.get("player")
+    origin = asset.get("from_team")
+    dest = asset.get("to_team")
+    if player is None or origin is None or dest is None or player.team_id != origin.id:
+        return []
+    year = models.LeagueSettings.year()
+    moves = []
+    for entry in player_credits(player, origin.id, year):
+        if entry.year != year:
+            continue
+        # The credit lowered the sender's payroll; it now lowers the receiver's.
+        moves.append((origin.id, "cap", entry.amount))
+        moves.append((dest.id, "cap", -entry.amount))
     return moves
 
 

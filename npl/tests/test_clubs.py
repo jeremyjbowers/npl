@@ -9,7 +9,7 @@ from npl.transactions.clubs import deal_label, franchise_number, retire_duplicat
 from npl.utils import build_context
 from npl.views import team_detail
 from npl.transactions.pending import DEPARTURE_KINDS, DEPARTURE_MARKS, FORTY_MAN_DROPS
-from npl.management.commands.initial_load_transactions import parse_transaction_row
+from npl.transactions.sheet_rows import parse_transaction_row
 
 
 class FranchiseNumberTests(TestCase):

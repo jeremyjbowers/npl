@@ -42,9 +42,7 @@ class TurnOverSourceTests(SimpleTestCase):
     def test_turnover_is_not_a_scheduled_reload(self):
         command = (ROOT / "npl" / "management" / "commands" / "turn_over_rosters.py").read_text()
         jobs = (ROOT / "npl" / "management" / "commands" / "run_scheduled_jobs.py").read_text()
-        reload = (ROOT / "npl" / "management" / "commands" / "reload_sheets.py").read_text()
         self.assertNotIn("turn_over_rosters", jobs)
-        self.assertNotIn("turn_over_rosters", reload)
         for name in (
             "assign_cash_and_ifa",
             "elect_veteran_free_agents",

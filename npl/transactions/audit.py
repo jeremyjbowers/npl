@@ -1,7 +1,7 @@
 """Checks for every defined transaction type, and for the league sheet.
 
 The saved snapshot is the 2025 and 2026 transaction tabs. The table also
-shows the years ``reload_sheets`` reads, which follow the league year.
+shows the years the retired sheet reload read, which follow the league year.
 Earlier seasons are not on that sheet. ``director_audit`` files each type,
 posts a ledger row, and rolls the whole run back so a director can read
 the result without changing a roster.
@@ -18,7 +18,7 @@ from django.db import transaction
 from django.utils import timezone
 
 from npl import models
-from npl.management.commands.initial_load_transactions import default_archive_years, parse_transaction_row
+from npl.transactions.sheet_rows import default_archive_years, parse_transaction_row
 from npl.transactions.catalog import (
     ASSET_LABELS,
     AUTO_POST,

@@ -1,0 +1,209 @@
+{% load npl_tags %}
+<p class="mb-4 text-xs">
+    Staff only. Each check below works the club's {{ audit.year }} figures out from the site's own records.
+    “Fix” opens the record in the admin, which keeps a history of the change; saving a contract, ledger line or roster spot recalculates the club.
+    {% if audit_years %}
+    Year:
+    {% for y in audit_years %}<a class="{% if y == audit.year %}font-bold no-underline{% else %}underline{% endif %}" href="?year={{ y }}">{{ y }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+    {% endif %}
+    · <a class="underline" href="/staff/audit/?year={{ audit.year }}">All clubs</a>
+</p>
+
+<section class="mb-8" id="audit-warnings" aria-labelledby="heading-audit-warnings">
+    <h2 id="heading-audit-warnings" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+        Warnings ({{ audit.error_count }} to fix, {{ audit.check_count }} to check)
+    </h2>
+    {% if audit.warnings %}
+    <ul class="list-disc pl-5 text-sm">
+        {% for w in audit.warnings %}
+        <li class="mb-1">{% include "includes/staff_audit_warning.html" %}</li>
+        {% endfor %}
+    </ul>
+    {% else %}
+    <p>Everything adds up.</p>
+    {% endif %}
+</section>
+
+<section class="mb-8" id="audit-cap" aria-labelledby="heading-audit-cap">
+    <h2 id="heading-audit-cap" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">1. Cap math, {{ audit.year }}</h2>
+    {% with m=audit.cap_math %}
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <tbody>
+                <tr><th scope="row">Salary cap</th><td class="text-right">{{ m.salary_cap|dollars }}</td><td></td></tr>
+                <tr><th scope="row">Less counted contracts (see 2)</th><td class="text-right">{{ m.contract_salary|dollars }}</td><td></td></tr>
+                {% for line in m.payroll_lines %}
+                <tr>
+                    <td class="whitespace-normal">Less {{ line.label|default:"(no label)" }}{% if line.detail %} · {{ line.detail }}{% endif %}{% if line.carried %} <em>(carried)</em>{% endif %}</td>
+                    <td class="text-right">{{ line.amount|dollars }}</td>
+                    <td><a class="underline" href="{{ line.admin_url }}">fix</a></td>
+                </tr>
+                {% endfor %}
+                <tr class="band"><th scope="row">Payroll</th><td class="text-right">{{ m.payroll|dollars }}</td><td></td></tr>
+                <tr class="band"><th scope="row">Cap space</th><td class="text-right">{{ m.cap_space|dollars }}</td><td></td></tr>
+            </tbody>
+        </table>
+    </div>
+    {% if m.stored %}
+    <p class="mt-2 text-xs">
+        Stored on the club (what the rest of the site shows):
+        payroll {{ m.stored.mlb_payroll|dollars }} · cap space {{ m.stored.cap_space|dollars }} · carried {{ m.stored.carried_salary|dollars }} · contracts {{ m.stored.contract_salary|dollars }}.
+    </p>
+    {% endif %}
+    {% endwith %}
+</section>
+
+<section class="mb-8" id="audit-contracts" aria-labelledby="heading-audit-contracts">
+    <h2 id="heading-audit-contracts" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">2. {{ audit.year }} contracts ({{ audit.contracts|length }})</h2>
+    <p class="mb-2 text-xs">Every {{ audit.year }} contract year this club holds, or that belongs to a player on this club. A year counts when the club holds it, the player is still on the club, the option was not declined, and he is not in the minors off the 40-man.</p>
+    {% if audit.contracts %}
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead>
+                <tr>
+                    <th scope="col">Player</th>
+                    <th scope="col">On club</th>
+                    <th scope="col">Held by</th>
+                    <th scope="col">Class</th>
+                    <th scope="col" class="text-right">Salary</th>
+                    <th scope="col">Counted?</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in audit.contracts %}
+                <tr>
+                    <td><a class="underline" href="/players/{{ row.mlb_id }}/">{{ row.player }}</a></td>
+                    <td>{{ row.player_club|default:"—" }}</td>
+                    <td>{{ row.holder }}</td>
+                    <td>{{ row.salary_label }}</td>
+                    <td class="text-right">{{ row.amount|dollars }}</td>
+                    <td class="whitespace-normal">{% if row.counted %}Yes{% else %}<strong>No</strong>: {{ row.reason }}{% endif %}</td>
+                    <td><a class="underline" href="{{ row.admin_url }}">fix</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No {{ audit.year }} contract years.</p>
+    {% endif %}
+    {% if audit.missing_contracts %}
+    <h3 class="mt-4 mb-1 text-sm font-bold">On the 40-man with no {{ audit.year }} salary</h3>
+    <ul class="list-disc pl-5 text-sm">
+        {% for row in audit.missing_contracts %}
+        <li><a class="underline" href="/players/{{ row.mlb_id }}/">{{ row.player }}</a> · <a class="underline" href="{{ row.admin_url }}">fix</a></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+</section>
+
+<section class="mb-8" id="audit-carried" aria-labelledby="heading-audit-carried">
+    <h2 id="heading-audit-carried" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">3. Carried salary, both sides</h2>
+    <p class="mb-2 text-xs">A club that pays part of a player's salary has a + line; the club that holds his contract has an equal − line and should still count his contract.</p>
+    {% if audit.carried %}
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead>
+                <tr>
+                    <th scope="col">Player</th>
+                    <th scope="col">This club</th>
+                    <th scope="col" class="text-right">Amount</th>
+                    <th scope="col">Other side</th>
+                    <th scope="col">Result</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in audit.carried %}
+                <tr>
+                    <td>{{ row.label }}</td>
+                    <td class="whitespace-normal">{{ row.direction }}{% if row.detail %} · {{ row.detail }}{% endif %}</td>
+                    <td class="text-right">{{ row.amount|dollars }}</td>
+                    <td class="whitespace-normal">
+                        {% for other in row.other_side %}{{ other.club }} {{ other.amount|dollars }} (<a class="underline" href="{{ other.admin_url }}">fix</a>){% if not forloop.last %}; {% endif %}{% empty %}none{% endfor %}
+                    </td>
+                    <td class="whitespace-normal">{% if row.ok %}Matches{% else %}<strong>{{ row.problems|join:" " }}</strong>{% endif %}</td>
+                    <td><a class="underline" href="{{ row.admin_url }}">fix</a></td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>No carried salary in {{ audit.year }}.</p>
+    {% endif %}
+</section>
+
+<section class="mb-8" id="audit-cash" aria-labelledby="heading-audit-cash">
+    <h2 id="heading-audit-cash" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">4. Cash and IFA pool, {{ audit.year }}</h2>
+    {% for book in audit_books %}
+    <h3 class="mb-1 text-sm font-bold">{{ book.title }}</h3>
+    <div class="mb-4 overflow-x-auto">
+        <table class="sheet">
+            <tbody>
+                {% if book.data.not_in_ledger %}
+                <tr><td class="whitespace-normal"><em>{{ book.outside }}</em></td><td class="text-right">{{ book.data.not_in_ledger|dollars }}</td><td></td></tr>
+                {% endif %}
+                {% for line in book.data.lines %}
+                <tr>
+                    <td class="whitespace-normal">{{ line.label|default:"(no label)" }}{% if line.detail %} · {{ line.detail }}{% endif %}</td>
+                    <td class="text-right">{{ line.amount|dollars }}</td>
+                    <td><a class="underline" href="{{ line.admin_url }}">fix</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="3">No ledger lines.</td></tr>
+                {% endfor %}
+                <tr class="band"><th scope="row">Shown on the site</th><td class="text-right">{{ book.data.shown|dollars }}</td><td><a class="underline" href="/admin/npl/team/{{ team.pk }}/change/">fix</a></td></tr>
+            </tbody>
+        </table>
+    </div>
+    {% endfor %}
+</section>
+
+<section class="mb-8" id="audit-roster" aria-labelledby="heading-audit-roster">
+    <h2 id="heading-audit-roster" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Roster counts</h2>
+    {% with r=audit.roster %}
+    <p class="text-sm">40-man {{ r.forty_man }} of {{ r.forty_man_limit }} · 85-man {{ r.reserve }} of {{ r.reserve_limit }}</p>
+    {% if r.in_between %}
+    <h3 class="mt-2 mb-1 text-sm font-bold">In between roster sections ({{ r.in_between|length }})</h3>
+    <ul class="list-disc pl-5 text-sm">
+        {% for p in r.in_between %}
+        <li><a class="underline" href="/players/{{ p.mlb_id }}/">{{ p.name }}</a>: {{ p.problem }}{% if p.suggested_status %} (likely {{ p.suggested_status }}){% endif %} · <a class="underline" href="/admin/npl/player/{{ p.mlb_id }}/change/">fix</a></li>
+        {% endfor %}
+    </ul>
+    {% endif %}
+    {% endwith %}
+</section>
+
+<section class="mb-8" id="audit-recent" aria-labelledby="heading-audit-recent">
+    <h2 id="heading-audit-recent" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">5. Recent changes (last {{ audit_recent_days }} days)</h2>
+    {% if audit.recent %}
+    <div class="overflow-x-auto">
+        <table class="sheet">
+            <thead>
+                <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">What</th>
+                    <th scope="col">Detail</th>
+                    <th scope="col">By</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for move in audit.recent %}
+                <tr>
+                    <td>{{ move.when|date:"M j, g:i a" }}</td>
+                    <td>{{ move.what }}{% if not move.books_applied %} <strong>(books not applied)</strong>{% endif %}</td>
+                    <td class="whitespace-normal">{{ move.detail|default:"—" }}</td>
+                    <td>{{ move.by|default:"—" }}</td>
+                    <td>{% if move.url %}<a class="underline" href="{{ move.url }}">open</a>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p>Nothing posted or edited in that time.</p>
+    {% endif %}
+</section>

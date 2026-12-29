@@ -70,6 +70,7 @@
                 <a href="/admin/" class="block py-0.5 text-sm underline">Django admin</a>
                 <a href="/transactions/proposals/" class="block py-0.5 text-sm underline">Review proposals</a>
                 <a href="/transactions/audit/" class="block py-0.5 text-sm underline">Transaction audit</a>
+                <a href="/staff/audit/" class="block py-0.5 text-sm underline">Club books audit</a>
                 <a href="/auctions/test/" class="block py-0.5 text-sm underline">Auction test</a>
             </div>
         </div>
@@ -131,6 +132,7 @@
         {% if user.is_staff %}
         <a href="/transactions/proposals/" class="block underline">Review proposals</a>
         <a href="/transactions/audit/" class="block underline">Transaction audit</a>
+        <a href="/staff/audit/" class="block underline">Club books audit</a>
         {% endif %}
         <div>
             <p class="mb-1 font-bold">Teams</p>

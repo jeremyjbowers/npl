@@ -72,12 +72,12 @@ def player_option_section():
     }
 
 
-def attach_player_options(sections, year):
-    """Place the pool after the MLB free-agent pool for this league year."""
+def attach_player_options(sections, year=None, after=None):
+    """Place the pool after the MLB free-agent pool (by title)."""
     section = player_option_section()
     if section is None:
         return sections
-    title = f"{year} MLB FA"
+    title = after or f"{year} MLB FA"
     index = next((i for i, item in enumerate(sections) if item.get("title") == title), None)
     if index is None:
         sections.append(section)

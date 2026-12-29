@@ -12,6 +12,7 @@ from decimal import Decimal, InvalidOperation
 from django.utils import timezone
 
 from npl import models
+from npl.payroll import refresh_books
 from npl.transactions.catalog import SIGNING_CODES
 from npl.service_time import has_five_plus_service, mark_five_plus
 from npl.sheetload import (
@@ -307,6 +308,7 @@ def _money(team, code, assets, contract_terms, proposal_id):
         )
     cap_delta = pending["cap"] + incoming["cap"]
     cash_delta = pending["cash"] + incoming["cash"]
+    refresh_books(team)
     if team.cap_space is not None and team.cash is not None:
         settled = settle_books(team.cap_space, team.cash, cap_delta, cash_delta)
         if cash_is_overdrawn(team.cash, settled["cash_after"]):
@@ -527,6 +529,7 @@ def _published_rules(team, code, assets, players, on_date, contract_terms=None, 
             if asset.get("asset_type") != "carried_salary":
                 continue
             giver = asset.get("from_team") or team
+            refresh_books(giver)
             amount = asset.get("amount") or 0
             if giver.carried_salary is not None and amount > giver.carried_salary:
                 problems.append(
