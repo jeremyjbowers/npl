@@ -98,7 +98,9 @@ class CarriedSalaryPageTests(TestCase):
         self.assertContains(response, "Carried by Villagers")
         self.assertContains(response, "2027 total")
         self.assertNotContains(response, "Mesa Jr., Victor")
-        self.assertNotContains(response, "Carried $ Reserves")
+        # The cash reserves line is listed with cash changes, not carried salary.
+        page = response.content.decode()
+        self.assertGreater(page.index("Carried $ Reserves"), page.index("Cash changes"))
         self.assertNotContains(response, "File a transaction")
         self.assertNotContains(response, "This week's card")
 

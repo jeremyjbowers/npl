@@ -123,6 +123,10 @@
         {% else %}
         <p>No carried salary is on the books.</p>
         {% endif %}
+        <h3 class="mb-2 mt-6 text-sm font-bold" id="cash-changes">Cash changes</h3>
+        {% include "includes/ledger_book_table.html" with years=cash_years total_label="total" empty_text="No cash changes are on the books." %}
+        <h3 class="mb-2 mt-6 text-sm font-bold" id="ifa-changes">IFA pool changes</h3>
+        {% include "includes/ledger_book_table.html" with years=ifa_years total_label="net change" empty_text="No IFA pool changes are on the books." %}
     </section>
     <section class="mb-8" id="draft-picks" aria-labelledby="heading-draft-picks">
         <h2 id="heading-draft-picks" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">

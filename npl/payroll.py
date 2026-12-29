@@ -64,23 +64,39 @@ def is_carried_salary_entry(entry):
     return "carried" in f"{entry.label} {entry.detail}".lower()
 
 
-def carried_salary_years(team):
-    """Carried-salary ledger lines grouped by year, with each year's total."""
+def _ledger_years(entries):
+    """Ledger lines grouped by year, in order, with each year's total."""
     years = []
     current = None
-    entries = models.ClubLedgerEntry.objects.filter(
-        team=team,
-        book=models.ClubLedgerEntry.PAYROLL,
-    ).order_by("year", "row_order", "id")
     for entry in entries:
-        if not is_carried_salary_entry(entry):
-            continue
         if current is None or current["year"] != entry.year:
             current = {"year": entry.year, "lines": [], "total": 0}
             years.append(current)
         current["lines"].append(entry)
         current["total"] += entry.amount
     return years
+
+
+def carried_salary_years(team):
+    """Carried-salary ledger lines grouped by year, with each year's total."""
+    entries = models.ClubLedgerEntry.objects.filter(
+        team=team,
+        book=models.ClubLedgerEntry.PAYROLL,
+    ).order_by("year", "row_order", "id")
+    return _ledger_years(entry for entry in entries if is_carried_salary_entry(entry))
+
+
+def ledger_book_years(team, book):
+    """Every cash or IFA ledger line of the club, grouped by year.
+
+    These are the changes to the club's cash reserves or IFA pool: lines
+    loaded from the club books (carried reserves, distributed funds,
+    penalties) and lines that posted trades and signings wrote.
+    """
+    entries = models.ClubLedgerEntry.objects.filter(team=team, book=book).order_by(
+        "year", "row_order", "id"
+    )
+    return _ledger_years(entries)
 
 
 def club_books(team, year=None):
