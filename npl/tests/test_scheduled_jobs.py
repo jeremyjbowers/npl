@@ -140,6 +140,7 @@ COMMAND_HELP_ARGUMENTS = {
     "backfill_transaction_players": ["--dry-run"],
     "build_week_cards": ["--season", "--week", "--team"],
     "check_committed_transactions": ["--year", "--repair"],
+    "compare_free_agent_sheet": ["--names"],
     "correct_posted_departures": ["--dry-run"],
     "create_owner_api_token": ["--email", "--name", "--label", "--scope", "--list-owners"],
     "create_weekly_auctions": ["--dry-run", "--max-players", "--min-bid"],
