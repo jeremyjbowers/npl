@@ -79,8 +79,9 @@ class ParseFreeAgentSheetTests(SimpleTestCase):
         )
         self.assertEqual(
             [column["label"] for column in mlb["columns"]],
-            ["Player", "SS#", "MLB#", "POS", "MLB", "MLS", "OPT", "STA", "Former Team"],
+            ["Player", "MLB#", "POS", "MLB", "MLS", "OPT", "STA", "Former Team"],
         )
+        self.assertNotIn("SS#", [column["label"] for column in mlb["columns"]])
         self.assertEqual(
             _names(mlb),
             ["Benson, Will", "Bummer, Aaron", "Realmuto, J.T.", "Heaney, Andrew"],
@@ -88,18 +89,18 @@ class ParseFreeAgentSheetTests(SimpleTestCase):
         benson = mlb["players"][0]
         self.assertEqual(benson["mlb_id"], "666181")
         self.assertEqual([cell["text"] for cell in benson["cells"]], [
-            "Benson, Will", "1657", "666181", "OF", "CIN", "3.154", "0", "", "Bears",
+            "Benson, Will", "666181", "OF", "CIN", "3.154", "0", "", "Bears",
         ])
         realmuto = mlb["players"][2]
-        self.assertEqual(realmuto["cells"][7]["text"], "QO")
-        self.assertTrue(mlb["players"][1]["cells"][6]["red"])
-        self.assertFalse(benson["cells"][6]["red"])
-        self.assertEqual(mlb["players"][3]["cells"][1]["text"], "-")
+        self.assertEqual(realmuto["cells"][6]["text"], "QO")
+        self.assertTrue(mlb["players"][1]["cells"][5]["red"])
+        self.assertFalse(benson["cells"][5]["red"])
+        self.assertEqual(mlb["players"][3]["cells"][1]["text"], "571760")
         self.assertEqual(sheet["sections"][1]["players"], [])
         self.assertEqual(sheet["sections"][1]["columns"][-1]["label"], "NPL Club")
         self.assertNotIn("Former Team", [column["label"] for column in sheet["sections"][2]["columns"]])
         self.assertEqual(_names(sheet["sections"][2]), ["Alexander, CJ", "Alfonzo, Eliezer"])
-        self.assertEqual(sheet["sections"][3]["players"][0]["cells"][5]["text"], "2027.000")
+        self.assertEqual(sheet["sections"][3]["players"][0]["cells"][4]["text"], "2027.000")
         self.assertEqual(_names(sheet["sections"][4]), ["Aardsma, David"])
         self.assertEqual(_names(sheet["sections"][5]), ["Abreu, Osvaldo"])
         flat = " ".join(name for section in sheet["sections"] for name in _names(section))
@@ -181,6 +182,8 @@ class FreeAgentPageTests(TestCase):
         self.assertContains(response, "Benson, Will")
         self.assertContains(response, "CIN")
         self.assertContains(response, "3.154")
+        self.assertNotContains(response, "SS#")
+        self.assertNotContains(response, ">1657<")
         self.assertContains(response, 'href="/players/666181/"')
         self.assertContains(response, 'href="/teams/bears/"')
         self.assertContains(response, "Bears")
