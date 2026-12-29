@@ -7,7 +7,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
 
 from npl import models, utils
-from npl.payroll import refresh_all
+from npl.payroll import deferred_refresh, refresh_all
 from npl.transactions.moves import manifest_executed_moves
 
 
@@ -29,16 +29,17 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         failed = []
-        for name in STEPS:
-            try:
-                call_command(name)
-            except Exception:
-                failed.append(name)
-                traceback.print_exc()
-        # The sheet load above writes the workbook back over the roster and
-        # the cap. Posted filings are the source of truth, oldest first, so
-        # a reload does not undo a move that already posted.
-        manifest_executed_moves()
+        with deferred_refresh(refresh_at_end=False):
+            for name in STEPS:
+                try:
+                    call_command(name)
+                except Exception:
+                    failed.append(name)
+                    traceback.print_exc()
+            # The sheet load above writes the workbook back over the roster and
+            # the cap. Posted filings are the source of truth, oldest first, so
+            # a reload does not undo a move that already posted.
+            manifest_executed_moves()
         # Payroll and cap space come from the contracts and ledger, never the sheet.
         refresh_all()
         if failed:

@@ -156,12 +156,8 @@ def apply_finances(team, parsed, year=None):
     """Summary row, yearly projections, and the FINANCIALS ledger."""
     year = year or models.LeagueSettings.year()
     summary = current_summary(parsed, year)
-    carried = 0
-    for line in parsed.get("lines") or []:
-        if line["year"] == year and "carried" in f"{line['label']} {line['detail']}".lower():
-            carried += line["amount"]
 
-    # Payroll, contract salary, and cap space are worked out from the
+    # Payroll, contract salary, carried salary, and cap space are worked out from the
     # site's own tables once the ledger below is stored. The sheet's
     # figures for them are not read.
     if summary:
@@ -169,7 +165,6 @@ def apply_finances(team, parsed, year=None):
         _set_if(team, "luxury_cap_space", summary.get("luxury"))
         if summary.get("cash") is not None:
             team.cash_borrowing = max(0, -summary["cash"])
-    team.carried_salary = carried
     if parsed.get("founded"):
         team.initial_season = parsed["founded"]
     team.save()
@@ -205,7 +200,6 @@ def apply_finances(team, parsed, year=None):
             team_season = models.TeamSeason(team=team, season=season)
         _set_if(team_season, "cash", figures.get("cash"))
         if season_year == year:
-            team_season.carried_salary = carried
             if summary:
                 _set_if(team_season, "luxury_cap_space", summary.get("luxury"))
                 _set_if(team_season, "roster_85_man", summary.get("roster_85"))

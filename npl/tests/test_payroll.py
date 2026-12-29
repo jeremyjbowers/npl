@@ -70,6 +70,9 @@ class PayrollTests(TestCase):
 
     def test_the_command_previews_then_saves(self):
         self._deal("1", 10_000_000)
+        # A stale figure left by an older load.
+        Team.objects.filter(pk=self.team.pk).update(cap_space=22_029_502)
+        self.team.refresh_from_db()
         out = StringIO()
         call_command("recalculate_cap_space", "--dry-run", stdout=out)
         self.assertIn("stored: $22,029,502", out.getvalue())
@@ -78,3 +81,74 @@ class PayrollTests(TestCase):
         call_command("recalculate_cap_space", stdout=StringIO())
         self.team.refresh_from_db()
         self.assertEqual(self.team.cap_space, SalaryCap.amount_for(YEAR) - 10_000_000)
+
+
+class DynamicBooksTests(TestCase):
+    """The stored figures follow the cap, contracts, ledger, and roster on their own."""
+
+    def setUp(self):
+        self.team = Team.objects.create(
+            full_name="Valkyries", short_name="Valkyries", abbreviation="VAL",
+            cap_space=1, mlb_payroll=1, contract_salary=1, carried_salary=14_888_211,
+        )
+        self.season = Season.objects.create(year=YEAR, is_current=True)
+        self.player = Player.objects.create(mlb_id="9001", name="Counted Arm", team=self.team, roster_40man=True)
+        contract = Contract.objects.create(player=self.player, team=self.team, total_years=1, total_amount=5_000_000)
+        ContractYear.objects.create(contract=contract, year=YEAR, amount=5_000_000)
+
+    def _stored(self):
+        self.team.refresh_from_db()
+        return self.team
+
+    def test_a_contract_year_saves_the_books(self):
+        self.assertEqual(self._stored().mlb_payroll, 5_000_000)
+        self.assertEqual(self.team.cap_space, SalaryCap.amount_for(YEAR) - 5_000_000)
+
+    def test_a_new_cap_moves_every_clubs_cap_space(self):
+        SalaryCap.objects.filter(season=YEAR).delete()
+        SalaryCap.objects.create(season=YEAR, amount=200_000_000)
+        self.assertEqual(self._stored().cap_space, 195_000_000)
+        cap = SalaryCap.objects.get(season=YEAR)
+        cap.amount = 190_000_000
+        cap.save()
+        self.assertEqual(self._stored().cap_space, 185_000_000)
+
+    def test_carried_salary_is_the_ledger_lines(self):
+        for amount, label in ((10_000_000, "Carried salary by Rats"), (2_685_400, "Carried by GmbH")):
+            ClubLedgerEntry.objects.create(team=self.team, year=YEAR, book="payroll", label=label, amount=amount)
+        ClubLedgerEntry.objects.create(team=self.team, year=YEAR, book="payroll", label="Release", amount=1_000_000)
+        team = self._stored()
+        self.assertEqual(team.carried_salary, 12_685_400)
+        self.assertEqual(team.mlb_payroll, 5_000_000 + 12_685_400 + 1_000_000)
+        ClubLedgerEntry.objects.filter(label="Carried by GmbH").get().delete()
+        self.assertEqual(self._stored().carried_salary, 10_000_000)
+
+    def test_a_player_leaving_or_going_to_the_minors_comes_off(self):
+        self.player.roster_40man = False
+        self.player.roster_tripleA = True
+        self.player.save()
+        self.assertEqual(self._stored().mlb_payroll, 0)
+        self.player.roster_40man = True
+        self.player.save(update_fields=["roster_40man"])
+        self.assertEqual(self._stored().mlb_payroll, 5_000_000)
+        self.player.team = None
+        self.player.save()
+        self.assertEqual(self._stored().mlb_payroll, 0)
+
+    def test_a_stale_stored_figure_is_fixed_when_the_team_page_is_read(self):
+        ClubLedgerEntry.objects.create(team=self.team, year=YEAR, book="payroll", label="Carried salary", amount=12_685_400)
+        Team.objects.filter(pk=self.team.pk).update(carried_salary=14_888_211)
+        from django.contrib.auth import get_user_model
+
+        self.client.force_login(get_user_model().objects.create_user(email="books@example.com", password="x"))
+        page = self.client.get("/teams/valkyries/financials/")
+        self.assertContains(page, "Carried $12,685,400")
+        self.assertEqual(self._stored().carried_salary, 12_685_400)
+
+    def test_a_bulk_load_recalculates_once_at_the_end(self):
+        from npl.payroll import deferred_refresh
+
+        with deferred_refresh():
+            ClubLedgerEntry.objects.create(team=self.team, year=YEAR, book="payroll", label="Carried salary", amount=7)
+            self.assertEqual(self._stored().carried_salary, 0)
+        self.assertEqual(self._stored().carried_salary, 7)

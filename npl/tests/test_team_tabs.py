@@ -5,6 +5,7 @@ from datetime import date
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 
+from npl.tests.books_helpers import seed_books
 from npl.models import Team, Trade, Transaction
 
 
@@ -31,6 +32,7 @@ class TeamTabTests(TestCase):
             self.assertNotContains(page, gone)
 
     def test_financials_tab_shows_money_and_picks(self):
+        seed_books(self.team, 0, 4_500_000)
         page = self.client.get("/teams/tobacconists/financials/")
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'aria-current="page">Financials</a>')

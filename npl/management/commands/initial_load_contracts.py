@@ -2,6 +2,7 @@ from django.core.management.base import BaseCommand
 from django.conf import settings
 
 from npl import models, utils
+from npl.payroll import deferred_refresh
 from npl.books import apply_contracts, apply_finances, apply_service_rows
 from npl.sheetload import parse_service_sheet, parse_team_sheet
 
@@ -10,6 +11,11 @@ class Command(BaseCommand):
     help = "Load salaries, option colors, buyouts, and the FINANCIALS ledger from each team tab."
 
     def handle(self, *args, **options):
+        # Recalculate every club's books once at the end, not once per row.
+        with deferred_refresh():
+            self._load(*args, **options)
+
+    def _load(self, *args, **options):
         models.Contract.objects.all().delete()
         models.ClubLedgerEntry.objects.all().delete()
         models.Player.objects.update(offseason_fa=False)

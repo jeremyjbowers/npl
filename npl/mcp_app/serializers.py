@@ -40,6 +40,10 @@ def team_owners(team):
 def team_brief(team):
     if team is None:
         return None
+    # Worked out from contracts, the ledger, and the cap on every read.
+    from npl.payroll import refresh_books
+
+    refresh_books(team)
     return {
         "id": team.id,
         "abbreviation": team.abbreviation,

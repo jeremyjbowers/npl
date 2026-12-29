@@ -323,6 +323,9 @@ def _team_context(request, short_name, tab):
         active=True,
     )
     team = context["team"]
+    # Payroll, carried salary, and cap space are worked out on every view,
+    # never read from a stored copy that could be stale.
+    payroll.refresh_books(team)
     context["owners"] = list(team.owners.all())
     context["viewer_owns"] = request.user.is_authenticated and any(
         owner.user_id == request.user.id for owner in context["owners"]
