@@ -41,8 +41,7 @@ class Command(BaseCommand):
         "List players on the 7-day, 56-day, or end-of-season injured list and name the sheet section. "
         "Arguments, in order: --confirm. "
         "Without --confirm, nothing is changed. "
-        "With --confirm, those three flags are cleared and open injured-list stints are closed. "
-        "reload_sheets puts the flags back until the roster sheet moves those rows."
+        "With --confirm, those three flags are cleared and open injured-list stints are closed."
     )
 
     def add_arguments(self, parser):
@@ -62,8 +61,7 @@ class Command(BaseCommand):
             self.stdout.write(describe(player))
 
         note = (
-            "The roster sheet still has these players in the injured-list sections named above. "
-            "reload_sheets will put the flags back until those rows move."
+            "The roster sheet still has these players in the injured-list sections named above."
         )
         if not options["confirm"]:
             self.stdout.write(

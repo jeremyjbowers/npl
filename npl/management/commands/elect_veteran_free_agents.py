@@ -48,8 +48,7 @@ class Command(BaseCommand):
         "Arguments, in order: --confirm. "
         "Without --confirm, nothing is changed. "
         "With --confirm, they come off the club. "
-        "reload_sheets puts them back until the roster sheet moves those rows. "
-        "The five-year flag stays set so a repurchase still refuses an outright."
+                "The five-year flag stays set so a repurchase still refuses an outright."
     )
 
     def add_arguments(self, parser):

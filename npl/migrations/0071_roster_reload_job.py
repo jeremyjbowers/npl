@@ -1,6 +1,13 @@
 # The npl-reload worker ticks the scheduler. These jobs are what that
 # worker used to run itself, once an hour: the roster workbook, then the
 # live stat update.
+#
+# The roster workbook reload (reload_sheets) is retired: the site is the
+# source of truth, and the sheet loaders now live in
+# npl/deprecated/sheet_loaders, where Django cannot run them. A fresh
+# database no longer gets that job. The job already on the live site is
+# disabled and stays as it is; the scheduler refuses it as an unknown
+# command if anyone turns it back on.
 
 from django.db import migrations
 
@@ -8,14 +15,6 @@ from django.db import migrations
 HOURLY = "0 * * * *"
 
 JOBS = (
-    {
-        "name": "Reload roster workbook",
-        "command": "reload_sheets",
-        "args": "",
-        "mode": "recurring",
-        "cron": HOURLY,
-        "enabled": True,
-    },
     {
         "name": "Live stat update",
         "command": "live_update",

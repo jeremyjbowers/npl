@@ -45,9 +45,8 @@ class SalaryFileTests(SimpleTestCase):
         for name in ("torch", "scikit-learn", "sklearn", "plotnine"):
             self.assertNotIn(name, requirements)
         jobs = (ROOT / "npl" / "management" / "commands" / "run_scheduled_jobs.py").read_text()
-        reload = (ROOT / "npl" / "management" / "commands" / "reload_sheets.py").read_text()
         self.assertNotIn("load_projected_salaries", jobs)
-        self.assertNotIn("generate_salaries", jobs + reload)
+        self.assertNotIn("generate_salaries", jobs)
         self.assertTrue(SALARY_FILE.exists())
 
 
