@@ -42,3 +42,12 @@ class LoadNewPlayersTests(TestCase):
         self.assertTrue(winker.has_appeared_in_majors)
         self.assertEqual(winker.mlb_debut_date, datetime.date(2017, 7, 1))
         self.assertIn("607208 is already on the site; skipped.", out.getvalue())
+
+    @patch("npl.management.commands.load_new_players.time.sleep")
+    @patch("npl.management.commands.load_new_players.requests.get")
+    def test_an_empty_answer_is_reported(self, get, _sleep):
+        get.return_value = MagicMock(status_code=403, text="Forbidden", json=MagicMock(side_effect=ValueError))
+        out = StringIO()
+        call_command("load_new_players", "--mlb-ids", "608385", stdout=out)
+        self.assertFalse(Player.objects.filter(mlb_id="608385").exists())
+        self.assertIn("608385: MLB people API gave no single player (HTTP 403): Forbidden", out.getvalue())
