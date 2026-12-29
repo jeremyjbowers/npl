@@ -40,7 +40,10 @@ class StaffAuditTests(TestCase):
         )
 
     def warnings(self, team):
-        return [w["text"] for w in staff_audit.audit_club(team, YEAR)["warnings"]]
+        return [
+            " ".join([w["text"], *(item["label"] for item in w["items"])])
+            for w in staff_audit.audit_club(team, YEAR)["warnings"]
+        ]
 
     def test_cap_math_adds_up_to_the_books(self):
         self.deal("1", "Tommy Edman", self.val, 10_000_000)
@@ -69,10 +72,10 @@ class StaffAuditTests(TestCase):
         self.line(self.dur, "Edman, Tommy", "Carried salary by Tobacconists", 5_325_000)
         self.line(self.val, "Edman, Tommy", "Carried salary by Tobacconists", -5_325_000)
         self.line(self.gmb, "Edman, Tommy", "Carried salary by Tobacconists", -5_325_000)
-        self.assertTrue(any("2 clubs" in text for text in self.warnings(self.dur)))
+        self.assertTrue(any("more than one club" in text and "GmbH, Valkyries" in text for text in self.warnings(self.dur)))
         gmbh = self.warnings(self.gmb)
         # Lukas: credits travel with the player. Edman is on the Valkyries.
-        self.assertTrue(any("he is on Valkyries" in text and "travel with the player" in text for text in gmbh), gmbh)
+        self.assertTrue(any("now Valkyries" in text and "travel with the player" in text for text in gmbh), gmbh)
         self.assertFalse(any("travel with the player" in text for text in self.warnings(self.val)))
 
     def test_site_trade_lines_paid_by_count_as_carried_and_match(self):
@@ -87,8 +90,8 @@ class StaffAuditTests(TestCase):
     def test_an_unmatched_line_and_a_former_club_name(self):
         self.line(self.dur, "Nobody, Some", "Carried salary by Nonexistent Club", 1_000_000)
         texts = self.warnings(self.dur)
-        self.assertTrue(any("No other club" in text for text in texts))
-        self.assertTrue(any("not a current club" in text for text in texts))
+        self.assertTrue(any("no matching line" in text for text in texts))
+        self.assertTrue(any("no longer exists" in text for text in texts))
 
     def test_contracts_say_why_they_are_not_counted(self):
         self.deal("1", "Tejay Antone", None, 1_950_000, holder=self.val)
@@ -99,11 +102,20 @@ class StaffAuditTests(TestCase):
         self.assertFalse(rows["Tejay Antone"]["counted"])
         self.assertIn("no longer on a club", rows["Tejay Antone"]["reason"])
         self.assertIn("Non-roster", rows["Dietrich Enns"]["reason"])
-        self.assertTrue(any("still holds Tejay Antone" in text for text in self.warnings(self.val)))
+        # A free agent's leftover contract is listed, not warned about.
+        self.assertFalse(any("Tejay Antone" in text for text in self.warnings(self.val)))
+
+    def test_repeated_problems_share_one_line(self):
+        self.deal("1", "Left One", self.gmb, 1_000_000, holder=self.val)
+        self.deal("2", "Left Two", self.dur, 2_000_000, holder=self.val)
+        rows = [w for w in staff_audit.audit_club(self.val, YEAR)["warnings"] if w["section"] == "contracts"]
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(len(rows[0]["items"]), 2)
+        self.assertIn("Left One (GmbH, $1,000,000)", [item["label"] for item in rows[0]["items"]])
 
     def test_player_whose_contract_another_club_holds(self):
         self.deal("1", "Moved Guy", self.dur, 3_000_000, holder=self.gmb)
-        self.assertTrue(any("so no club counts it" in text for text in self.warnings(self.dur)))
+        self.assertTrue(any("counted nowhere" in text for text in self.warnings(self.dur)))
 
     def test_forty_man_player_with_no_salary(self):
         models.Player.objects.create(mlb_id="9", name="No Deal", team=self.dur, roster_40man=True)
@@ -113,7 +125,7 @@ class StaffAuditTests(TestCase):
     def test_stale_stored_figure_is_flagged(self):
         self.deal("1", "Some One", self.dur, 1_000_000)
         models.Team.objects.filter(pk=self.dur.pk).update(cap_space=1)
-        self.assertTrue(any("Cap space stored" in text for text in self.warnings(self.dur)))
+        self.assertTrue(any("Stored cap space" in text for text in self.warnings(self.dur)))
 
     def test_cash_shown_against_ledger(self):
         models.Team.objects.filter(pk=self.dur.pk).update(cash=3_000_000)
@@ -146,7 +158,7 @@ class StaffAuditTests(TestCase):
         self.assertContains(self.client.get("/teams/tobacconists/"), "Staff audit")
         page = self.client.get("/teams/tobacconists/audit/")
         self.assertContains(page, "Cap math")
-        self.assertContains(page, "No other club")
+        self.assertContains(page, "no matching line")
         self.assertContains(page, "/admin/npl/clubledgerentry/")
         league = self.client.get("/staff/audit/")
         self.assertContains(league, "Club books audit")
