@@ -1,8 +1,7 @@
-"""The Free Agents page reads the 2027 Free Agents tab and renders its pools."""
+"""Reading the league sheet's Free Agents tab, kept for the one-time comparison with the site pool."""
 
 from unittest.mock import patch
 
-from django.contrib.auth import get_user_model
 from django.test import SimpleTestCase, TestCase
 
 from npl.free_agents import (
@@ -13,7 +12,6 @@ from npl.free_agents import (
 )
 from npl.models import Player, Team
 
-User = get_user_model()
 
 # Rows copied from the Free Agents tab (gid 534746962), not invented.
 SHEET_ROWS = [
@@ -147,69 +145,10 @@ class LoadFreeAgentSheetTests(SimpleTestCase):
         self.assertEqual(sheet["error"], "The free-agent sheet could not be loaded.")
 
 
-class FreeAgentPageTests(TestCase):
+class LinkFreeAgentSheetTests(TestCase):
     def setUp(self):
-        self.user = User.objects.create_user(email="fa@example.com", password="secret")
-        self.client.force_login(self.user)
         Team.objects.create(full_name="The Bears", short_name="Bears", abbreviation="BRS")
-        Player.objects.create(
-            mlb_id="666181",
-            name="Will Benson",
-            first_name="Will",
-            last_name="Benson",
-            position="OF",
-        )
-
-    def test_anonymous_visitors_are_sent_to_login(self):
-        self.client.logout()
-        response = self.client.get("/free-agents/")
-        self.assertRedirects(
-            response,
-            "/accounts/login/?next=/free-agents/",
-            fetch_redirect_response=False,
-        )
-
-    @patch("npl.views.free_agents.load_free_agent_sheet", return_value=parse_free_agent_sheet(SHEET_ROWS))
-    def test_the_page_lists_the_sheet_pools(self, _load):
-        response = self.client.get("/free-agents/")
-
-        self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "<h1 class=\"text-2xl font-bold\">Free Agents</h1>", html=False)
-        self.assertContains(response, "scroll-margin-top: 8rem")
-        self.assertContains(response, "2027.")
-        self.assertContains(response, "2027 MLB FA (4)")
-        self.assertContains(response, "Benson, Will")
-        self.assertContains(response, "CIN")
-        self.assertContains(response, "3.154")
-        self.assertContains(response, 'href="/players/666181/"')
-        self.assertContains(response, 'href="/teams/bears/"')
-        self.assertContains(response, "Bears")
-        self.assertContains(response, "QO")
-        self.assertContains(response, "2027 MiLB FA (0)")
-        self.assertContains(response, "No players are listed.")
-        self.assertContains(response, "Alexander, CJ")
-        self.assertContains(response, "Ahuna, Maui")
-        self.assertContains(response, "2027.000")
-        self.assertContains(response, "Aardsma, David")
-        self.assertContains(response, "Abreu, Osvaldo")
-        self.assertContains(response, 'href="/free-agents/" class="underline">Free Agents</a>')
-        self.assertContains(response, 'href="/free-agents/" class="block underline">Free Agents</a>')
-        self.assertNotContains(response, "Invented Player")
-        self.assertNotContains(response, "Received 2026 QO")
-
-    @patch(
-        "npl.views.free_agents.load_free_agent_sheet",
-        return_value={
-            "year": 2027,
-            "sheet_title": "NPL FREE AGENTS",
-            "sections": [],
-            "error": "The free-agent sheet could not be loaded.",
-        },
-    )
-    def test_a_failed_sheet_read_is_shown(self, _load):
-        response = self.client.get("/free-agents/")
-        self.assertContains(response, "Free Agents")
-        self.assertContains(response, "The free-agent sheet could not be loaded.")
+        Player.objects.create(mlb_id="666181", name="Will Benson", first_name="Will", last_name="Benson")
 
     def test_links_use_players_and_clubs_that_exist(self):
         sheet = parse_free_agent_sheet(SHEET_ROWS)

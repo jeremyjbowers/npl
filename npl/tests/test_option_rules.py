@@ -267,22 +267,7 @@ class OptionRuleTests(TestCase):
             salary_class=GUARANTEED,
         )
         before = Player.objects.count()
-        sheet = {
-            "year": settings.LEAGUE_YEAR,
-            "sheet_title": "NPL FREE AGENTS",
-            "sections": [
-                {
-                    "title": f"{settings.LEAGUE_YEAR} MLB FA",
-                    "anchor": "mlb-fa",
-                    "note": "",
-                    "columns": [{"label": "Player"}],
-                    "players": [],
-                }
-            ],
-            "error": "",
-        }
-        with patch("npl.views.free_agents.load_free_agent_sheet", return_value=sheet):
-            page = self.client.get("/free-agents/")
+        page = self.client.get("/free-agents/")
         self.assertContains(page, "Player options")
         self.assertContains(page, "Posted with the qualifying-offer free agents.")
         self.assertContains(page, "Gerrit Cole")

@@ -23,7 +23,7 @@ import ujson as json
 from datetime import date, datetime, timedelta
 import pytz
 
-from npl import auctions, free_agents, models, payroll, rosters, utils
+from npl import auctions, free_agent_pool, models, payroll, rosters, utils
 from npl.auctions import NominationError
 from npl.homepage import board_context
 from npl.transactions.declines import result_sentence
@@ -873,13 +873,12 @@ def proposal_respond(request, proposal_id):
 
 @login_required
 def free_agents_page(request):
-    """2027 free agents from the Free Agents tab of the league sheet."""
+    """Free agents from the site's players: unowned and on a 40-man or debuted in MLB."""
     context = utils.build_context(request)
-    sheet = free_agents.load_free_agent_sheet()
-    free_agents.link_free_agent_sheet(sheet["sections"], context["all_teams"])
-    context["free_agent_year"] = sheet["year"]
-    context["sections"] = attach_player_options(sheet["sections"], sheet["year"])
-    context["sheet_error"] = sheet["error"]
+    sections = free_agent_pool.free_agent_sections()
+    context["free_agent_year"] = models.LeagueSettings.year()
+    context["last_season"] = free_agent_pool.last_completed_season()
+    context["sections"] = attach_player_options(sections, after=sections[0]["title"])
     return render(request, "free_agents.html", context)
 
 
