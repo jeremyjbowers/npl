@@ -690,6 +690,12 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         return _dump(data)
 
     @mcp.tool()
+    async def staff_audit_club(team: str | None = None, year: int | None = None) -> str:
+        """Staff only. Why a club's money figures are what they are, the same checks as the Staff audit tab on its team page. team is an abbreviation or nickname; omit it for every club's warnings, worst first. year defaults to the league year. A club's result has warnings (level error = does not add up, check = look at it), cap_math (cap, counted contracts, each payroll ledger line, cap space, and the stored figures), contracts (every contract year for the year, counted or not and why), missing_contracts (40-man players with no salary), carried (each carried-salary line beside the other club's matching line), cash and ifa (ledger lines against the balance shown), roster counts, and recent posted filings and admin edits. Every row has its record id and admin_url. Fix a row with staff_update_object (ClubLedgerEntry, ContractYear, Contract or Player; the preview shows cap space before and after) or staff_set_roster_status, then run this again."""
+        data = await db_sync(staff.audit_club, team=team, year=year)
+        return _dump(data)
+
+    @mcp.tool()
     async def staff_list_roster_status_problems(team: str | None = None) -> str:
         """Staff only. Owned players in between roster sections: on option or on the end-of-season IL in the offseason, in Triple-A with no assignment, in two sections, or in none. Each row has suggested_status when the fix is clear. team is an abbreviation; omit it for the whole league. statuses lists the sections staff_set_roster_status accepts."""
         data = await db_sync(roster_status.list_roster_status_problems, team=team)
@@ -783,7 +789,7 @@ def _register_staff_tools(mcp: FastMCP) -> None:
         note: str | None = None,
         dry_run: bool = True,
     ) -> str:
-        """Staff only. Change fields on one record of any model, like Change in the Django admin. values maps field names to new values; only those fields are validated and changed, though save() may recompute others (the preview shows every field that changes). dry_run true (the default) rolls the save back. Show the preview to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. Account privileges and secrets can't be changed. This changes only the row: it does not post, undo, or replay a league move. Read the caution."""
+        """Staff only. Change fields on one record of any model, like Change in the Django admin. values maps field names to new values; only those fields are validated and changed, though save() may recompute others (the preview shows every field that changes). dry_run true (the default) rolls the save back. Show the preview to the person, then call again with dry_run false, which needs a read-write key and is logged in the admin history with note. Account privileges and secrets can't be changed. This changes only the row: it does not post, undo, or replay a league move. Read the caution. For a contract, contract year, ledger line, player or salary cap, cap_space_changes lists each club whose cap space would move, before and after."""
         data = await db_sync(
             staff_records.update_object, model, pk, values, dry_run=dry_run, note=note or ""
         )
