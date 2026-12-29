@@ -1181,7 +1181,9 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertNotContains(page, "They stay on the club until Monday.")
         self.assertNotContains(page, "File a transaction")
         money = self.client.get("/teams/rules/financials/")
-        self.assertContains(money, "$750,000 if pending clear")
+        self.assertContains(money, "if pending clear")
+        self.assertContains(money, "$750,000")
+        self.assertTrue(money.context["summary"]["years"][0]["has_pending"])
 
         home = self.client.get("/")
         self.assertEqual(home.status_code, 200)

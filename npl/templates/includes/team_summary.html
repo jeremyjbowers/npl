@@ -20,12 +20,24 @@
                     <th scope="row">{{ row.year }}</th>
                     <td class="text-right">{{ row.payroll|dollars }}</td>
                     <td class="text-right">{% if row.cap is None %}<span title="No {{ row.year }} salary cap is set yet">not set</span>{% else %}{{ row.cap|dollars }}{% endif %}</td>
-                    <td class="text-right{% if row.cap_space < 0 %} font-bold{% endif %}">{{ row.cap_space|dollars }}{% if row.pending_cap is not None %}<span class="pending-after">{{ row.pending_cap|dollars }} if pending clear</span>{% endif %}</td>
+                    <td class="text-right{% if row.cap_space < 0 %} font-bold{% endif %}">{{ row.cap_space|dollars }}</td>
                     <td class="text-right">{{ row.carried|dollars }}</td>
-                    <td class="text-right">{{ row.cash|dollars }}{% if row.pending_cash is not None %}<span class="pending-after">{{ row.pending_cash|dollars }} if pending clear</span>{% endif %}</td>
-                    <td class="text-right">{{ row.ifa|dollars }}{% if row.pending_ifa is not None %}<span class="pending-after">{{ row.pending_ifa|dollars }} if pending clear</span>{% endif %}</td>
-                    <td class="text-right">{{ row.room|dollars }}{% if row.pending_room is not None %}<span class="pending-after">{{ row.pending_room|dollars }} if pending clear</span>{% endif %}</td>
+                    <td class="text-right">{{ row.cash|dollars }}</td>
+                    <td class="text-right">{{ row.ifa|dollars }}</td>
+                    <td class="text-right">{{ row.room|dollars }}</td>
                 </tr>
+                {% if row.has_pending %}
+                <tr class="pending-row">
+                    <th scope="row" class="text-right" title="{{ row.year }} figures once the open filings clear">if pending clear</th>
+                    <td></td>
+                    <td></td>
+                    <td class="text-right">{% if row.pending_cap is not None %}{{ row.pending_cap|dollars }}{% endif %}</td>
+                    <td></td>
+                    <td class="text-right">{% if row.pending_cash is not None %}{{ row.pending_cash|dollars }}{% endif %}</td>
+                    <td class="text-right">{% if row.pending_ifa is not None %}{{ row.pending_ifa|dollars }}{% endif %}</td>
+                    <td class="text-right">{% if row.pending_room is not None %}{{ row.pending_room|dollars }}{% endif %}</td>
+                </tr>
+                {% endif %}
                 {% endfor %}
             </tbody>
         </table>
