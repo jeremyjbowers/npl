@@ -1190,8 +1190,9 @@ class ProposalRulesAndHintsTests(TestCase):
         self.assertContains(home, 'href="/transactions/trades/"')
         self.assertContains(home, 'href="/transactions/other/"')
         self.assertNotContains(home, "pending $750,000")
-        self.assertNotContains(home, "85-man")
-        self.assertNotContains(home, "40-man")
+        # The league table shows each club's counts, not its pending filings.
+        self.assertContains(home, "85-man")
+        self.assertContains(home, "40-man")
         self.assertNotContains(home, "· IF")
 
     def test_manager_can_see_the_moves_a_club_can_file(self):

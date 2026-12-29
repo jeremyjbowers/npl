@@ -288,6 +288,67 @@
     color: #6b7280;
   }
 
+  /* Homepage league table: every club's counts and money, by division. */
+  .sheet.league {
+    width: auto;
+    font-size: 0.8rem;
+  }
+
+  .sheet.league td,
+  .sheet.league th {
+    padding: 0.3rem 0.75rem;
+  }
+
+  .sheet.league tbody th {
+    font-weight: 400;
+    border-bottom: 0;
+  }
+
+  .sheet.league tbody tr.band th {
+    font-weight: 700;
+  }
+
+  /* The club name stays put while a phone scrolls the numbers sideways. */
+  .sheet.league thead th:first-child,
+  .sheet.league tbody tr:not(.band) th {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: #fff;
+    box-shadow: 1px 0 0 #e5e7eb;
+  }
+
+  .sheet.league tbody tr:nth-child(odd of :not(.band, .pending-row)) th {
+    background: #e7f6e7;
+  }
+
+  .sheet.league .band-label {
+    position: sticky;
+    left: 0.75rem;
+  }
+
+  /* A count past a limit that applies today, and money below zero. */
+  .sheet td.over-limit {
+    background: #fecaca;
+    color: #991b1b;
+    font-weight: 700;
+  }
+
+  .sheet td.negative {
+    color: #b91c1c;
+  }
+
+  @media (max-width: 640px) {
+    .sheet.league td,
+    .sheet.league th {
+      padding: 0.3rem 0.45rem;
+    }
+
+    .sheet.league .band-label {
+      left: 0.45rem;
+    }
+  }
+
   .sheet tr.majors td {
     font-weight: 700;
   }
