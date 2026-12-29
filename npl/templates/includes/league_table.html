@@ -1,0 +1,41 @@
+{% load npl_tags %}{% if table.groups %}
+<section class="mb-8" aria-labelledby="league-table-heading">
+    <header class="mb-3">
+        <h2 id="league-table-heading" class="text-lg font-bold">Clubs</h2>
+        <p class="mt-1 text-xs">{{ table.year }} cap space, cash reserves and IFA pool, from each club's books on this site.{% if not table.thirty_rule %} The 30-man has no limit until Opening Day.{% endif %}</p>
+    </header>
+    <div class="league-table-wrap overflow-x-auto">
+        <table class="sheet league">
+            <thead>
+                <tr>
+                    <th scope="col">Club</th>
+                    <th scope="col" class="text-right">85-man</th>
+                    <th scope="col" class="text-right">40-man</th>
+                    <th scope="col" class="text-right">30-man</th>
+                    <th scope="col" class="text-right">Cap space</th>
+                    <th scope="col" class="text-right">Cash</th>
+                    <th scope="col" class="text-right">IFA pool</th>
+                </tr>
+            </thead>
+            {% for group in table.groups %}
+            <tbody>
+                <tr class="band">
+                    <th scope="colgroup" colspan="7"><span class="band-label">{{ group.label }}</span></th>
+                </tr>
+                {% for row in group.teams %}
+                <tr>
+                    <th scope="row"><a class="underline" href="/teams/{{ row.team.short_name|lower }}/"><span class="hidden sm:inline">{{ row.team.full_name }}</span><span class="sm:hidden">{{ row.team.short_name }}</span></a></th>
+                    {% with c=row.reserve %}<td class="text-right{% if c.flag %} over-limit{% endif %}"{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.value }}{% if c.flag %}<span class="sr-only"> ({{ c.title }})</span>{% endif %}</td>{% endwith %}
+                    {% with c=row.forty %}<td class="text-right{% if c.flag %} over-limit{% endif %}"{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.value }}{% if c.flag %}<span class="sr-only"> ({{ c.title }})</span>{% endif %}</td>{% endwith %}
+                    {% with c=row.thirty %}<td class="text-right{% if c.flag %} over-limit{% endif %}"{% if c.title %} title="{{ c.title }}"{% endif %}>{{ c.value }}{% if c.flag %}<span class="sr-only"> ({{ c.title }})</span>{% endif %}</td>{% endwith %}
+                    <td class="text-right{% if row.cap_space < 0 %} negative{% endif %}">{% if row.cap_space is None %}not set{% else %}{{ row.cap_space|dollars }}{% endif %}</td>
+                    <td class="text-right{% if row.cash < 0 %} negative{% endif %}">{{ row.cash|dollars }}</td>
+                    <td class="text-right">{{ row.ifa|dollars }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            {% endfor %}
+        </table>
+    </div>
+</section>
+{% endif %}
