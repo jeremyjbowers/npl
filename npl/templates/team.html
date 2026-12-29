@@ -167,6 +167,10 @@
     </section>
 
 
+    {% elif team_tab == "audit" %}
+    {% include "includes/staff_audit.html" %}
+
+
     {% elif team_tab == "transactions" %}
     <section class="mb-8" id="pending" aria-labelledby="heading-pending">
         <h2 id="heading-pending" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Pending</h2>

@@ -535,6 +535,50 @@ def _write(user, dry_run, comment, fn):
             return fn()
 
 
+# Edits to these can move a club's payroll or cap space. Their results say
+# how, so a fix can be checked against the audit before it is saved.
+MONEY_MODELS = {
+    "npl.contractyear",
+    "npl.contract",
+    "npl.clubledgerentry",
+    "npl.player",
+    "npl.salarycap",
+}
+
+
+def _cap_snapshot():
+    from npl import models as npl_models
+    from npl.payroll import club_books
+
+    return {
+        team.pk: (team, club_books(team)["cap_space"])
+        for team in npl_models.Team.objects.filter(active=True)
+    }
+
+
+def _books_changes(label, fn):
+    """Run fn; for a money model, add each club's cap space before and after."""
+    if label not in MONEY_MODELS:
+        return fn()
+    before = _cap_snapshot()
+    result = fn()
+    after = _cap_snapshot()
+    changes = []
+    for pk, (team, old) in before.items():
+        new = after.get(pk, (team, None))[1]
+        if old != new:
+            changes.append(
+                {
+                    "team": team.abbreviation or team.short_name,
+                    "cap_space_before": old,
+                    "cap_space_after": new,
+                    "change": None if old is None or new is None else new - old,
+                }
+            )
+    result["cap_space_changes"] = changes
+    return result
+
+
 def _preview_note(result, dry_run):
     result["dry_run"] = dry_run
     if dry_run:
@@ -565,7 +609,10 @@ def create_object(model, values, dry_run=True, note=""):
                 _log(user, obj, ADDITION, _message("Created", touched, note))
             return {"created": record(obj), "caution": CAUTION.get(label)}
 
-        return _preview_note(_write(user, dry_run, _message("Created", list(values or {}), note), do), dry_run)
+        return _preview_note(
+            _write(user, dry_run, _message("Created", list(values or {}), note), lambda: _books_changes(label, do)),
+            dry_run,
+        )
 
     return _caught(run)
 
@@ -610,7 +657,10 @@ def update_object(model, pk, values, dry_run=True, note=""):
                 "caution": CAUTION.get(label),
             }
 
-        return _preview_note(_write(user, dry_run, _message("Changed", list(values or {}), note), do), dry_run)
+        return _preview_note(
+            _write(user, dry_run, _message("Changed", list(values or {}), note), lambda: _books_changes(label, do)),
+            dry_run,
+        )
 
     return _caught(run)
 
@@ -672,6 +722,9 @@ def delete_object(model, pk, dry_run=True, note=""):
                 "caution": CAUTION.get(label),
             }
 
-        return _preview_note(_write(user, dry_run, _message("Deleted", [], note), do), dry_run)
+        return _preview_note(
+            _write(user, dry_run, _message("Deleted", [], note), lambda: _books_changes(label, do)),
+            dry_run,
+        )
 
     return _caught(run)

@@ -15,7 +15,9 @@ or salary cap recalculates the clubs it touches (``npl.payroll_signals``). Cash 
 buyouts to it.
 """
 
+import re
 import threading
+import unicodedata
 from contextlib import contextmanager
 
 from django.db.models import Q, Sum
@@ -67,13 +69,57 @@ def ledger_payroll(team, year):
 def is_carried_salary_entry(entry):
     """A payroll ledger line whose label or note names carried salary.
 
-    Sheet rows say "Carried salary by Villagers" or "Carried by GmbH".
+    Sheet rows say "Carried salary by Villagers" or "Carried by GmbH", on
+    both the paying club (+) and the club holding the contract (-). A trade
+    posted on the site writes "Paid by GmbH" on the holder's credit line.
     An outright that leaves the club writes "Carried salary" in the note.
     Cash lines such as carried reserves are a different book.
     """
     if entry.book != models.ClubLedgerEntry.PAYROLL:
         return False
-    return "carried" in f"{entry.label} {entry.detail}".lower()
+    text = f"{entry.label} {entry.detail}".lower()
+    return "carried" in text or str(entry.detail or "").strip().lower().startswith("paid by ")
+
+
+def _fold(text):
+    text = unicodedata.normalize("NFKD", str(text or ""))
+    text = "".join(ch for ch in text if not unicodedata.combining(ch)).lower()
+    text = re.sub(r"\b(jr|sr|ii|iii|iv)\b\.?", " ", text)
+    return " ".join(re.sub(r"[^a-z0-9 ]+", " ", text).split())
+
+
+def name_key(label):
+    """'Edman, Tommy' and 'Tommy Edman' give the same key."""
+    label = str(label or "").strip()
+    if "," in label:
+        last, first = label.split(",", 1)
+        label = f"{first} {last}"
+    return _fold(label)
+
+
+def player_key(player):
+    if player.first_name or player.last_name:
+        return _fold(f"{player.first_name or ''} {player.last_name or ''}")
+    return name_key(player.name)
+
+
+def player_credits(player, team_id, from_year):
+    """The club's carried-salary credits (negative lines) for this player.
+
+    Lukas (2026-12-29): a carried-salary credit always travels with the
+    player, so a trade moves these to the club that receives him.
+    """
+    key = player_key(player)
+    return [
+        entry
+        for entry in models.ClubLedgerEntry.objects.filter(
+            team_id=team_id,
+            book=models.ClubLedgerEntry.PAYROLL,
+            year__gte=int(from_year),
+            amount__lt=0,
+        ).order_by("year", "row_order", "id")
+        if is_carried_salary_entry(entry) and name_key(entry.label) == key
+    ]
 
 
 def _ledger_years(entries):

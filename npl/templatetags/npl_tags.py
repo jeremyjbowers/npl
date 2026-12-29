@@ -113,3 +113,16 @@ def can_file(context):
 
     return teams_for_user(user).exists()
 
+
+
+@register.filter(name="dollars")
+def dollars(value):
+    """Whole dollars with commas and a real minus sign: -1500 -> −$1,500. None -> —."""
+    if value is None or value == "":
+        return "—"
+    try:
+        amount = int(value)
+    except (TypeError, ValueError):
+        return value
+    text = f"${abs(amount):,}"
+    return f"−{text}" if amount < 0 else text
