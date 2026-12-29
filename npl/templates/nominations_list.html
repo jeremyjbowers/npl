@@ -103,5 +103,5 @@
     {% endif %}
 </div>
 
-<p><a href="/players/search/">Search players</a>{% if owner_team %} to nominate one{% endif %}.</p>
+<p><a href="/players/search/">Search players</a>{% if user.is_staff %} to nominate one{% endif %}.</p>
 {% endblock %}

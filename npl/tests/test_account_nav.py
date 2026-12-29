@@ -45,14 +45,18 @@ class AccountNavTests(TestCase):
         self.assertContains(response, 'href="/teams/navigators/"')
         self.assertContains(response, ">My Team</a>")
         self.assertContains(response, ">Log out</a>")
-        transactions = html.split("Transactions ▼", 1)[1].split("Rosters", 1)[0]
+        transactions = html.split("Transactions ▼", 1)[1].split("Free Agents", 1)[0]
         self.assertNotIn("API keys", transactions)
         self.assertIn("nav-dropdown-end", html)
         self.assertEqual(html.count("API keys"), 2)
         self.assertNotIn('href="/schedule/"', html)
         self.assertNotIn('href="/leaders/"', html)
         self.assertIn('href="https://tbb.quarto.pub/npl-rules/" class="underline" target="_blank" rel="noopener"', html)
-        self.assertIn('href="https://npldash.onrender.com/" class="underline" target="_blank" rel="noopener"', html)
+        self.assertNotIn(">Rosters</a>", html)
+        self.assertNotIn(">Season Stats</a>", html)
+        self.assertNotIn('href="https://npldash.onrender.com/"', html)
+        self.assertNotIn(">Players</a>", html)
+        self.assertIn('href="/free-agents/" class="underline">Free Agents</a>', html)
         self.assertNotIn('href="/teams/navigators/" class="block py-0.5 text-sm font-bold underline" target="_blank"', html)
 
     def test_the_login_page_still_offers_a_club_the_filing_link(self):

@@ -170,7 +170,7 @@ class ButtonTests(TestCase):
     def setUp(self):
         LeagueSettings_ = __import__("npl.models", fromlist=["LeagueSettings"]).LeagueSettings
         LeagueSettings_.objects.update_or_create(pk=1, defaults={"site_auctions_public": True})
-        self.user = User.objects.create_user(email="ifa@example.com", password="secret")
+        self.user = User.objects.create_user(email="ifa@example.com", password="secret", is_staff=True)
         self.owner = Owner.objects.create(name="IFA", user=self.user)
         self.team = Team.objects.create(full_name="IFA Club", short_name="Ifa", abbreviation="IFA")
         self.team.owners.add(self.owner)
@@ -220,6 +220,16 @@ class ButtonTests(TestCase):
         self.assertContains(page, "Nominate for IFA")
         search = self.client.get("/players/search/?name=Eligible")
         self.assertContains(search, 'data-kind="ifa"')
+
+        owner = User.objects.create_user(email="ifa-owner@example.com", password="secret")
+        owner_row = Owner.objects.create(name="IFA Owner", user=owner)
+        self.team.owners.add(owner_row)
+        self.client.force_login(owner)
+        owner_page = self.client.get(f"/players/{kid.mlb_id}/")
+        self.assertNotContains(owner_page, "Nominate for IFA")
+        owner_search = self.client.get("/players/search/?name=Eligible")
+        self.assertNotContains(owner_search, 'data-kind="ifa"')
+        self.client.force_login(self.user)
 
         for mlb_id, snippet in (
             ("610002", "not under 25"),
