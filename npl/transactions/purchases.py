@@ -10,7 +10,7 @@ from django.db import transaction
 from npl import models
 from npl.payroll import refresh_books
 from npl.sheetload import settle_books
-from npl.transactions.pending import _current_salary
+from npl.transactions.pending import _current_salary, has_league_year_salary
 
 # Section flags that keep a 40-man player out of the MLB roster on the club page.
 MINOR_ASSIGNMENT = (
@@ -44,7 +44,6 @@ def apply_purchase(proposal):
         # A later move put him on another club. Leave that roster alone.
         if player.team_id not in (None, team.id):
             continue
-        salary = _current_salary(player, team)
         if player.team_id is None:
             player.team = team
         player.roster_40man = True
@@ -53,12 +52,50 @@ def apply_purchase(proposal):
             setattr(player, flag, False)
         with transaction.atomic():
             player.save()
+            give_minimum_contract(player, team, proposal)
+            salary = _current_salary(player, team)
             if salary:
                 _charge(team, salary)
         if salary:
             team.refresh_from_db()
         applied.append((player, salary))
     return applied
+
+
+def give_minimum_contract(player, team, proposal=None):
+    """Give him a league-minimum contract year when he has none for the league year.
+
+    A purchased minor leaguer with no league-year salary on file is signed
+    at the league minimum. Any league-year year he already has with the club,
+    from the sheet or entered by hand, is left alone, so this never writes a
+    second one. Returns the year written, or None.
+    """
+    if has_league_year_salary(player, team):
+        return None
+    from npl.offseason.outrights import minimum_salary
+    from npl.offseason.raises import salary_class_for
+
+    minimum, _source = minimum_salary()
+    if not minimum:
+        return None
+    year = models.LeagueSettings.year()
+    service = float(player.service_time) if player.service_time is not None else 0.0
+    note = "League minimum on purchase"
+    if proposal is not None and proposal.pk:
+        note = f"{note} (proposal #{proposal.pk})"
+    # Add the year to the contract he already has with the club, the one
+    # the cap reads first, so he never ends up with two contracts.
+    contract = models.Contract.objects.filter(player=player, team=team).first()
+    if contract is None:
+        contract = models.Contract.objects.create(
+            player=player, team=team, total_years=1, total_amount=minimum, notes=note
+        )
+    else:
+        contract.notes = f"{contract.notes}\n{note}" if contract.notes else note
+        contract.save(update_fields=["notes"])
+    return models.ContractYear.objects.create(
+        contract=contract, year=year, amount=minimum, salary_class=salary_class_for(service)
+    )
 
 
 def manifest_executed_purchases():

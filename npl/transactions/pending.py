@@ -110,6 +110,33 @@ def _current_salary(player, team):
     return amount or 0
 
 
+def has_league_year_salary(player, team):
+    """Whether he has a league-year contract year with this club.
+
+    A declined year counts: the club decided that year, so a purchase must
+    not write a second one over it.
+    """
+    return models.ContractYear.objects.filter(
+        contract__player=player,
+        contract__team=team,
+        year=models.LeagueSettings.year(),
+    ).exists()
+
+
+def purchase_salary(player, team):
+    """What a purchase adds to the cap: his league-year salary.
+
+    A minor leaguer with no league-year salary on file is purchased at the
+    league minimum (2027: $780,000).
+    """
+    if has_league_year_salary(player, team):
+        return _current_salary(player, team)
+    from npl.offseason.outrights import minimum_salary
+
+    minimum, _source = minimum_salary()
+    return minimum or 0
+
+
 def money_moves(code, team, assets, contract_terms=None):
     """Dollar moves as (team_id, field, delta). Field is cash, cap, or ifa."""
     moves = []
@@ -168,7 +195,7 @@ def money_moves(code, team, assets, contract_terms=None):
             player = asset.get("player")
             if player is None:
                 continue
-            salary = _current_salary(player, team)
+            salary = purchase_salary(player, team)
             if salary:
                 moves.append((team.id, "cap", -salary))
     # A nontender and an amnesty take the salary off the books. Amnesty
