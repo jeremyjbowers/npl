@@ -13,8 +13,9 @@ A guaranteed league-year salary is a tender when:
 - the player is on the club holding the contract,
 - he has under six years of NPL service,
 - nothing on the contract is written after the league year,
-- the contract notes don't name a free-agent signing, extension, posting,
-  or qualifying offer,
+- the contract notes don't name an extension, posting, or qualifying offer
+  (those are kept) or a free-agent signing other than last season's
+  in-season deal (those are listed as unclear),
 - the year before on the same contract was a tender class, or was the
   league minimum (also mislabeled guaranteed), or there was none and this
   salary is the league minimum.
@@ -49,10 +50,16 @@ KEEP = "keep"
 CHECK = "check"
 
 BIG_SALARY = 10_000_000
+# A note that names a deal that runs through this year. Kept as guaranteed.
 SIGNED_NOTE = re.compile(
-    r"\b(FA|free\s*agen\w*|extension\w*|extend\w*|signed|signing|posting|posted|qualifying|QO)\b",
+    r"\b(extension\w*|extend\w*|posting|posted|qualifying|QO|elect free agency)\b",
     re.IGNORECASE,
 )
+# An in-season free-agent deal last year was a one-year guarantee for that
+# season only; this year's salary is still his tender (NPL Rules 8.4.2).
+IN_SEASON_FA = re.compile(r"in[\s-]*season\s+FA(\s*\(\d{4}\))?", re.IGNORECASE)
+# Any other free-agent signing note: could be a two-year deal. Listed, not changed.
+FA_NOTE = re.compile(r"\b(FA|free\s*agen\w*|signed|signing)\b", re.IGNORECASE)
 
 
 def service_years(player):
@@ -123,6 +130,7 @@ def plan(year=None, club=None):
         prior = others.get(year - 1)
         notes = (contract.notes or "").strip()
         signed = bool(SIGNED_NOTE.search(notes))
+        fa_note = bool(FA_NOTE.search(IN_SEASON_FA.sub("", notes)))
 
         if cy.salary_class in TENDER_CLASSES:
             # Already labeled a tender. Flag the ones that can't be.
@@ -139,6 +147,9 @@ def plan(year=None, club=None):
         if later:
             continue
         if signed:
+            continue
+        if fa_note:
+            rows.append(_row(cy, service, UNCLEAR, f"notes say: {notes}"))
             continue
         if service is None:
             rows.append(_row(cy, None, UNCLEAR, "no service time on file"))
