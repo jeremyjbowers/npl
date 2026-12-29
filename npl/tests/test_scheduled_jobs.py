@@ -174,7 +174,7 @@ COMMAND_HELP_ARGUMENTS = {
     "load_fgid_crosswalk": [],
     "load_mlb_rosters": [],
     "load_mlb_stats": [],
-    "load_new_players": [],
+    "load_new_players": ["--mlb-ids"],
     "load_projected_salaries": ["--year", "--confirm"],
     "load_roster_managers": ["--confirm"],
     "load_rule4_picks": ["--year", "--sheet-id", "--dry-run"],
