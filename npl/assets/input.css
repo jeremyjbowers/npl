@@ -176,6 +176,28 @@
     white-space: normal;
   }
 
+  /* Team page summary grid: this year and next, like the old club books. */
+  .sheet.summary {
+    width: auto;
+    font-size: 0.8rem;
+  }
+
+  .sheet.summary td,
+  .sheet.summary th {
+    padding: 0.3rem 0.6rem;
+    vertical-align: top;
+  }
+
+  .sheet.summary tbody th {
+    border-bottom: 0;
+  }
+
+  .sheet.summary .pending-after {
+    display: block;
+    font-size: 0.65rem;
+    color: #6b7280;
+  }
+
   .sheet tr.majors td {
     font-weight: 700;
   }

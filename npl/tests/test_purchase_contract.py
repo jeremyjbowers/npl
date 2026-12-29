@@ -107,7 +107,8 @@ class ApprovedPurchaseTests(TestCase):
         self.assertEqual(season_books.mlb_payroll, PAYROLL + SALARY)
 
         money = self.client.get("/teams/kodiaks/financials/")
-        self.assertContains(money, "Cap $9,187,500")
+        self.assertEqual(money.context["summary"]["years"][0]["cap_space"], 9_187_500)
+        self.assertContains(money, "$9,187,500")
         self.assertNotContains(money, "if pending clear")
         page = self.client.get("/teams/kodiaks/")
         sections = {section["key"]: section for section in page.context["roster_sections"]}
