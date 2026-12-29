@@ -155,8 +155,28 @@ def payroll_counted_all(year):
     )
 
 
-def _warn(warnings, level, section, text, url=""):
-    warnings.append({"level": level, "section": section, "text": text, "admin_url": url})
+def _warn(warnings, level, section, text, url="", item=None):
+    """Add a warning. Warnings with the same text and an ``item`` merge into one line."""
+    warnings.append(
+        {"level": level, "section": section, "text": text, "admin_url": url, "item": item, "items": []}
+    )
+
+
+def _merge(warnings):
+    """One line per kind of problem, listing the players or lines it covers."""
+    merged = []
+    by_key = {}
+    for warning in warnings:
+        item = warning.pop("item", None)
+        if item is None:
+            merged.append(warning)
+            continue
+        key = (warning["level"], warning["section"], warning["text"])
+        if key not in by_key:
+            by_key[key] = {**warning, "admin_url": "", "items": []}
+            merged.append(by_key[key])
+        by_key[key]["items"].append({"label": item, "admin_url": warning["admin_url"]})
+    return merged
 
 
 def cap_math(team, year, books, warnings):
@@ -187,7 +207,7 @@ def cap_math(team, year, books, warnings):
         "cap_space": None if cap is None else cap - total,
     }
     if cap is None:
-        _warn(warnings, ERROR, "cap", f"No salary cap is stored for {year}. Add one under Salary caps.", "/admin/npl/salarycap/")
+        _warn(warnings, ERROR, "cap", f"No {year} salary cap stored", "/admin/npl/salarycap/")
 
     # The figures the rest of the site shows are stored on the club and its
     # season row. They should equal the calculation.
@@ -210,8 +230,7 @@ def cap_math(team, year, books, warnings):
                     warnings,
                     ERROR,
                     "cap",
-                    f"{label} stored on the club is ${(value or 0):,} but works out to ${expected:,}. "
-                    "Opening the team page recalculates it; if it stays wrong, the recalculation is broken.",
+                    f"Stored {label.lower()} {(value or 0):,} ≠ calculated {expected:,}.",
                     admin_url(team),
                 )
     return math
@@ -272,34 +291,34 @@ def contract_rows(team, year, warnings):
         if holder is not None and holder.id == team.id:
             seen[player.mlb_id].append(row)
 
-        if holder is not None and holder.id == team.id and player.team_id != team.id:
-            where = f"is on {_club_name(player.team)}" if player.team_id else "is not on a club"
+        # A player who left for free agency (non-tender, release) keeps his
+        # old contract rows; they don't count, so they're listed, not warned.
+        if holder is not None and holder.id == team.id and player.team_id and player.team_id != team.id:
             _warn(
                 warnings,
                 CHECK,
                 "contracts",
-                f"This club still holds {player.name}'s {year} contract (${cy.amount:,}), but he {where}. "
-                "It is not counted here. If it should be carried, there should be a carried-salary line; "
-                "if it should move with him, change the contract's club.",
+                "Contract still held here, player now elsewhere",
                 admin_url(cy),
+                item=f"{player.name} ({_club_name(player.team)}, ${cy.amount:,})",
             )
         if player.team_id == team.id and (holder is None or holder.id != team.id):
             _warn(
                 warnings,
                 ERROR,
                 "contracts",
-                f"{player.name} is on this club but his {year} contract (${cy.amount:,}) is held by "
-                f"{_club_name(holder)}, so no club counts it.",
+                "On this club, contract held by another club (counted nowhere)",
                 admin_url(cy),
+                item=f"{player.name} ({_club_name(holder)}, ${cy.amount:,})",
             )
         if counted and cy.salary_class in UNSETTLED_CLASSES:
             _warn(
                 warnings,
                 CHECK,
                 "contracts",
-                f"{player.name}'s {year} salary (${cy.amount:,}) is counted but marked "
-                f"\"{cy.get_salary_class_display()}\".",
+                "Counted, but terms not settled",
                 admin_url(cy),
+                item=f"{player.name} ({cy.get_salary_class_display()}, ${cy.amount:,})",
             )
     for mlb_id, held in seen.items():
         if len(held) > 1:
@@ -308,9 +327,9 @@ def contract_rows(team, year, warnings):
                 warnings,
                 ERROR,
                 "contracts",
-                f"{held[0]['player']} has {len(held)} {year} contract years on this club (${total:,} together). "
-                "One is probably a duplicate.",
+                "Possible duplicate contract years",
                 held[0]["admin_url"],
+                item=f"{held[0]['player']} ({len(held)} rows, ${total:,})",
             )
     return rows
 
@@ -335,8 +354,9 @@ def missing_contracts(team, year, warnings):
             warnings,
             ERROR,
             "contracts",
-            f"{player.name} is on the 40-man with no {year} salary on this club.",
+            f"40-man, no {year} salary",
             admin_url(player),
+            item=player.name,
         )
     return missing
 
@@ -357,51 +377,31 @@ def carried_rows(team, year, books, warnings):
         payer = books.payer(named) if named else None
         problems = []
 
+        # Each problem: (level, short title shared across lines, detail for this line).
         if not others:
-            problems.append(
-                (ERROR, f"No other club has a matching ${-entry.amount:,} line for {entry.label}.")
-            )
+            problems.append((ERROR, "Carried line with no matching line on another club", ""))
         elif len(others) > 1:
-            names = ", ".join(_club_name(other.team) for other in others)
-            problems.append(
-                (
-                    ERROR,
-                    f"{len(others)} clubs ({names}) have a ${-entry.amount:,} line for {entry.label}; "
-                    "only one should.",
-                )
-            )
+            names = ", ".join(sorted(_club_name(other.team) for other in others))
+            problems.append((ERROR, "Carried line matched by more than one club", names))
         if named and payer is None:
-            problems.append((CHECK, f"The line names \"{named}\", which is not a current club."))
+            problems.append((CHECK, "Carried line names a club that no longer exists", f"\u201c{named}\u201d"))
         elif payer is not None:
             if entry.amount > 0 and payer.id != team.id:
-                problems.append(
-                    (CHECK, f"This club is charged, but the line says {_club_name(payer)} pays.")
-                )
+                problems.append((CHECK, "Charge says another club pays", _club_name(payer)))
             if entry.amount < 0 and payer.id == team.id:
-                problems.append((CHECK, "This club gets the credit, but the line says it pays."))
+                problems.append((CHECK, "Credit says this club pays", ""))
         if entry.amount < 0:
             # Lukas (2026-12-29): a carried-salary credit always travels with
             # the player, so only the club that has him now may hold it.
             now_on = books.clubs_for(key)
             if team.id not in now_on:
-                where = ", ".join(sorted(_club_name(books.teams[pk]) for pk in now_on)) or "no club"
-                problems.append(
-                    (
-                        ERROR,
-                        f"This club is credited ${-entry.amount:,} for {entry.label}, but he is on {where}. "
-                        "Credits travel with the player, so this one should move or come off.",
-                    )
-                )
+                where = ", ".join(sorted(_club_name(books.teams[pk]) for pk in now_on)) or "free agent"
+                problems.append((ERROR, "Credit for a player who left (credits travel with the player)", f"now {where}"))
             elif key not in books.counted.get(team.id, set()):
-                problems.append(
-                    (
-                        CHECK,
-                        f"This club is credited ${-entry.amount:,} for {entry.label}, but does not count "
-                        f"a {year} contract for him, so the credit lowers its payroll for nothing.",
-                    )
-                )
-        for level, text in problems:
-            _warn(warnings, level, "carried", f"{entry.label} ({entry.amount:+,}): {text}", admin_url(entry))
+                problems.append((CHECK, "Credit for a contract this club doesn't count", ""))
+        for level, title, detail in problems:
+            item = f"{entry.label} {entry.amount:+,}" + (f" ({detail})" if detail else "")
+            _warn(warnings, level, "carried", title, admin_url(entry), item=item)
         rows.append(
             {
                 "id": entry.pk,
@@ -421,7 +421,7 @@ def carried_rows(team, year, books, warnings):
                     for other in others
                 ],
                 "ok": not problems,
-                "problems": [text for _level, text in problems],
+                "problems": [title + (f": {detail}" if detail else "") for _level, title, detail in problems],
                 "admin_url": admin_url(entry),
             }
         )
@@ -465,14 +465,14 @@ def cash_and_ifa(team, year, warnings):
             warnings,
             CHECK,
             "cash",
-            f"Cash shown is ${(team.cash or 0):,}, but this club's {year} cash ledger lines add up to "
-            f"${cash['ledger_total']:,} (${cash['not_in_ledger']:,} came from somewhere else).",
+            f"Cash {(team.cash or 0):,} ≠ ledger lines {cash['ledger_total']:,} "
+            f"({cash['not_in_ledger']:+,} not on a line)",
             admin_url(team),
         )
     if ifa["shown"] is not None and ifa["shown"] < 0:
-        _warn(warnings, ERROR, "ifa", f"IFA pool is negative (${ifa['shown']:,}).", admin_url(team))
+        _warn(warnings, ERROR, "ifa", f"IFA pool is negative ({ifa['shown']:,})", admin_url(team))
     if cash["shown"] is not None and cash["shown"] < 0:
-        _warn(warnings, ERROR, "cash", f"Cash is negative (${cash['shown']:,}).", admin_url(team))
+        _warn(warnings, ERROR, "cash", f"Cash is negative ({cash['shown']:,})", admin_url(team))
     return {"cash": cash, "ifa": ifa}
 
 
@@ -578,9 +578,9 @@ def roster_counts(team, warnings):
     forty = sum(1 for player in players if counts_on_forty(player))
     reserve = sum(1 for player in players if counts_on_reserve(player))
     if forty > FORTY_LIMIT:
-        _warn(warnings, ERROR, "roster", f"40-man roster is {forty}, over the limit of {FORTY_LIMIT}.")
+        _warn(warnings, ERROR, "roster", f"40-man is {forty}, over {FORTY_LIMIT}")
     if reserve > RESERVE_LIMIT:
-        _warn(warnings, ERROR, "roster", f"85-man reserve is {reserve}, over the limit of {RESERVE_LIMIT}.")
+        _warn(warnings, ERROR, "roster", f"85-man is {reserve}, over {RESERVE_LIMIT}")
     from npl.transactions.roster_corrections import find_problems
 
     problems = find_problems(team=team)["players"]
@@ -589,9 +589,9 @@ def roster_counts(team, warnings):
             warnings,
             CHECK,
             "roster",
-            f"{len(problems)} player(s) are in between roster sections, which can change whether "
-            "their salary counts. Fix them with staff_set_roster_status.",
+            "Between roster sections (can change whether salary counts)",
         )
+        warnings[-1]["items"] = [{"label": p["name"], "admin_url": f"/admin/npl/player/{p['mlb_id']}/change/"} for p in problems]
     return {
         "forty_man": forty,
         "forty_man_limit": FORTY_LIMIT,
@@ -619,6 +619,7 @@ def audit_club(team, year=None, books=None, include_recent=True):
     }
     if include_recent:
         data["recent"] = recent_moves(team)
+    warnings = _merge(warnings)
     order = {ERROR: 0, CHECK: 1}
     warnings.sort(key=lambda warning: order.get(warning["level"], 2))
     data["warnings"] = warnings

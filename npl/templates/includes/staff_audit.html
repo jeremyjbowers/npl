@@ -16,11 +16,7 @@
     {% if audit.warnings %}
     <ul class="list-disc pl-5 text-sm">
         {% for w in audit.warnings %}
-        <li class="mb-1">
-            <strong>{% if w.level == "error" %}Fix{% else %}Check{% endif %}</strong>
-            ({{ w.section }}): {{ w.text }}
-            {% if w.admin_url %}<a class="underline" href="{{ w.admin_url }}">open record</a>{% endif %}
-        </li>
+        <li class="mb-1">{% include "includes/staff_audit_warning.html" %}</li>
         {% endfor %}
     </ul>
     {% else %}
