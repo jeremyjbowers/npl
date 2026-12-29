@@ -3,8 +3,11 @@
 The salary figure stays on the year. It does not count as his salary.
 He comes off the club roster unless a guaranteed year after that option
 still binds him, or a guaranteed year for the league year is still open.
-The buyout stored on the contract is debited from cash, once per contract.
-This is not a non-tender. A player option is not declined here.
+The buyout stored on the contract is debited from cash, once per contract,
+as a cash ledger line that names the player and the filing ("(proposal #N)"),
+so the Financials and Staff audit tabs show why cash moved. The amount is
+also kept on the filing, so the line is written again after a sheet reload
+wipes the ledger, and never twice. This is not a non-tender. A player option is not declined here.
 """
 
 from django.db import transaction
@@ -211,7 +214,11 @@ def _settle(player, team, year, proposal=None):
                 from npl.transactions.league_moves import note_carried_wipe
 
                 note_carried_wipe(proposal, player, year.year)
-        if salary or buyout:
+        if buyout and proposal is not None:
+            _store_buyout(proposal, player, year, buyout)
+            write_decline_books(proposal)
+            refresh_books(team)
+        elif salary or buyout:
             _apply_books(team, salary, buyout)
         year.decline_settled = True
         year.save(update_fields=["decline_settled", "last_modified"])
@@ -252,3 +259,142 @@ def _apply_books(team, salary, buyout):
             row.cash = team.cash
             row.save()
     refresh_books(team)
+
+
+# --- Buyout ledger lines ---------------------------------------------------
+
+BUYOUT_TERM = "decline_buyout"
+
+
+def _terms(proposal):
+    terms = getattr(proposal, "contract_terms", None)
+    return terms if isinstance(terms, dict) else {}
+
+
+def buyout_detail(option_year):
+    return f"Buyout, declined {int(option_year)} option"
+
+
+def _store_buyout(proposal, player, year, amount, charged_in=None):
+    """Keep the buyout on the filing: {player pk: [option year, amount, cash year]}."""
+    terms = dict(_terms(proposal))
+    stored = dict(terms.get(BUYOUT_TERM) or {})
+    stored[str(player.pk)] = [
+        int(year.year),
+        int(amount),
+        int(charged_in or models.LeagueSettings.year()),
+    ]
+    terms[BUYOUT_TERM] = stored
+    proposal.contract_terms = terms
+    proposal.save(update_fields=["contract_terms", "last_modified"])
+
+
+def buyout_line(proposal, player):
+    """This filing's cash line for his buyout, if one is on the ledger."""
+    from npl.transactions.trade_moves import _sheet_label, marker
+
+    markers = (marker(proposal), f"(filing {proposal.pk})")
+    lines = models.ClubLedgerEntry.objects.filter(
+        team_id=proposal.originating_team_id,
+        book=models.ClubLedgerEntry.CASH,
+        label=_sheet_label(player)[:255],
+        detail__icontains="buyout",
+    )
+    for line in lines:
+        if any(line.detail.endswith(m) for m in markers):
+            return line
+    return None
+
+
+def write_decline_books(proposal):
+    """Write each stored buyout as a cash line and debit cash. Once per player.
+
+    A line already on the ledger for this filing and player is left alone and
+    cash is not touched, so a replay, a heal, or a line staff added by hand
+    is never charged a second time. After a sheet reload deletes the ledger
+    and resets cash from the club sheet, the line and the debit come back.
+    Returns the lines written.
+    """
+    from npl.transactions.trade_moves import _move_balances, _sheet_label, marker
+
+    team = proposal.originating_team
+    stored = _terms(proposal).get(BUYOUT_TERM) or {}
+    if team is None or not stored:
+        return []
+    written = []
+    debit = 0
+    for player_pk, row in stored.items():
+        option_year, amount = int(row[0]), int(row[1])
+        cash_year = int(row[2]) if len(row) > 2 else models.LeagueSettings.year()
+        player = models.Player.objects.filter(pk=player_pk).first()
+        if player is None or amount <= 0 or buyout_line(proposal, player) is not None:
+            continue
+        written.append(
+            models.ClubLedgerEntry.objects.create(
+                team=team,
+                year=cash_year,
+                book=models.ClubLedgerEntry.CASH,
+                label=_sheet_label(player)[:255],
+                detail=f"{buyout_detail(option_year)} {marker(proposal)}"[:255],
+                amount=-amount,
+                row_order=900,
+            )
+        )
+        debit += amount
+    if debit:
+        _move_balances({team.id: -debit}, "cash", models.LeagueSettings.year())
+    return written
+
+
+def record_posted_buyouts(charge_missing=False):
+    """Store the buyout on decline filings that posted before it was kept.
+
+    For each executed decline with a settled, declined option whose contract
+    has a buyout, and none stored on the filing: when a cash line for it is
+    already on the ledger, the amount is stored and cash is left alone. When
+    there is no line, it is reported, and only with ``charge_missing`` is it
+    stored, written, and debited. Returns (recorded, charged, missing) lists
+    of (proposal, player, amount).
+    """
+    recorded, charged, missing = [], [], []
+    proposals = models.TransactionProposal.objects.filter(
+        kind="decline_option",
+        status=models.TransactionProposal.EXECUTED,
+        originating_team__isnull=False,
+    ).order_by("executed_at", "id")
+    for proposal in proposals:
+        stored = _terms(proposal).get(BUYOUT_TERM) or {}
+        for asset in proposal.assets.select_related("player").all():
+            player = asset.player
+            if player is None or asset.asset_type != "player" or str(player.pk) in stored:
+                continue
+            year = (
+                models.ContractYear.objects.filter(
+                    contract__player=player,
+                    contract__team_id=proposal.originating_team_id,
+                    salary_class__in=OPTION_CLASSES,
+                    declined=True,
+                    decline_settled=True,
+                )
+                .select_related("contract")
+                .order_by("year")
+                .first()
+            )
+            if year is None:
+                continue
+            amount = int(year.contract.buyout_amount or 0)
+            if amount <= 0:
+                continue
+            line = buyout_line(proposal, player)
+            if line is not None:
+                _store_buyout(proposal, player, year, amount, charged_in=line.year)
+                recorded.append((proposal, player, amount))
+            elif charge_missing:
+                with transaction.atomic():
+                    _store_buyout(proposal, player, year, amount)
+                    write_decline_books(proposal)
+                refresh_books(proposal.originating_team)
+                charged.append((proposal, player, amount))
+            else:
+                missing.append((proposal, player, amount))
+    return recorded, charged, missing

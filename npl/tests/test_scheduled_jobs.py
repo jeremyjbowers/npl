@@ -192,6 +192,7 @@ COMMAND_HELP_ARGUMENTS = {
     "reload": [],
     "reload_sheets": [],
     "restore_roster_service": [],
+    "record_decline_buyouts": ["--charge-missing"],
     "release_offseason_free_agents": ["--confirm"],
     "scrape_mlb_info": [],
     "settle_declined_options": [],
