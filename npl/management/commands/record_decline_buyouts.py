@@ -12,6 +12,7 @@ class Command(BaseCommand):
         "on the ledger, store the amount on the filing so a sheet reload writes the line "
         "again, and leave cash alone. A filing with no line is listed and left alone, "
         "unless --charge-missing is given, which writes the line and debits cash once. "
+        "A filing whose contract_terms has buyout_hold set is skipped. "
         "Does not read the Google sheet and does not change any roster."
     )
 

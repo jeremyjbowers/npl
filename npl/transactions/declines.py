@@ -214,7 +214,9 @@ def _settle(player, team, year, proposal=None):
                 from npl.transactions.league_moves import note_carried_wipe
 
                 note_carried_wipe(proposal, player, year.year)
-        if buyout and proposal is not None:
+        if buyout and proposal is not None and buyout_held(proposal):
+            refresh_books(team)
+        elif buyout and proposal is not None:
             _store_buyout(proposal, player, year, buyout)
             write_decline_books(proposal)
             refresh_books(team)
@@ -264,6 +266,14 @@ def _apply_books(team, salary, buyout):
 # --- Buyout ledger lines ---------------------------------------------------
 
 BUYOUT_TERM = "decline_buyout"
+# Staff set {"buyout_hold": true} in a filing's contract_terms to keep its
+# buyout off the books (for instance while the league office decides which
+# year it belongs to). Nothing is stored, written, or debited until it is removed.
+HOLD_TERM = "buyout_hold"
+
+
+def buyout_held(proposal):
+    return bool(_terms(proposal).get(HOLD_TERM))
 
 
 def _terms(proposal):
@@ -319,7 +329,7 @@ def write_decline_books(proposal):
 
     team = proposal.originating_team
     stored = _terms(proposal).get(BUYOUT_TERM) or {}
-    if team is None or not stored:
+    if team is None or not stored or buyout_held(proposal):
         return []
     written = []
     debit = 0
@@ -353,7 +363,7 @@ def record_posted_buyouts(charge_missing=False):
     has a buyout, and none stored on the filing: when a cash line for it is
     already on the ledger, the amount is stored and cash is left alone. When
     there is no line, it is reported, and only with ``charge_missing`` is it
-    stored, written, and debited. Returns (recorded, charged, missing) lists
+    stored, written, and debited. A filing on hold is skipped. Returns (recorded, charged, missing) lists
     of (proposal, player, amount).
     """
     recorded, charged, missing = [], [], []
@@ -363,6 +373,8 @@ def record_posted_buyouts(charge_missing=False):
         originating_team__isnull=False,
     ).order_by("executed_at", "id")
     for proposal in proposals:
+        if buyout_held(proposal):
+            continue
         stored = _terms(proposal).get(BUYOUT_TERM) or {}
         for asset in proposal.assets.select_related("player").all():
             player = asset.player

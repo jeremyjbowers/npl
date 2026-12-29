@@ -179,3 +179,28 @@ class DeclineBuyoutLedgerTests(TestCase):
         self.assertIn("already stored", again.getvalue())
         self.assertEqual(len(self._cash_lines()), 1)
         self.assertEqual(self._cash(), (CASH - BUYOUT, CASH - BUYOUT))
+
+    def test_a_held_buyout_is_never_charged_on_filing_record_or_reload(self):
+        TransactionProposal.objects.filter(pk=self.proposal.pk).update(contract_terms={"buyout_hold": True})
+        self.proposal.refresh_from_db()
+        apply_decline(self.proposal)
+        self.option.refresh_from_db()
+        self.assertTrue(self.option.declined)
+        self.assertEqual(self._cash_lines(), [])
+        self.assertEqual(self._cash(), (CASH, CASH))
+
+        self.assertEqual(record_posted_buyouts(charge_missing=True), ([], [], []))
+        # A reload brings his option year back undeclined; the replay must not charge.
+        ContractYear.objects.filter(pk=self.option.pk).update(declined=False, decline_settled=False)
+        self.player.team = self.team
+        self.player.save()
+        manifest_executed_moves()
+        self.assertEqual(self._cash_lines(), [])
+        self.assertEqual(self._cash(), (CASH, CASH))
+
+        # Lifting the hold lets --charge-missing charge it once.
+        TransactionProposal.objects.filter(pk=self.proposal.pk).update(contract_terms={})
+        call_command("record_decline_buyouts", "--charge-missing", stdout=StringIO())
+        call_command("record_decline_buyouts", "--charge-missing", stdout=StringIO())
+        self.assertEqual(len(self._cash_lines()), 1)
+        self.assertEqual(self._cash(), (CASH - BUYOUT, CASH - BUYOUT))
