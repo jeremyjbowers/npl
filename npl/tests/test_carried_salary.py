@@ -84,7 +84,8 @@ class CarriedSalaryPageTests(TestCase):
     def test_team_page_lists_each_line_and_keeps_the_header_total(self):
         response = self.client.get("/teams/villagers/financials/")
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "Carried $1,250,000")
+        self.assertEqual(response.context["summary"]["years"][0]["carried"], 1_250_000)
+        self.assertContains(response, "$1,250,000")
         self.assertContains(response, 'id="financials"')
         self.assertContains(response, "Nootbaar, Lars")
         self.assertContains(response, "Carried salary by Villagers")
@@ -120,5 +121,5 @@ class CarriedSalaryPageTests(TestCase):
         response = self.client.get("/teams/empty/financials/")
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "No carried salary is on the books.")
-        self.assertContains(response, "Carried $0")
+        self.assertEqual(response.context["summary"]["years"][0]["carried"], 0)
         self.assertEqual(carried_salary_years(empty), [])

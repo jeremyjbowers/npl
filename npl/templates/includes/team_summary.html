@@ -1,0 +1,49 @@
+{% load npl_tags %}{% if summary %}
+<div class="team-summary mt-4 flex flex-wrap items-start gap-x-6 gap-y-3">
+    <div class="overflow-x-auto">
+        <table class="sheet summary">
+            <thead>
+                <tr>
+                    <th scope="col"><span class="sr-only">Year</span></th>
+                    <th scope="col" class="text-right">Payroll</th>
+                    <th scope="col" class="text-right">Cap</th>
+                    <th scope="col" class="text-right">Cap space</th>
+                    <th scope="col" class="text-right">Carried</th>
+                    <th scope="col" class="text-right">Cash</th>
+                    <th scope="col" class="text-right">IFA pool</th>
+                    <th scope="col" class="text-right" title="Cap space plus cash: payroll past the cap is luxury tax, paid from cash">Room incl. cash</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary.years %}
+                <tr>
+                    <th scope="row">{{ row.year }}</th>
+                    <td class="text-right">{{ row.payroll|dollars }}</td>
+                    <td class="text-right">{% if row.cap is None %}<span title="No {{ row.year }} salary cap is set yet">not set</span>{% else %}{{ row.cap|dollars }}{% endif %}</td>
+                    <td class="text-right{% if row.cap_space < 0 %} font-bold{% endif %}">{{ row.cap_space|dollars }}{% if row.pending_cap is not None %}<span class="pending-after">{{ row.pending_cap|dollars }} if pending clear</span>{% endif %}</td>
+                    <td class="text-right">{{ row.carried|dollars }}</td>
+                    <td class="text-right">{{ row.cash|dollars }}{% if row.pending_cash is not None %}<span class="pending-after">{{ row.pending_cash|dollars }} if pending clear</span>{% endif %}</td>
+                    <td class="text-right">{{ row.ifa|dollars }}{% if row.pending_ifa is not None %}<span class="pending-after">{{ row.pending_ifa|dollars }} if pending clear</span>{% endif %}</td>
+                    <td class="text-right">{{ row.room|dollars }}{% if row.pending_room is not None %}<span class="pending-after">{{ row.pending_room|dollars }} if pending clear</span>{% endif %}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="overflow-x-auto">
+        <table class="sheet summary">
+            <thead>
+                <tr>
+                    {% for r in summary.rosters %}<th scope="col" class="text-right">{{ r.label }}</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    {% for r in summary.rosters %}<td class="text-right{% if r.over %} font-bold{% endif %}">{{ r.count }}{% if r.limit %} / {{ r.limit }}{% endif %}{% if r.over %} over{% endif %}</td>{% endfor %}
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+{% if summary.borrowed %}<p class="mt-1 text-xs">Borrowed against payroll {{ summary.borrowed|dollars }}.</p>{% endif %}
+{% endif %}

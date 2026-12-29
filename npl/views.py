@@ -330,6 +330,11 @@ def _team_context(request, short_name, tab):
     # Payroll, carried salary, and cap space are worked out on every view,
     # never read from a stored copy that could be stale.
     payroll.refresh_books(team)
+    from npl.team_summary import club_summary
+    from npl.transactions.pending import attach_money, money_for_teams, open_proposals
+
+    attach_money(team, money_for_teams(open_proposals()))
+    context["summary"] = club_summary(team)
     context["owners"] = list(team.owners.all())
     context["viewer_owns"] = request.user.is_authenticated and any(
         owner.user_id == request.user.id for owner in context["owners"]
@@ -380,9 +385,7 @@ def team_financials(request, short_name):
     team = context["team"]
 
     from npl.draft_picks import team_pick_summary
-    from npl.transactions.pending import attach_money, money_for_teams, open_proposals
 
-    attach_money(team, money_for_teams(open_proposals()))
     picks = team_pick_summary(team)
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]

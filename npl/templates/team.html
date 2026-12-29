@@ -21,6 +21,7 @@
         </ul>
         {% endif %}
         {% if viewer_owns %}<p class="mt-2 text-xs"><a class="underline" href="/transactions/form/">File a transaction</a></p>{% endif %}
+        {% include "includes/team_summary.html" %}
         <nav class="team-tabs mt-4 flex gap-4 text-sm" aria-label="Team sections">
             {% for t in team_tabs %}
             <a href="{{ t.href }}" class="{% if t.key == team_tab %}font-bold no-underline{% else %}underline{% endif %}"{% if t.key == team_tab %} aria-current="page"{% endif %}>{{ t.label }}</a>
@@ -32,7 +33,6 @@
     <div class="mb-6">
     <p class="text-xs">
         Roster {{ total_count }}
-        · 40-man {{ roster_40_man_count }}
         · C {{ pos_counts.C }}
         · IF {{ pos_counts.IF }}
         · OF {{ pos_counts.OF }}
@@ -73,20 +73,6 @@
 
 
     {% elif team_tab == "financials" %}
-    <div class="mb-6">
-    <p class="text-xs">
-        Payroll ${{ team.mlb_payroll|default:0|intcomma }}
-        · Cap ${{ team.cap_space|default:0|intcomma }}
-        {% if team.pending_cap_after != None %}(if pending clear ${{ team.pending_cap_after|intcomma }}){% endif %}
-        · Carried ${{ team.carried_salary|default:0|intcomma }}
-        · Cash ${{ team.cash|default:0|intcomma }}
-        {% if team.pending_cash_after != None %}(if pending clear ${{ team.pending_cash_after|intcomma }}){% endif %}
-        · Borrowed ${{ team.cash_borrowing|default:0|intcomma }}
-        · IFA ${{ team.ifa|default:0|intcomma }}
-        {% if team.pending_ifa_after != None %}(if pending clear ${{ team.pending_ifa_after|intcomma }}){% endif %}
-        · Luxury ${{ team.luxury_cap_space|default:0|intcomma }}
-    </p>
-    </div>
     <section class="mb-8" id="financials" aria-labelledby="heading-financials">
         <h2 id="heading-financials" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
             Financials

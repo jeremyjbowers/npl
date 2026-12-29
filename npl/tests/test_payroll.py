@@ -142,7 +142,8 @@ class DynamicBooksTests(TestCase):
 
         self.client.force_login(get_user_model().objects.create_user(email="books@example.com", password="x"))
         page = self.client.get("/teams/valkyries/financials/")
-        self.assertContains(page, "Carried $12,685,400")
+        self.assertEqual(page.context["summary"]["years"][0]["carried"], 12_685_400)
+        self.assertContains(page, "$12,685,400")
         self.assertEqual(self._stored().carried_salary, 12_685_400)
 
     def test_a_bulk_load_recalculates_once_at_the_end(self):
