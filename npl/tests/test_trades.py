@@ -171,7 +171,7 @@ class PostedTradeTests(TestCase):
         self.assertContains(log, "$500,000")
         self.assertContains(log, f'href="/players/{self.player.mlb_id}/"')
         self.assertNotContains(log, "None Deal Player")
-        self.assertContains(log, 'class="trade-card"')
+        self.assertContains(log, 'class="trade-row"')
 
         page = self.client.get(f"/transactions/proposals/{proposal.id}/")
         self.assertContains(page, f"Trade {trade.public_id}")
@@ -228,21 +228,20 @@ class PostedTradeTests(TestCase):
             team=self.team,
         )
 
-        trades = self.client.get("/transactions/trades/")
-        other = self.client.get("/transactions/other/")
+        trades = self.client.get("/transactions/trades/?year=2026")
+        other = self.client.get("/transactions/other/?year=2026")
         self.assertContains(trades, "Deal Player")
         self.assertContains(trades, 'class="trade-row"')
-        self.assertContains(trades, "trades (1)")
-        self.assertContains(trades, "1 total")
+        self.assertContains(trades, "2026 trades (1)")
         self.assertNotContains(trades, "Released Player")
         self.assertContains(other, "Released Player")
         self.assertContains(other, "Release")
-        self.assertContains(other, "1 total")
+        self.assertContains(other, "2026 transactions (1)")
         self.assertNotContains(other, "Deal Player")
         self.assertNotContains(other, 'class="trade-card"')
         self.assertNotContains(other, 'class="trade-row"')
-        self.assertContains(trades, 'href="/transactions/other/"')
-        self.assertContains(other, 'href="/transactions/trades/"')
+        self.assertContains(trades, 'href="/transactions/other/?year=2026"')
+        self.assertContains(other, 'href="/transactions/trades/?year=2026"')
         self.assertContains(trades, ">Trades</a>")
         self.assertContains(trades, ">Other transactions</a>")
 
@@ -262,3 +261,36 @@ class TradeCardNotesTests(SimpleTestCase):
         ]
         self.assertEqual(_card_notes(rows), [summary])
         self.assertEqual([row.card_note for row in rows], ["", "", "Alpha carry $2,000,000.", ""])
+
+
+class TransactionLogYearTests(TestCase):
+    def test_first_view_is_this_league_year_with_trades_then_other_moves(self):
+        from npl.models import LeagueSettings
+
+        team = Team.objects.create(full_name="Alpha Club", short_name="Alpha", abbreviation="ALP")
+        other = Team.objects.create(full_name="Beta Club", short_name="Beta", abbreviation="BET")
+        current = LeagueSettings.year()
+        Transaction.objects.create(
+            date=datetime.date(current - 1, 12, 1), raw_player="New Deal", raw_transaction_type="Trade",
+            team=team, acquiring_team=other,
+        )
+        Transaction.objects.create(
+            date=datetime.date(current - 1, 12, 2), raw_player="New Release", raw_transaction_type="Release", team=team,
+        )
+        Transaction.objects.create(
+            date=datetime.date(current - 1, 6, 1), raw_player="Old Release", raw_transaction_type="Release", team=team,
+        )
+
+        self.client.force_login(User.objects.create_user(email="log-year@example.com", password="secret"))
+        page = self.client.get("/transactions/")
+        body = page.content.decode()
+        self.assertIn(f"{current} trades (1)", body)
+        self.assertIn(f"{current} transactions (1)", body)
+        self.assertLess(body.index(f">{current} trades ("), body.index(f">{current} transactions ("))
+        self.assertIn("New Deal", body)
+        self.assertNotIn("Old Release", body)
+        self.assertIn(f'href="?year={current - 1}"', body)
+
+        older = self.client.get(f"/transactions/?year={current - 1}")
+        self.assertContains(older, "Old Release")
+        self.assertNotContains(older, "New Release")

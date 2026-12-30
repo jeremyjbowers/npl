@@ -432,6 +432,33 @@
     font-weight: 700;
   }
 
+  /* League-year tabs on the transactions pages. */
+  .year-tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.9rem;
+    border-bottom: 1px solid #9ca3af;
+  }
+
+  .year-tabs a {
+    padding: 0.2rem 0.7rem;
+    border: 1px solid #d1d5db;
+    border-bottom: 0;
+    background: #f3f4f6;
+    font-size: 0.875rem;
+    text-decoration: underline;
+  }
+
+  .year-tabs a.is-current {
+    background: #fff;
+    border-color: #9ca3af;
+    font-weight: 700;
+    text-decoration: none;
+    margin-bottom: -1px;
+    padding-bottom: calc(0.2rem + 1px);
+  }
+
   .trade-card {
     margin: 0.5rem 0;
     overflow-x: auto;

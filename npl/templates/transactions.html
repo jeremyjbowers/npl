@@ -1,20 +1,20 @@
 {% extends "base.html" %}
 
-{% block title %}{{ log_title }} — The NPL{% endblock %}
+{% block title %}{{ log_year }} {{ log_title|lower }} — The NPL{% endblock %}
 
 {% block content %}
-<header class="mb-4">
+<header class="mb-3">
     <h1 class="text-2xl font-bold">{{ log_title }}</h1>
     <p class="mt-1 max-w-xl text-sm">{{ log_summary }} <a class="underline" href="/transactions/roundup/">Roster check</a> lists clubs that still have to waive, drop, or reclassify someone.</p>
     <p class="mt-1 text-sm">
         {% if log_mode == "trades" %}
-        <a class="underline" href="/transactions/other/">Other transactions</a>
+        <a class="underline" href="/transactions/?year={{ log_year }}">All transactions</a> · <a class="underline" href="/transactions/other/?year={{ log_year }}">Other transactions</a>
         {% elif log_mode == "other" %}
-        <a class="underline" href="/transactions/trades/">Trades</a>
+        <a class="underline" href="/transactions/?year={{ log_year }}">All transactions</a> · <a class="underline" href="/transactions/trades/?year={{ log_year }}">Trades</a>
         {% else %}
-        <a class="underline" href="/transactions/trades/">Trades</a>
-        and
-        <a class="underline" href="/transactions/other/">other transactions</a>
+        <a class="underline" href="/transactions/trades/?year={{ log_year }}">Trades</a>
+        ·
+        <a class="underline" href="/transactions/other/?year={{ log_year }}">Other transactions</a>
         {% endif %}
     </p>
     {% if owner_team or user.is_staff %}
@@ -22,40 +22,48 @@
     {% elif not user.is_authenticated %}
     <p class="mt-2 text-sm"><a class="underline" href="/accounts/login/">Log in</a> to file a transaction. The form lists every move a club can send.</p>
     {% endif %}
+    <nav class="year-tabs" aria-label="League years">
+        {% for y in log_years %}
+        <a href="?year={{ y }}" class="{% if y == log_year %}is-current{% endif %}"{% if y == log_year %} aria-current="page"{% endif %}>{{ y }}</a>
+        {% endfor %}
+    </nav>
 </header>
 
-{% include "includes/pagination.html" %}
-
-{% if trade_years %}
-{% for group in trade_years %}
-<h2 class="trade-year">{{ group.year }} trades ({{ group.blocks|length }}{% if page_obj.has_other_pages %} on this page{% endif %})</h2>
-<div class="overflow-x-auto">
-    <table class="trade-table">
-        <thead>
-            <tr>
-                <th scope="col">Date</th>
-                {% for n in group.side_numbers %}<th scope="col">Team {{ n }} receives</th>{% endfor %}
-            </tr>
-        </thead>
-        <tbody>
-            {% for block in group.blocks %}
-            {% include "includes/trade_row.html" with show_notes=True date_format="n/j" %}
-            {% endfor %}
-        </tbody>
-    </table>
-</div>
-{% endfor %}
-{% else %}
-{% for block in blocks %}
-    {% if block.kind == "trade" %}
-        {% include "includes/trade_card.html" with show_notes=True %}
+{% if trade_group %}
+<section>
+    <h2 class="trade-year">{{ log_year }} trades ({{ trade_count }})</h2>
+    {% if trade_group.blocks %}
+    <div class="overflow-x-auto">
+        <table class="trade-table">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    {% for n in trade_group.side_numbers %}<th scope="col">Team {{ n }} receives</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for block in trade_group.blocks %}
+                {% include "includes/trade_row.html" with show_notes=True date_format="n/j" %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
     {% else %}
-        {% include "includes/transaction_rows.html" with rows=block.rows show_notes=True %}
+    <p class="text-sm">No trades in {{ log_year }}.</p>
     {% endif %}
-{% empty %}
-<p>{{ empty_message }}</p>
-{% endfor %}
+</section>
 {% endif %}
 
-{% include "includes/pagination.html" %}
+{% if page_obj %}
+<section>
+    <h2 class="trade-year">{{ log_year }} transactions ({{ page_obj.paginator.count }})</h2>
+    {% if other_rows %}
+    {% if page_obj.paginator.num_pages > 1 %}{% include "includes/pagination.html" %}{% endif %}
+    {% include "includes/transaction_rows.html" with rows=other_rows show_notes=True %}
+    {% if page_obj.paginator.num_pages > 1 %}{% include "includes/pagination.html" %}{% endif %}
+    {% else %}
+    <p class="text-sm">No other transactions in {{ log_year }}.</p>
+    {% endif %}
+</section>
+{% endif %}
 {% endblock %}
