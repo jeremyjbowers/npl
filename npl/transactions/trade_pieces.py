@@ -6,6 +6,7 @@ Sheet rows store names as "Last, First" and picks as "DockHounds 1st";
 site rows store "First Last" and link the DraftPick through the proposal.
 """
 
+import datetime
 import re
 
 from npl.transactions.catalog import (
@@ -20,6 +21,26 @@ from npl.transactions.catalog import (
 )
 
 PLAYER, PICK, OTHER = 0, 1, 2
+
+# Rule 4 draft days. Only picks in the next upcoming draft can be traded
+# (rule 6.1.7.3), so a sheet pick with no year belongs to the first draft
+# on or after the trade date. Years not listed fall back to DEFAULT_DRAFT_DAY.
+RULE4_DRAFT_DATES = {
+    2027: datetime.date(2027, 3, 7),  # tentative, from the league calendar
+}
+DEFAULT_DRAFT_DAY = (3, 7)
+
+
+def draft_day(year):
+    return RULE4_DRAFT_DATES.get(year) or datetime.date(year, *DEFAULT_DRAFT_DAY)
+
+
+def pick_year_for(when):
+    """The Rule 4 draft a pick traded on ``when`` is for."""
+    if not when:
+        return ""
+    year = when.year
+    return str(year if when <= draft_day(year) else year + 1)
 
 SITE_PICK = re.compile(r"(?P<year>\d{4})\s+Rule\s*4,\s*(?P<round>[^,(]+?)(?:,\s*#\d+)?\s*\((?P<club>[^)]+)\)", re.I)
 SHEET_PICK = re.compile(
@@ -92,7 +113,7 @@ def _linked_pick(row):
     return None
 
 
-def _pick_text(row, clubs):
+def _pick_text(row, clubs, when=None):
     """Returns (text, used_note)."""
     pick = _linked_pick(row)
     if pick is not None:
@@ -118,7 +139,7 @@ def _pick_text(row, clubs):
             return out, text == (getattr(row, "notes", None) or "").strip()
         match = SHEET_PICK.match(text)
         if match:
-            year = match["year"] or match["year2"] or ""
+            year = match["year"] or match["year2"] or ("" if rule5 else pick_year_for(when))
             parts = [clubs.code(label=match["club"]), year, round_text(match["round"])]
             out = " ".join(part for part in parts if part)
             if rule5:
@@ -132,7 +153,7 @@ def _money(row):
     return f"${amount:,.0f}" if amount else ""
 
 
-def piece_for(row, clubs):
+def piece_for(row, clubs, when=None):
     """{"order", "text", "player_id", "row", "used_note"} for one receipt."""
     raw_player = (getattr(row, "raw_player", None) or "").strip()
     asset = sheet_asset_type(raw_player)
@@ -144,7 +165,7 @@ def piece_for(row, clubs):
         text = f"{position} {name}".strip()
         return {"order": PLAYER, "text": text, "player_id": row.player_id, "row": row, "used_note": False}
     if asset == ASSET_DRAFT_PICK or getattr(row, "raw_draft_pick", None) or _linked_pick(row) is not None:
-        text, used_note = _pick_text(row, clubs)
+        text, used_note = _pick_text(row, clubs, when or getattr(row, "date", None))
         return {"order": PICK, "text": text, "player_id": None, "row": row, "used_note": used_note}
     note = (getattr(row, "notes", None) or "").strip()
     if asset == ASSET_CASH:
@@ -166,7 +187,7 @@ def piece_for(row, clubs):
     return {"order": OTHER, "text": text, "player_id": None, "row": row, "used_note": used_note}
 
 
-def pieces_for(rows, clubs):
+def pieces_for(rows, clubs, when=None):
     """Players, then picks, then everything else; each group keeps its order."""
-    pieces = [piece_for(row, clubs) for row in rows]
+    pieces = [piece_for(row, clubs, when) for row in rows]
     return sorted(pieces, key=lambda piece: piece["order"])

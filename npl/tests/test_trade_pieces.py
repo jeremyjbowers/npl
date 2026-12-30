@@ -1,3 +1,4 @@
+import datetime
 from types import SimpleNamespace
 
 from django.test import SimpleTestCase
@@ -34,10 +35,18 @@ class TradePieceTests(SimpleTestCase):
             row(raw_player="Draft Pick", raw_draft_pick="2027 Rule 4, Round 2, #30 (Tobacconists)"),
             row(raw_player="Basallo, Samuel", player_id="694212", player=SimpleNamespace(position="C", name="Samuel Basallo")),
         ]
-        pieces = pieces_for(rows, FakeClubs())
+        pieces = pieces_for(rows, FakeClubs(), datetime.date(2026, 12, 24))
         self.assertEqual(
             [piece["text"] for piece in pieces],
-            ["C Samuel Basallo", "HOUND 1st Round", "DUR 2027 2nd Round", "$750,000 cash"],
+            ["C Samuel Basallo", "HOUND 2027 1st Round", "DUR 2027 2nd Round", "$750,000 cash"],
         )
         self.assertEqual([piece["order"] for piece in pieces][:2], [PLAYER, PICK])
         self.assertTrue(pieces[1]["used_note"])
+
+    def test_pick_year_is_the_next_draft(self):
+        from npl.transactions.trade_pieces import pick_year_for
+
+        self.assertEqual(pick_year_for(datetime.date(2025, 7, 7)), "2026")
+        self.assertEqual(pick_year_for(datetime.date(2026, 12, 24)), "2027")
+        self.assertEqual(pick_year_for(datetime.date(2027, 3, 7)), "2027")
+        self.assertEqual(pick_year_for(datetime.date(2027, 3, 8)), "2028")

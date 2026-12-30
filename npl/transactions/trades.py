@@ -343,7 +343,7 @@ def _trade_block(rows, clubs=None):
     for bucket in receipts:
         if bucket["team"] is None:
             bucket["code"] = clubs.code(label=bucket["label"])
-        bucket["pieces"] = pieces_for(bucket["rows"], clubs)
+        bucket["pieces"] = pieces_for(bucket["rows"], clubs, block["date"])
         for piece in bucket["pieces"]:
             if piece["used_note"]:
                 piece["row"].card_note = ""
