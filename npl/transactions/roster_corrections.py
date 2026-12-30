@@ -2,8 +2,8 @@
 
 In the offseason every player is on the 40-man or in the minors: assigned
 outright, non-roster, Double-A, or Single-A. Options end with the season,
-and the end-of-season IL ends with it too. A player the site still shows on
-option, on the end-of-season IL, in Triple-A with no assignment, or in two
+and every injured list ends with it too. A player the site still shows on
+option, on any IL (7-day, 56-day, or end-of-season), in Triple-A with no assignment, or in two
 sections at once is in between. ``find_problems`` lists those players and
 ``set_status`` moves one into a named section.
 
@@ -144,6 +144,12 @@ def _problem(player, phase):
     offseason = phase == models.Season.OFFSEASON
     if offseason and player.roster_tripleA_option:
         return "He is on option in the offseason. Options end with the season.", "mlb"
+    if offseason and (player.roster_7dayIL or player.roster_56dayIL):
+        return (
+            "He is on the 7-day or 56-day IL in the offseason. Those lists end with the "
+            "season, so he goes back to the 40-man.",
+            "mlb",
+        )
     if offseason and player.roster_eosIL:
         return (
             "He is on the end-of-season IL in the offseason. Rule 8.2.1 takes him off it "
