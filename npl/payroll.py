@@ -149,12 +149,57 @@ def ledger_book_years(team, book):
 
     These are the changes to the club's cash reserves or IFA pool: lines
     loaded from the club books (carried reserves, distributed funds,
-    penalties) and lines that posted trades and signings wrote.
+    penalties) and lines that posted trades and signings wrote. Cash
+    reserves carried into a year after the league year are calculated
+    (see ``carry_cash_reserves``).
     """
     entries = models.ClubLedgerEntry.objects.filter(team=team, book=book).order_by(
         "year", "row_order", "id"
     )
+    if book == models.ClubLedgerEntry.CASH:
+        entries = carry_cash_reserves(entries)
     return _ledger_years(entries)
+
+
+CARRIED_RESERVES_LABEL = "Carried $ Reserves (Prior Seasons)"
+
+
+def is_carried_reserves_entry(entry):
+    """The cash line that opens a year with what the club had left the year before."""
+    return entry.book == models.ClubLedgerEntry.CASH and _fold(entry.label) == _fold(CARRIED_RESERVES_LABEL)
+
+
+def carry_cash_reserves(entries, league_year=None):
+    """One club's cash lines, with each future year's carried reserves calculated.
+
+    A year after the league year opens with what the club has at the end of
+    the year before: that year's cash lines, summed. The club books sheet
+    stored those as fixed numbers, so a later cash change (a buyout, a
+    trade) never reached them. The league year's own carried reserves and
+    every earlier year are left as stored. Only the amount in memory
+    changes; the stored line is not written. ``entries`` are in year order.
+    """
+    league_year = int(league_year or models.LeagueSettings.year())
+    entries = list(entries)
+    totals = {}
+    for entry in entries:
+        if entry.year > league_year and is_carried_reserves_entry(entry) and entry.year - 1 in totals:
+            entry.stored_amount = entry.amount
+            entry.amount = totals[entry.year - 1]
+        totals[entry.year] = totals.get(entry.year, 0) + entry.amount
+    return entries
+
+
+def cash_book(team, year=None):
+    """The club's cash lines for ``year`` (default every year), reserves carried."""
+    entries = carry_cash_reserves(
+        models.ClubLedgerEntry.objects.filter(team=team, book=models.ClubLedgerEntry.CASH).order_by(
+            "year", "row_order", "id"
+        )
+    )
+    if year is None:
+        return entries
+    return [entry for entry in entries if entry.year == int(year)]
 
 
 def carried_salary(team, year):
