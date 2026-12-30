@@ -447,25 +447,8 @@ def team_transactions(request, short_name):
     """Transactions tab: posted ledger lines that involve this club, newest first."""
     context = _team_context(request, short_name, "transactions")
     team = context["team"]
-    rows = (
-        models.Transaction.objects.filter(
-            Q(team=team) | Q(acquiring_team=team) | Q(trade__teams=team)
-        )
-        .distinct()
-        .select_related("player", "team", "acquiring_team", "transaction_type", "trade")
-        .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
-        .prefetch_related(*trade_card_prefetches())
-        .order_by("-date", "-id")
-    )
-    paginator = Paginator(rows, TEAM_LOG_PAGE_SIZE)
-    try:
-        page = paginator.page(request.GET.get("page"))
-    except PageNotAnInteger:
-        page = paginator.page(1)
-    except EmptyPage:
-        page = paginator.page(paginator.num_pages)
-    context["page_obj"] = page
-    context["blocks"] = group_log(page.object_list)
+    rows = _ledger_rows().filter(Q(team=team) | Q(acquiring_team=team) | Q(trade__teams=team)).distinct()
+    context.update(year_log(request, rows, "all", TEAM_LOG_PAGE_SIZE))
 
     from npl import team_pending
 
@@ -1391,27 +1374,28 @@ LOG_PAGES = {
 TRANSACTION_LOG_PAGE_SIZE = 250
 
 
-def _log_years(seasons):
-    """League years that have ledger rows, newest first, always including this one."""
+def _log_years(rows, seasons):
+    """League years that have rows in ``rows``, newest first, always including this one."""
     from django.db.models import Max, Min
 
     current = models.LeagueSettings.year()
-    span = models.Transaction.objects.exclude(date=None).aggregate(first=Min("date"), last=Max("date"))
+    span = rows.exclude(date=None).aggregate(first=Min("date"), last=Max("date"))
     years = {current}
     if span["first"] and span["last"]:
         first = league_year_of(span["first"], seasons)
         last = league_year_of(span["last"], seasons)
-        years.update(range(first, max(last, first) + 1))
+        years.update(range(min(first, current), max(last, current) + 1))
     return sorted(years, reverse=True), current
 
 
-def transactions(request, mode="all"):
-    context = utils.build_context(request)
-    mode = mode if mode in LOG_PAGES else "all"
-    page = LOG_PAGES[mode]
+def year_log(request, rows, mode="all", page_size=TRANSACTION_LOG_PAGE_SIZE):
+    """One league year of ``rows``: the trade table, then the other moves, paged.
 
+    The year comes from ?year= (default: the league year). Returns the
+    context includes/year_log.html reads.
+    """
     seasons = list(models.Season.objects.exclude(year_start=None).exclude(year_end=None))
-    years, current = _log_years(seasons)
+    years, current = _log_years(rows, seasons)
     try:
         year = int(request.GET.get("year") or current)
     except ValueError:
@@ -1419,26 +1403,13 @@ def transactions(request, mode="all"):
     if year not in years:
         year = current
     first_day, last_day = league_year_range(year, seasons)
+    rows = rows.filter(date__gte=first_day, date__lte=last_day)
 
-    rows = (
-        models.Transaction.objects.filter(date__gte=first_day, date__lte=last_day)
-        .select_related("player", "team", "acquiring_team", "transaction_type", "trade")
-        .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
-        .prefetch_related(*trade_card_prefetches())
-        .order_by("-date", "-id")
-    )
-
-    # Trades: every deal of the year in one table.
-    trade_count = 0
+    context = {"log_mode": mode, "log_year": year, "log_years": years, "q_string": f"year={year}"}
     if mode in ("all", "trades"):
-        trade_blocks = group_log(rows.filter(trade_rows_q()))
-        context["trade_group"] = trade_table(trade_blocks, year)
-        trade_count = len(context["trade_group"]["blocks"])
-
-    # Everything else: the year's other moves, paged.
+        context["trade_group"] = trade_table(group_log(rows.filter(trade_rows_q())), year)
     if mode in ("all", "other"):
-        other_rows = rows.exclude(trade_rows_q())
-        paginator = Paginator(other_rows, TRANSACTION_LOG_PAGE_SIZE)
+        paginator = Paginator(rows.exclude(trade_rows_q()), page_size)
         try:
             other_page = paginator.page(request.GET.get("page"))
         except PageNotAnInteger:
@@ -1448,15 +1419,27 @@ def transactions(request, mode="all"):
         context["page_obj"] = other_page
         context["transactions"] = other_page
         context["other_rows"] = list(other_page.object_list)
+        context["show_other"] = True
+    return context
 
-    context["log_mode"] = mode
+
+def _ledger_rows():
+    return (
+        models.Transaction.objects.select_related("player", "team", "acquiring_team", "transaction_type", "trade")
+        .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
+        .prefetch_related(*trade_card_prefetches())
+        .order_by("-date", "-id")
+    )
+
+
+def transactions(request, mode="all"):
+    context = utils.build_context(request)
+    mode = mode if mode in LOG_PAGES else "all"
+    page = LOG_PAGES[mode]
+    context.update(year_log(request, _ledger_rows(), mode))
     context["log_title"] = page["title"]
     context["log_summary"] = page["summary"]
     context["empty_message"] = page["empty"]
-    context["log_year"] = year
-    context["log_years"] = years
-    context["trade_count"] = trade_count
-    context["q_string"] = f"year={year}"
     return render(request, "transactions.html", context)
 
 def robots_txt(request):
