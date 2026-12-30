@@ -149,13 +149,13 @@ def plan(year=None, club=None):
         if signed:
             continue
         if fa_note:
-            rows.append(_row(cy, service, UNCLEAR, f"notes say: {notes}"))
+            rows.append(_row(cy, service, UNCLEAR, f"notes say: {notes}", super_two=super_two))
             continue
         if service is None:
-            rows.append(_row(cy, None, UNCLEAR, "no service time on file"))
+            rows.append(_row(cy, None, UNCLEAR, "no service time on file", super_two=super_two))
             continue
         if cy.amount and cy.amount >= BIG_SALARY:
-            rows.append(_row(cy, service, UNCLEAR, "salary of $10M or more with no note saying why"))
+            rows.append(_row(cy, service, UNCLEAR, "salary of $10M or more with no note saying why", super_two=super_two))
             continue
         prior_class = prior.salary_class if prior is not None else None
         if prior is not None and prior.salary_class in TENDER_CLASSES:
@@ -165,18 +165,18 @@ def plan(year=None, club=None):
                 reason = f"{year - 1} was the league minimum, also marked guaranteed"
             else:
                 rows.append(
-                    _row(cy, service, UNCLEAR, f"{year - 1} was a guaranteed ${prior.amount or 0:,} with no note")
+                    _row(cy, service, UNCLEAR, f"{year - 1} was a guaranteed ${prior.amount or 0:,} with no note", super_two=super_two)
                 )
                 continue
         elif prior is None:
             if minimum and cy.amount == minimum:
                 reason = f"no {year - 1} salary; {year} is the league minimum"
             else:
-                rows.append(_row(cy, service, UNCLEAR, f"no {year - 1} salary on this contract"))
+                rows.append(_row(cy, service, UNCLEAR, f"no {year - 1} salary on this contract", super_two=super_two))
                 continue
         else:
             rows.append(
-                _row(cy, service, UNCLEAR, f"{year - 1} was {prior.get_salary_class_display().lower()}")
+                _row(cy, service, UNCLEAR, f"{year - 1} was {prior.get_salary_class_display().lower()}", super_two=super_two)
             )
             continue
         new_class = tender_class(service, super_two, prior_class)
@@ -186,8 +186,14 @@ def plan(year=None, club=None):
     return {"year": year, "super_two": super_two, "rows": rows}
 
 
-def _row(cy, service, group, reason, new_class=None):
+def _row(cy, service, group, reason, new_class=None, super_two=None, prior_class=None):
     contract = cy.contract
+    if new_class is None and group == UNCLEAR:
+        # What it would become with --include-unclear. No service on file is
+        # a new contract at the minimum, so the youngest class.
+        new_class = tender_class(service if service is not None else Decimal(0), super_two, prior_class)
+    if new_class is None and group == CHECK:
+        new_class = GUARANTEED
     return {
         "id": cy.pk,
         "club": contract.team.abbreviation if contract.team_id else "",
@@ -204,14 +210,25 @@ def _row(cy, service, group, reason, new_class=None):
 
 
 @transaction.atomic
-def apply(rows):
-    """Write the relabel rows. Only salary_class changes; no money moves."""
+def apply(rows, include_unclear=False, fix_check=False, keep=()):
+    """Write the chosen rows. Only salary_class changes; no money moves.
+
+    The relabel group always. The unclear group with ``include_unclear``,
+    the check group (tender label back to guaranteed) with ``fix_check``.
+    A player whose mlb_id is in ``keep`` is never changed.
+    """
+    keep = {str(item).strip() for item in keep if str(item).strip()}
+    groups = {RELABEL}
+    if include_unclear:
+        groups.add(UNCLEAR)
+    if fix_check:
+        groups.add(CHECK)
     changed = 0
     for row in rows:
-        if row["group"] != RELABEL or not row["new_class"]:
+        if row["group"] not in groups or not row["new_class"] or str(row["mlb_id"]) in keep:
             continue
         cy = models.ContractYear.objects.select_for_update().get(pk=row["id"])
-        if cy.salary_class != GUARANTEED:
+        if cy.salary_class != row["current"]:
             continue
         cy.salary_class = row["new_class"]
         cy.save(update_fields=["salary_class", "last_modified"])

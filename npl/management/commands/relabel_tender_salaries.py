@@ -20,7 +20,8 @@ class Command(BaseCommand):
         "do not change. Lists three groups: relabel, unclear (left alone), and "
         "check (already labeled a tender but looks like a signed deal). "
         "Arguments: --year, --club ABBR, --group relabel|unclear|check, --compact, "
-        "--confirm. Without --confirm, nothing is written."
+        "--include-unclear, --fix-check, --keep MLBID,MLBID, --confirm. "
+        "Without --confirm, nothing is written."
     )
 
     def add_arguments(self, parser):
@@ -32,6 +33,17 @@ class Command(BaseCommand):
             action="store_true",
             help="One short line per player (fits a scheduled-job log for one club).",
         )
+        parser.add_argument(
+            "--include-unclear",
+            action="store_true",
+            help="With --confirm, also relabel the unclear group to its suggested class.",
+        )
+        parser.add_argument(
+            "--fix-check",
+            action="store_true",
+            help="With --confirm, set the check group (tender label, 6+ years or signed) to guaranteed.",
+        )
+        parser.add_argument("--keep", default="", help="Comma-separated mlb_ids never to change.")
         parser.add_argument("--confirm", action="store_true", help="Write the relabel group.")
 
     def handle(self, *args, **options):
@@ -64,7 +76,12 @@ class Command(BaseCommand):
             f"check {counts.get('check', 0)}. Super Two line {line_text}."
         )
         if options["confirm"]:
-            changed = tender_labels.apply(rows)
+            changed = tender_labels.apply(
+                rows,
+                include_unclear=options["include_unclear"],
+                fix_check=options["fix_check"],
+                keep=options["keep"].split(","),
+            )
             self.stdout.write(f"Relabeled {changed} salaries. Payroll and cap space are unchanged.")
         else:
             self.stdout.write("Nothing written. Pass --confirm to relabel.")
