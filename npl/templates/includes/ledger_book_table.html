@@ -1,30 +1,28 @@
-{% load humanize %}{% if years %}
+{% load humanize %}{% comment %}One year of one Financials book. book: {year, lines, total} or None; any: the club has lines in other years; noun: "carried salary"; heading: the change column's header.{% endcomment %}{% if book %}
 <div class="overflow-x-auto">
     <table class="sheet">
         <thead>
             <tr>
-                <th scope="col">Year</th>
-                <th scope="col">Change</th>
+                <th scope="col">{{ heading }}</th>
                 <th scope="col" class="text-right">Amount</th>
             </tr>
         </thead>
         <tbody>
-            {% for year in years %}
-            {% for line in year.lines %}
+            {% for line in book.lines %}
             <tr>
-                <td>{{ line.year }}</td>
                 <td class="whitespace-normal">{% if line.label %}{{ line.label }}{% endif %}{% if line.label and line.detail %} · {% endif %}{% if line.detail %}{{ line.detail }}{% endif %}{% if not line.label and not line.detail %}—{% endif %}</td>
                 <td class="text-right">{% if line.amount < 0 %}−${{ line.amount|stringformat:"d"|slice:"1:"|intcomma }}{% else %}${{ line.amount|intcomma }}{% endif %}</td>
             </tr>
             {% endfor %}
             <tr class="band">
-                <th scope="row" colspan="2">{{ year.year }} {{ total_label }}</th>
-                <td class="text-right">{% if year.total < 0 %}−${{ year.total|stringformat:"d"|slice:"1:"|intcomma }}{% else %}${{ year.total|intcomma }}{% endif %}</td>
+                <th scope="row">{{ book.year }} {{ total_label }}</th>
+                <td class="text-right">{% if book.total < 0 %}−${{ book.total|stringformat:"d"|slice:"1:"|intcomma }}{% else %}${{ book.total|intcomma }}{% endif %}</td>
             </tr>
-            {% endfor %}
         </tbody>
     </table>
 </div>
+{% elif any %}
+<p class="text-sm">No {{ noun }} in {{ year }}.</p>
 {% else %}
-<p>{{ empty_text }}</p>
+<p class="text-sm">No {{ noun }} {% if noun == "carried salary" %}is{% else %}are{% endif %} on the books.</p>
 {% endif %}

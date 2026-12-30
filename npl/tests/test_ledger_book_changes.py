@@ -65,10 +65,34 @@ class LedgerBookChangesTests(TestCase):
         self.assertContains(response, "−$500,000")
         self.assertContains(response, "2027 total")
         self.assertContains(response, "$10,682,283")
-        self.assertContains(response, "−$250,000")
         self.assertGreater(page.index("From GmbH (proposal #13)"), ifa_at)
         self.assertContains(response, "2027 net change")
         self.assertNotContains(response, "Someone else's cash")
+        # 2026 is its own tab.
+        self.assertNotContains(response, "Luxury tax")
+        response = self.client.get("/teams/tobacconists/financials/?year=2026")
+        self.assertContains(response, "Luxury tax")
+        self.assertContains(response, "−$250,000")
+        self.assertNotContains(response, "NPL Distributed Funds")
+        self.assertContains(response, "No IFA pool changes in 2026.")
+        self.assertContains(response, "No carried salary in 2026.")
+
+    def test_year_tabs_open_on_the_league_year(self):
+        ClubLedgerEntry.objects.create(
+            team=self.team, year=2029, book=ClubLedgerEntry.CASH, label="NPL Distributed Funds", amount=4_750_000
+        )
+        response = self.client.get("/teams/tobacconists/financials/")
+        self.assertEqual(response.context["book_years"], [2026, 2027, 2029])
+        self.assertEqual(response.context["book_year"], 2027)
+        self.assertContains(response, 'href="?year=2029#financials"')
+        self.assertContains(response, 'class="is-current" aria-current="page">2027</a>')
+        # An unknown or bad year falls back to the league year.
+        for value in ("1999", "abc"):
+            response = self.client.get(f"/teams/tobacconists/financials/?year={value}")
+            self.assertEqual(response.context["book_year"], 2027)
+        response = self.client.get("/teams/tobacconists/financials/?year=2029")
+        self.assertContains(response, "2029 total")
+        self.assertContains(response, "No carried salary in 2029.")
 
     def test_a_club_with_no_lines_says_so(self):
         Team.objects.create(full_name="Empty Club", short_name="Empty", abbreviation="EMP")
