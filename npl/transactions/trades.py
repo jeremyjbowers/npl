@@ -234,6 +234,7 @@ def receipts_for(rows):
         if key not in index:
             index[key] = {
                 "label": label,
+                "code": (getattr(team, "abbreviation", None) or label) if team is not None else label,
                 "team": team if getattr(team, "short_name", None) else None,
                 "rows": [],
             }
@@ -340,6 +341,8 @@ def _trade_block(rows, clubs=None):
         "omitted_notes": _card_notes(shown),
     }
     for bucket in receipts:
+        if bucket["team"] is None:
+            bucket["code"] = clubs.code(label=bucket["label"])
         bucket["pieces"] = pieces_for(bucket["rows"], clubs)
         for piece in bucket["pieces"]:
             if piece["used_note"]:
@@ -459,3 +462,35 @@ def attach_carried_salary(proposal, assets=None):
                 carried.append({"year": row.get("year"), "payers": others, "salary": salary})
         asset.carried = carried
     return assets
+
+
+def league_year_of(when, seasons=None):
+    """The league year a date falls in: a Season's year_start..year_end, else Nov 1 turnover."""
+    if when is None:
+        return None
+    for season in seasons or ():
+        if season.year_start and season.year_end and season.year_start <= when <= season.year_end:
+            return int(season.year)
+    return when.year + 1 if when.month >= 11 else when.year
+
+
+def trades_by_year(blocks):
+    """Trade blocks in groups of one league year, newest first, order kept."""
+    from npl.models import Season
+
+    seasons = list(Season.objects.exclude(year_start=None).exclude(year_end=None))
+    groups = []
+    for block in blocks:
+        if block.get("kind") != "trade":
+            continue
+        year = league_year_of(block.get("date"), seasons)
+        if not groups or groups[-1]["year"] != year:
+            groups.append({"year": year, "blocks": []})
+        groups[-1]["blocks"].append(block)
+    for group in groups:
+        group["sides"] = max((len(block["receipts"]) for block in group["blocks"]), default=2)
+        group["sides"] = max(group["sides"], 2)
+        group["side_numbers"] = list(range(1, group["sides"] + 1))
+        for block in group["blocks"]:
+            block["pad"] = group["sides"] - len(block["receipts"])
+    return groups

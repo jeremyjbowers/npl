@@ -76,9 +76,9 @@ class ClubCodes:
         if not key:
             return ""
         if key not in self._cache:
-            from npl.transactions.clubs import team_for_label
+            from npl.transactions.clubs import franchise_number, team_for_label
 
-            found = team_for_label(key)
+            found = team_for_label(key) if franchise_number(key) is not None else None
             self._cache[key] = (found.abbreviation if found and found.abbreviation else key)
         return self._cache[key]
 

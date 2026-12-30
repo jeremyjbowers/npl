@@ -38,6 +38,7 @@ from npl.transactions.trades import (
     receives_for_proposal,
     attach_carried_salary,
     trade_card_prefetches,
+    trades_by_year,
     trade_rows_q,
 )
 from .forms import CLOSED_CONTRACT_FORMS, TRANSACTION_FORM_MAP, transaction_menu, TransactionTypeForm
@@ -1418,6 +1419,8 @@ def transactions(request, mode="all"):
     context['transactions'] = transactions_page
     context['page_obj'] = transactions_page
     context["blocks"] = group_log(transactions_page.object_list)
+    if mode == "trades":
+        context["trade_years"] = trades_by_year(context["blocks"])
     context["log_mode"] = mode if mode in LOG_PAGES else "all"
     context["log_title"] = page["title"]
     context["log_summary"] = page["summary"]

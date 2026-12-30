@@ -34,6 +34,8 @@ def _row(**kwargs):
 
 
 class GroupingTests(SimpleTestCase):
+    # Trade cards look up club abbreviations for names in the sheet.
+    databases = {"default"}
     def test_adjacent_pieces_between_the_same_clubs_are_one_trade(self):
         alpha_beta = [
             _row(id=1, raw_team="Alpha", raw_acquiring_team="Beta"),
@@ -162,9 +164,9 @@ class PostedTradeTests(TestCase):
         self.client.force_login(self.user)
         log = self.client.get("/transactions/")
         self.assertContains(log, f'id="trade-{trade.public_id}"')
-        self.assertContains(log, "Alpha and Beta")
-        self.assertContains(log, ">Beta</a> received")
-        self.assertContains(log, ">Alpha</a> received")
+        self.assertContains(log, "ALP</a></span> receives")
+        self.assertContains(log, ">BET</a></span> receives")
+        self.assertContains(log, ">ALP</a></span> receives")
         self.assertContains(log, "Deal Player")
         self.assertContains(log, "$500,000")
         self.assertContains(log, f'href="/players/{self.player.mlb_id}/"')
@@ -200,9 +202,9 @@ class PostedTradeTests(TestCase):
             acquiring_team=self.team,
         )
         home = self.client.get("/")
-        self.assertContains(home, "Alpha and Beta")
-        self.assertContains(home, ">Alpha</a> received")
-        self.assertContains(home, ">Beta</a> received")
+        self.assertContains(home, "ALP</a></span> receives")
+        self.assertContains(home, ">ALP</a></span> receives")
+        self.assertContains(home, ">BET</a></span> receives")
         self.assertContains(home, "Player A")
         self.assertContains(home, "Player B")
         self.assertContains(home, 'class="trade-card"')
@@ -229,7 +231,8 @@ class PostedTradeTests(TestCase):
         trades = self.client.get("/transactions/trades/")
         other = self.client.get("/transactions/other/")
         self.assertContains(trades, "Deal Player")
-        self.assertContains(trades, 'class="trade-card"')
+        self.assertContains(trades, 'class="trade-row"')
+        self.assertContains(trades, "trades (1)")
         self.assertContains(trades, "1 total")
         self.assertNotContains(trades, "Released Player")
         self.assertContains(other, "Released Player")
@@ -237,6 +240,7 @@ class PostedTradeTests(TestCase):
         self.assertContains(other, "1 total")
         self.assertNotContains(other, "Deal Player")
         self.assertNotContains(other, 'class="trade-card"')
+        self.assertNotContains(other, 'class="trade-row"')
         self.assertContains(trades, 'href="/transactions/other/"')
         self.assertContains(other, 'href="/transactions/trades/"')
         self.assertContains(trades, ">Trades</a>")

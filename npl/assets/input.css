@@ -425,44 +425,96 @@
     font-size: 0.875rem;
   }
 
-  /* Posted trades: one thin rule per deal, each club's haul on one line. */
+  /* Posted trades: a bordered table, one row per deal, one cell per club. */
+  .trade-year {
+    margin: 1.25rem 0 0.4rem;
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
   .trade-card {
-    border-top: 1px solid #d1d5db;
-    padding: 0.45rem 0 0.5rem;
-    font-size: 0.875rem;
-    line-height: 1.35;
+    margin: 0.5rem 0;
+    overflow-x: auto;
   }
 
-  .trade-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0 0.6rem;
+  .trade-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.8125rem;
+    line-height: 1.4;
   }
 
-  .trade-meta,
+  .trade-table th,
+  .trade-table td {
+    border: 1px solid #d1d5db;
+    padding: 0.3rem 0.5rem;
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  .trade-table th {
+    background: #f3f4f6;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .trade-table .trade-date {
+    width: 1%;
+    white-space: nowrap;
+  }
+
+  .trade-table .trade-side {
+    width: 49%;
+  }
+
+  .trade-club {
+    font-weight: 700;
+  }
+
   .trade-note {
     font-size: 0.75rem;
     color: #4b5563;
   }
 
-  .trade-sides {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-    gap: 0.15rem 1.5rem;
-    max-width: 60rem;
-    margin-top: 0.15rem;
-  }
+  /* Phones: date beside the deal, each club's line under the other. */
+  @media (max-width: 39.99rem) {
+    .trade-table thead {
+      display: none;
+    }
 
-  /* Wrapped lines indent under the club name. */
-  .trade-side {
-    padding-left: 1rem;
-    text-indent: -1rem;
-  }
+    .trade-table tr {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      border: 1px solid #d1d5db;
+      border-top: 0;
+    }
 
-  .trade-club {
-    font-weight: 700;
-    margin-right: 0.25rem;
+    .trade-table tbody tr:first-child {
+      border-top: 1px solid #d1d5db;
+    }
+
+    .trade-table td {
+      border: 0;
+    }
+
+    .trade-table .trade-date {
+      grid-row: span 4;
+      width: auto;
+      border-right: 1px solid #e5e7eb;
+    }
+
+    .trade-table .trade-side {
+      width: auto;
+      grid-column: 2;
+    }
+
+    .trade-table .trade-side + .trade-side {
+      border-top: 1px dashed #e5e7eb;
+    }
+
+    .trade-table .trade-empty {
+      display: none;
+    }
   }
 
   .note ul,
