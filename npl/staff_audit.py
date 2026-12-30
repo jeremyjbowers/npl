@@ -430,9 +430,12 @@ def carried_rows(team, year, books, warnings):
 
 def book_balance(team, year, book, shown, warnings):
     """A cash or IFA book: each ledger change and the balance the site shows."""
-    lines = list(
-        models.ClubLedgerEntry.objects.filter(team=team, year=year, book=book).order_by("row_order", "id")
-    )
+    if book == models.ClubLedgerEntry.CASH:
+        lines = payroll.cash_book(team, year)
+    else:
+        lines = list(
+            models.ClubLedgerEntry.objects.filter(team=team, year=year, book=book).order_by("row_order", "id")
+        )
     total = sum(entry.amount for entry in lines)
     data = {
         "lines": [

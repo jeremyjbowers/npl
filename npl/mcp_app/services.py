@@ -965,13 +965,17 @@ def list_team_ledger(abbreviation=None, owner=None, year=None, book=None):
         query = query.filter(year=ledger_year)
     if book:
         query = query.filter(book=book.strip().lower())
+    from npl.payroll import cash_book
+
+    # Future years' carried cash reserves are calculated from the year before.
+    carried = {entry.pk: entry.amount for entry in cash_book(team) if hasattr(entry, "stored_amount")}
     entries = [
         {
             "year": entry.year,
             "book": entry.book,
             "label": entry.label,
             "detail": entry.detail,
-            "amount": entry.amount,
+            "amount": carried.get(entry.pk, entry.amount),
         }
         for entry in query.order_by("year", "book", "row_order", "id")
     ]
