@@ -13,9 +13,6 @@
         {% endfor %}
     </div>
     {% if show_notes %}
-    {% for note in block.shared_notes %}
-    <p class="trade-note mt-1">{{ note }}</p>
-    {% endfor %}
     {% for t in block.rows %}{% for edit in t.edits.all %}
     <p class="trade-note mt-1">Director note on {{ t.player_display }}{% if edit.created %} · {{ edit.created|date:"M j, Y" }}{% endif %}: {{ edit.note }}</p>
     {% endfor %}{% endfor %}

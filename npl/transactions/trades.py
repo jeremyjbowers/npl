@@ -281,12 +281,13 @@ def _cash_text(row):
 
 
 def _card_notes(rows):
-    """Split notes into one trade-level line and the few that belong to one piece.
+    """Keep only the notes that belong to one piece.
 
     Sheet and site trades copy the same summary ("X send A and B to Y for C")
-    onto every piece. A note on more than one piece is shown once for the
-    trade; a note that only repeats the piece's cash amount is dropped.
-    Each row gets ``card_note``: its own note, or "".
+    onto every piece. The card already shows who received what, so a note on
+    more than one piece is not shown; nor is a note that only repeats the
+    piece's cash amount. Each row gets ``card_note``: its own note, or "".
+    Returns the shared notes that were left out.
     """
     counts = defaultdict(int)
     for row in rows:
@@ -333,7 +334,7 @@ def _trade_block(rows):
         "receipts": receipts,
         # With two clubs, "from X" on every piece only names the other side.
         "show_from": len(clubs) > 2,
-        "shared_notes": _card_notes(shown),
+        "omitted_notes": _card_notes(shown),
     }
 
 
