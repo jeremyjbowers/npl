@@ -83,7 +83,6 @@
         <thead>
             <tr>
                 <th scope="col">Player</th>
-                <th scope="col">SS#</th>
                 <th scope="col">MLB#</th>
                 <th scope="col">Pos</th>
                 <th scope="col">Team</th>
@@ -105,7 +104,6 @@
                     <a href="/players/{{ auction.player.mlb_id }}/">{{ auction.player.name }}</a>
                     {% if auction.auction_kind == "ifa_dollars" %}<span class="text-gray-600">IFA</span>{% endif %}
                 </td>
-                <td>{{ auction.player.scoresheet_id|default:"—" }}</td>
                 <td>{{ auction.player.mlb_id|default:"—" }}</td>
                 <td>{{ auction.player.position|default:"—" }}</td>
                 <td>{{ auction.player.mlb_org|default:"—" }}</td>

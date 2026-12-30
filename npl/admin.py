@@ -416,9 +416,10 @@ class ContractAdmin(admin.ModelAdmin):
 @admin.register(Player)
 class PlayerAdmin(admin.ModelAdmin):
     model = Player
-    list_display = ['last_name', 'first_name', 'position', 'team', 'mlb_org', 'mlb_id', 'scoresheet_id']
+    list_display = ['last_name', 'first_name', 'position', 'team', 'mlb_org', 'mlb_id']
     list_filter = ['team', 'mlb_org', 'position', 'five_plus_service']
     search_fields = ['name', 'team__full_name', 'mlb_org', 'scoresheet_id']
+    exclude = ['scoresheet_id']
 
 
 @admin.register(RosterCorrection)

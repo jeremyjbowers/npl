@@ -69,11 +69,15 @@ def _is_note(row):
     return title.startswith("(") and _player_columns_empty(row)
 
 
+# The sheet still has SS#. The page does not show it.
+_HIDDEN_COLUMNS = frozenset({"SS#"})
+
+
 def _columns(row):
     columns = []
     for index in range(len(row)):
         label = _cell(row, index)
-        if label:
+        if label and label not in _HIDDEN_COLUMNS:
             columns.append({"label": label, "index": index})
     return columns
 
