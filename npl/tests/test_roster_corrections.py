@@ -30,6 +30,9 @@ class RosterStatusToolTests(TestCase):
         self.eos = models.Player.objects.create(
             mlb_id="1002", name="Eos Player", team=self.team, roster_40man=True, roster_eosIL=True,
         )
+        self.il56 = models.Player.objects.create(
+            mlb_id="1007", name="Il Player", team=self.team, roster_40man=True, roster_56dayIL=True,
+        )
         self.clean = models.Player.objects.create(
             mlb_id="1003", name="Clean Player", team=self.team, roster_40man=True,
         )
@@ -75,8 +78,9 @@ class RosterStatusToolTests(TestCase):
         found = self._call(self.staff_read, roster_status.list_roster_status_problems)
         self.assertEqual(found["phase"], models.Season.OFFSEASON)
         rows = {row["mlb_id"]: row for row in found["players"]}
-        self.assertEqual(set(rows), {"1001", "1002", "1005"})
+        self.assertEqual(set(rows), {"1001", "1002", "1005", "1007"})
         self.assertEqual(rows["1001"]["suggested_status"], "mlb")
+        self.assertEqual(rows["1007"]["suggested_status"], "mlb")
         self.assertEqual(rows["1002"]["suggested_status"], "mlb")
         self.assertIsNone(rows["1005"]["suggested_status"])
         one_club = self._call(self.staff_read, roster_status.list_roster_status_problems, team="OTH")
@@ -86,13 +90,14 @@ class RosterStatusToolTests(TestCase):
         models.Season.objects.update(phase=models.Season.REGULAR)
         found = self._call(self.staff_read, roster_status.list_roster_status_problems)
         self.assertNotIn("1001", {row["mlb_id"] for row in found["players"]})
+        self.assertNotIn("1007", {row["mlb_id"] for row in found["players"]})
 
     def test_preview_changes_nothing(self):
         preview = self._call(self.staff_write, roster_status.set_roster_status, ["1002"], "mlb")
         row = preview["results"][0]
         self.assertEqual(row["changed_flags"], {"roster_eosIL": False})
-        self.assertEqual(row["club_counts_before"]["forty_man"], 2)
-        self.assertEqual(row["club_counts_after"]["forty_man"], 3)
+        self.assertEqual(row["club_counts_before"]["forty_man"], 3)
+        self.assertEqual(row["club_counts_after"]["forty_man"], 4)
         self.eos.refresh_from_db()
         self.assertTrue(self.eos.roster_eosIL)
         self.assertFalse(models.RosterCorrection.objects.exists())
