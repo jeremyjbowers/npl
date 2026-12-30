@@ -61,6 +61,36 @@ class RosterTests(unittest.TestCase):
         self.assertEqual(sections[1]["players"], [catcher])
         self.assertEqual(sections[2]["players"], [optioned])
 
+    def test_farm_sections_use_the_squad_name_and_keep_the_level(self):
+        team = SimpleNamespace(
+            triple_a_name="Janet's Void",
+            double_a_name="Mindy St. Claire's Background",
+            single_a_name="Museum of Human Misery",
+        )
+        catcher = player(roster_tripleA=True, simple_position="C", last_name="Young")
+        optioned = player(
+            roster_40man=True,
+            roster_tripleA_option=True,
+            simple_position="P",
+            last_name="Adams",
+        )
+        prospect = player(roster_doubleA=True, simple_position="SS", last_name="Baez")
+        kid = player(roster_singleA=True, simple_position="SS", last_name="Arias")
+
+        titles = [
+            section["title"]
+            for section in build_sections([catcher, optioned, prospect, kid], team)
+        ]
+        self.assertEqual(
+            titles,
+            [
+                "Janet's Void (AAA)",
+                "Janet's Void (AAA, on option)",
+                "Mindy St. Claire's Background (AA)",
+                "Museum of Human Misery (A)",
+            ],
+        )
+
     def test_pitchers_lead_each_section(self):
         ordered = order_players(
             [

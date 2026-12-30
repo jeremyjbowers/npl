@@ -16,6 +16,7 @@ from npl.sheetload import (
     league_minimum,
     parse_key_sheet,
     parse_money,
+    parse_farm_squad_names,
     parse_roster_managers,
     parse_service_sheet,
     parse_team_sheet,
@@ -407,6 +408,74 @@ class RosterManagerTests(unittest.TestCase):
     def test_a_note_without_a_name_and_email_is_ignored(self):
         rows = [["General Manager: vacant"], ["See the rules at nationalpastime.org"]]
         self.assertEqual(parse_roster_managers(rows), [])
+
+
+class FarmSquadNameTests(unittest.TestCase):
+    def test_headers_with_and_without_a_colon(self):
+        rows = [
+            ["", "ACTIVE ROSTER"],
+            ["1", "Lorenzen, Michael", "547179"],
+            ["", "TRIPLE-A JANET'S VOID"],
+            ["", "ON OPTION"],
+            ["", "DOUBLE-A MINDY ST. CLAIRE'S BACKGROUND"],
+            ["", "SINGLE-A MUSEUM OF HUMAN MISERY"],
+            ["", "FINANCIALS"],
+            ["", "AAA AB/IP Penalty", "$0"],
+        ]
+        self.assertEqual(
+            parse_farm_squad_names(rows),
+            {
+                "triple_a": "JANET'S VOID",
+                "double_a": "MINDY ST. CLAIRE'S BACKGROUND",
+                "single_a": "MUSEUM OF HUMAN MISERY",
+            },
+        )
+
+    def test_colon_and_unhyphenated_headers(self):
+        colon = [
+            ["", "TRIPLE-A : Sunset Beach Shrimp Boats"],
+            ["", "DOUBLE-A : Black Mountain Hoppin' Johns"],
+            ["", "SINGLE-A : San Ignacio Spelunkers"],
+        ]
+        self.assertEqual(
+            parse_farm_squad_names(colon)["triple_a"],
+            "Sunset Beach Shrimp Boats",
+        )
+        words = [
+            ["", "Triple A Star City Vigilantes"],
+            ["", "Double A National City Reporters"],
+            ["", "Single A Timestream Legends"],
+        ]
+        self.assertEqual(
+            parse_farm_squad_names(words),
+            {
+                "triple_a": "Star City Vigilantes",
+                "double_a": "National City Reporters",
+                "single_a": "Timestream Legends",
+            },
+        )
+
+    def test_bare_level_headers_and_the_penalty_line_are_not_names(self):
+        rows = [
+            ["", "TRIPLE-A"],
+            ["", "DOUBLE-A"],
+            ["", "SINGLE-A"],
+            ["", "FINANCIALS"],
+            ["", "AAA AB/IP Penalty"],
+        ]
+        self.assertEqual(
+            parse_farm_squad_names(rows),
+            {"triple_a": None, "double_a": None, "single_a": None},
+        )
+
+    def test_column_b_only_export_still_parses(self):
+        rows = [
+            ["TRIPLE-A THE ROYAL FAMILY"],
+            ["ON OPTION"],
+            ["DOUBLE-A CHELSEA PENSIONEERS"],
+            ["SINGLE-A HIGHBURY GUNNERS"],
+        ]
+        self.assertEqual(parse_farm_squad_names(rows)["double_a"], "CHELSEA PENSIONEERS")
 
 
 if __name__ == "__main__":

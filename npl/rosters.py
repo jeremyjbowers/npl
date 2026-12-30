@@ -89,7 +89,28 @@ def order_players(players):
     return pitchers + hitters
 
 
-def build_sections(players):
+# Farm sections keep the level so a reader still knows which squad it is.
+_FARM_SECTION_LABELS = {
+    "roster_tripleA": ("triple_a_name", "AAA"),
+    "roster_tripleA_option": ("triple_a_name", "AAA, on option"),
+    "roster_doubleA": ("double_a_name", "AA"),
+    "roster_singleA": ("single_a_name", "A"),
+}
+
+
+def farm_section_title(key, default, team=None):
+    """Funny squad name plus the level, or the old level title."""
+    spec = _FARM_SECTION_LABELS.get(key)
+    if not spec or team is None:
+        return default
+    field, level = spec
+    name = (getattr(team, field, None) or "").strip()
+    if not name:
+        return default
+    return f"{name} ({level})"
+
+
+def build_sections(players, team=None):
     grouped = {key: [] for key, _title, _anchor in SECTION_SPECS}
     for player in players:
         if is_active_mlb(player):
@@ -106,7 +127,7 @@ def build_sections(players):
         sections.append(
             {
                 "key": key,
-                "title": title,
+                "title": farm_section_title(key, title, team),
                 "anchor": anchor,
                 "players": order_players(members),
             }

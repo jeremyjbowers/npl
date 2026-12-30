@@ -745,3 +745,40 @@ def parse_roster_managers(grid):
                 }
             )
     return found
+
+
+# Club tabs name each farm club on the section header, usually column B:
+# "TRIPLE-A JANET'S VOID", "TRIPLE-A : Sunset Beach Shrimp Boats",
+# "Triple A Star City Vigilantes". A bare "TRIPLE-A" is the level only.
+_FARM_HEADER = re.compile(
+    r"^(?P<level>TRIPLE|DOUBLE|SINGLE)[-\s]+A(?:\s*:)?(?:\s+(?P<name>.+))?$",
+    re.IGNORECASE,
+)
+_FARM_LEVEL = {
+    "TRIPLE": "triple_a",
+    "DOUBLE": "double_a",
+    "SINGLE": "single_a",
+}
+
+
+def parse_farm_squad_names(grid):
+    """Funny Triple-A, Double-A, and Single-A names from one club tab.
+
+    Reads only those section headers. Player rows, salaries, cash, and the
+    FINANCIALS block, including the AAA AB/IP penalty line, are ignored.
+    A missing or blank name stays None.
+    """
+    names = {"triple_a": None, "double_a": None, "single_a": None}
+    for row in normalize(grid):
+        texts = _texts(row)
+        if any(text.upper() == "FINANCIALS" for text in texts):
+            break
+        for text in texts:
+            match = _FARM_HEADER.match(" ".join(text.split()))
+            if not match:
+                continue
+            key = _FARM_LEVEL[match.group("level").upper()]
+            name = (match.group("name") or "").strip(" :-–—")
+            if name and names[key] is None:
+                names[key] = name
+    return names
