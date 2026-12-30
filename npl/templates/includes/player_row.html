@@ -23,9 +23,13 @@
             {% if year.declined %}
             <td title="Declined">—</td>
             {% else %}
+            {% if year|non_guaranteed:non_guaranteed_year %}
+            <td class="salary-non_guaranteed" title="{{ year.salary_label }}. Not guaranteed until the 45-day termination pay deadline{% if non_guaranteed_until %}, {{ non_guaranteed_until|date:"M j" }}{% endif %}.">${{ year.amount|intcomma }} <abbr class="opt-tag" title="Not guaranteed">NG</abbr></td>
+            {% else %}
             {% with cell_class=year.salary_class|salary_cell_class tag=year.salary_class|salary_cell_tag %}
             <td{% if cell_class %} class="{{ cell_class }}"{% endif %}{% if year.salary_label %} title="{{ year.salary_label }}"{% endif %}>{% if year.amount != "-" %}${% endif %}{{ year.amount|intcomma }}{% if tag %} <abbr class="opt-tag" title="{{ tag.1 }}">{{ tag.0 }}</abbr>{% endif %}</td>
             {% endwith %}
+            {% endif %}
             {% endif %}
             {% endfor %}
             {% with cell_class=p.contract|buyout_cell_class %}

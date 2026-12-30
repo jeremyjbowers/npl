@@ -34,6 +34,8 @@ OPTION_CELL_CLASS = {
     PLAYER_OPTION: "salary-player_option",
 }
 BUYOUT_CELL_CLASS = "salary-buyout"
+NON_GUARANTEED_CELL_CLASS = "salary-non_guaranteed"
+NON_GUARANTEED_CLASSES = (PRE_ARB_0, PRE_ARB_1, PRE_ARB_2, ARBITRATION)
 
 # Short tag printed in an option-year cell so the year reads without color.
 OPTION_CELL_TAG = {
@@ -51,6 +53,19 @@ def salary_cell_tag(name):
 def salary_cell_class(name):
     """CSS class for a contract year. Only option years are marked."""
     return OPTION_CELL_CLASS.get(name or "", "")
+
+
+def non_guaranteed_cell(year, marked_year):
+    """True for a league-year arbitration or pre-arbitration salary while it is marked.
+
+    ``marked_year`` is the league year until the 45-day termination-pay
+    deadline passes, and None after it, so the marking turns itself off.
+    """
+    if not marked_year or year is None or isinstance(year, dict):
+        return False
+    if getattr(year, "declined", False):
+        return False
+    return getattr(year, "salary_class", "") in NON_GUARANTEED_CLASSES and str(getattr(year, "year", "")) == str(marked_year)
 
 
 def contract_has_buyout(contract):

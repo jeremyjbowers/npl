@@ -491,6 +491,26 @@ def termination_share(on_date=None):
     return 30 / SEASON_DAYS
 
 
+def non_guaranteed_window(on_date=None):
+    """(league year, deadline) while unguaranteed salaries are still marked.
+
+    An arbitration or pre-arbitration salary for the league year is not
+    guaranteed until the 45-day termination-pay deadline (8.4.2.1): a
+    release before then owes only part of it. Team pages mark those cells
+    through that date. Returns None once it has passed, outside the
+    offseason, or when the date is not entered.
+    """
+    on_date = on_date or timezone.localdate()
+    league_year = _league_year()
+    season = models.Season.objects.filter(year=league_year).order_by("-is_current", "-id").first()
+    if season is None or season.phase != models.Season.OFFSEASON:
+        return None
+    deadline = season.term_pay_2
+    if deadline is None or on_date > deadline:
+        return None
+    return league_year, deadline
+
+
 def _carried_by_others(player, team, year):
     """{club id: dollars} other clubs carry on this player's salary for the year."""
     label = _sheet_label(player)
