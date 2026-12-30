@@ -45,6 +45,10 @@ class AccountNavTests(TestCase):
         self.assertContains(response, 'href="/teams/navigators/"')
         self.assertContains(response, ">My Team</a>")
         self.assertContains(response, ">Log out</a>")
+        self.assertNotContains(response, "This week's card")
+        self.assertNotContains(response, "Week cards")
+        self.assertNotIn("/teams/navigators/lineup/", html)
+        self.assertNotIn("/teams/navigators/cards/", html)
         transactions = html.split("Transactions ▼", 1)[1].split("Free Agents", 1)[0]
         self.assertNotIn("API keys", transactions)
         self.assertIn("nav-dropdown-end", html)
