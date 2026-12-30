@@ -51,6 +51,9 @@ class TenderLabelTests(TestCase):
         self.deal("No Service", None, [(2027, 780_000, "guaranteed")])
         self.deal("Big Arb", "5.000", [(2026, 8_000_000, "arbitration"), (2027, 21_000_000, "guaranteed")])
         self.deal("Wrong Way", "11.000", [(2027, 21_775_000, "arbitration")])
+        self.deal("In Season", "0.100", [(2026, 760_000, "guaranteed"), (2027, 798_000, "guaranteed")], notes="In Season FA (2026)")
+        self.deal("Offseason Deal", "1.000", [(2026, 2_000_000, "guaranteed"), (2027, 2_000_000, "guaranteed")], notes="Offseason FA (2026)")
+        self.deal("Extended", "2.500", [(2026, 900_000, "pre_arb_2"), (2027, 5_000_000, "guaranteed")], notes="Extension")
         self.deal("Gone Player", "1.000", [(2026, 760_000, "pre_arb_0"), (2027, 800_000, "guaranteed")], player_team=self.other)
 
         rows = self.verdicts()
@@ -63,7 +66,10 @@ class TenderLabelTests(TestCase):
         self.assertEqual(rows["No Service"]["group"], "unclear")
         self.assertEqual(rows["Big Arb"]["group"], "unclear")
         self.assertEqual(rows["Wrong Way"]["group"], "check")
-        for name in ("Signed Guy", "Long Deal", "Veteran", "Gone Player"):
+        self.assertEqual(rows["In Season"]["new_class"], "pre_arb_0")
+        self.assertEqual(rows["Offseason Deal"]["group"], "unclear")
+        self.assertEqual(rows["Signed Guy"]["group"], "unclear")
+        for name in ("Extended", "Long Deal", "Veteran", "Gone Player"):
             self.assertNotIn(name, rows)
 
     def test_confirm_writes_only_relabel_and_keeps_payroll(self):
