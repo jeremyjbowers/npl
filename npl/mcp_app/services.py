@@ -150,7 +150,7 @@ def get_team_roster(abbreviation=None, owner=None):
     players = _roster_players(team)
     sections = []
     seen = set()
-    for section in build_sections(players):
+    for section in build_sections(players, team):
         briefs = [serializers.player_brief(player) for player in section["players"]]
         seen.update(item["mlb_id"] for item in briefs)
         sections.append({"key": section["key"], "title": section["title"], "players": briefs})

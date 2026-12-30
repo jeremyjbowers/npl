@@ -58,7 +58,7 @@ FRANCHISES = {
     18: ["Bulldog", "Los Angeles Bulldog"],
     19: ["Ropes", "Frozen Ropes", "Denver Diamonds"],
     20: ["Starks", "Winterfell Starks", "Amish Rakefight", "Oregon Reigning Kings"],
-    21: ["Guys", "Bad Guys", "Humongous Melonheads", "Country Rubes"],
+    21: ["Guys", "Bad Guys", "Outkasts", "Atlanta Outkasts", "The Outkasts", "Humongous Melonheads", "Country Rubes"],
     22: ["McFlys", "Mcflys", "Hill Valley McFlys", "Minneapolis Machines", "Rhode Island Reds", "North Texas Heat"],
     23: ["Bosses", "Asbury Park Bosses", "Spanish Fly Swatters", "Victorian Sex Rebels", "Orlando Juice"],
     24: ["Villagers", "Old Sturbridge Villagers", "RJs Bird Killers", "Orland Park Puds"],

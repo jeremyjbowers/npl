@@ -378,7 +378,7 @@ def team_detail(request, short_name):
     players = annotate_players(players, hints_for_team(team, open_proposals()))
     context["pending_player_count"] = sum(1 for player in players if getattr(player, "pending_hint", None))
     context.update(rosters.summarize(players))
-    context["roster_sections"] = rosters.build_sections(players)
+    context["roster_sections"] = rosters.build_sections(players, team)
     return render(request, "team.html", context)
 
 

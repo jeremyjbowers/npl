@@ -449,9 +449,68 @@ class OwnerAdmin(admin.ModelAdmin):
 class TeamAdmin(admin.ModelAdmin):
     model = Team
     autocomplete_fields = ['owners']
-    list_display = ['full_name', 'short_name', 'tab_id', 'abbreviation']
+    list_display = [
+        'full_name',
+        'short_name',
+        'tab_id',
+        'abbreviation',
+        'triple_a_name',
+        'double_a_name',
+        'single_a_name',
+    ]
     list_editable = ['tab_id', 'abbreviation']
-    search_fields = ['full_name']
+    search_fields = ['full_name', 'short_name', 'triple_a_name', 'double_a_name', 'single_a_name']
+    fieldsets = (
+        (
+            None,
+            {
+                "fields": (
+                    "active",
+                    "full_name",
+                    "short_name",
+                    "abbreviation",
+                    "owners",
+                    "league",
+                    "division",
+                    "tab_id",
+                    "initial_season",
+                    "final_season",
+                    "can_transact",
+                ),
+            },
+        ),
+        (
+            "Farm clubs",
+            {
+                "fields": ("triple_a_name", "double_a_name", "single_a_name"),
+            },
+        ),
+        (
+            "Books",
+            {
+                "fields": (
+                    "mlb_payroll",
+                    "contract_salary",
+                    "carried_salary",
+                    "cash_borrowing",
+                    "cap_space",
+                    "luxury_cap_space",
+                    "cash",
+                    "ifa",
+                ),
+            },
+        ),
+    )
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        labels = {
+            "triple_a_name": "Triple-A",
+            "double_a_name": "Double-A",
+            "single_a_name": "Single-A",
+        }
+        if db_field.name in labels:
+            kwargs["label"] = labels[db_field.name]
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 @admin.register(Season)
 class SeasonAdmin(admin.ModelAdmin):
