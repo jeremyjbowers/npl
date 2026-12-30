@@ -63,7 +63,8 @@
   }
 
   /* Option and buyout fills sit on the cell so the green row stripe
-     does not cover them. Pre-arb and arbitration stay uncolored. */
+     does not cover them. Pre-arb and arbitration are colored only
+     until the 45-day termination pay deadline. */
   .sheet td.salary-club_option,
   .salary-key .salary-club_option {
     background: #fde047;
@@ -82,6 +83,13 @@
   .sheet td.salary-buyout,
   .salary-key .salary-buyout {
     background: #cfe2f3;
+  }
+
+  /* A league-year arb or pre-arb salary, until the 45-day termination
+     pay deadline. The view stops sending the year after that date. */
+  .sheet td.salary-non_guaranteed,
+  .salary-key .salary-non_guaranteed {
+    background: #fed7aa;
   }
 
   .salary-key span {

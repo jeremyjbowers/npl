@@ -379,6 +379,11 @@ def team_detail(request, short_name):
     context["pending_player_count"] = sum(1 for player in players if getattr(player, "pending_hint", None))
     context.update(rosters.summarize(players))
     context["roster_sections"] = rosters.build_sections(players, team)
+    from npl.transactions.league_moves import non_guaranteed_window
+
+    window = non_guaranteed_window()
+    context["non_guaranteed_year"] = window[0] if window else None
+    context["non_guaranteed_until"] = window[1] if window else None
     return render(request, "team.html", context)
 
 

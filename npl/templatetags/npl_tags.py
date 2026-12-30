@@ -4,6 +4,7 @@ from decimal import Decimal
 from npl.sheetload import buyout_cell_class as buyout_marker
 from npl.sheetload import salary_cell_class as salary_marker
 from npl.sheetload import salary_cell_tag as salary_tag
+from npl.sheetload import non_guaranteed_cell as non_guaranteed_marker
 
 register = template.Library()
 
@@ -16,6 +17,11 @@ def salary_cell_class(value):
 @register.filter(name="salary_cell_tag")
 def salary_cell_tag(value):
     return salary_tag(value)
+
+
+@register.filter(name="non_guaranteed")
+def non_guaranteed(year, marked_year):
+    return non_guaranteed_marker(year, marked_year)
 
 
 _STATIC_VERSIONS = {}
