@@ -392,10 +392,38 @@ def team_financials(request, short_name):
     picks = team_pick_summary(team)
     context["draft_picks"] = picks["picks"]
     context["draft_slot_pool"] = picks["slot_pool"]
-    context["carried_salary_years"] = payroll.carried_salary_years(team)
-    context["cash_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.CASH)
-    context["ifa_years"] = payroll.ledger_book_years(team, models.ClubLedgerEntry.IFA)
+    context.update(
+        _financial_year_books(
+            request,
+            carried=payroll.carried_salary_years(team),
+            cash=payroll.ledger_book_years(team, models.ClubLedgerEntry.CASH),
+            ifa=payroll.ledger_book_years(team, models.ClubLedgerEntry.IFA),
+        )
+    )
     return render(request, "team.html", context)
+
+
+def _financial_year_books(request, **books):
+    """One year of each Financials book, picked by year tabs.
+
+    The tabs are every year any book has a line in, plus the league year,
+    oldest first. ?year= picks one; the default is the league year. Each
+    book comes back as ``<name>_year`` (that year's lines and total, or
+    None) and ``<name>_any`` (whether the club has any line in that book).
+    """
+    current = models.LeagueSettings.year()
+    years = sorted({current} | {row["year"] for rows in books.values() for row in rows})
+    try:
+        year = int(request.GET.get("year") or current)
+    except ValueError:
+        year = current
+    if year not in years:
+        year = current
+    context = {"book_year": year, "book_years": years, "book_league_year": current}
+    for name, rows in books.items():
+        context[f"{name}_year"] = next((row for row in rows if row["year"] == year), None)
+        context[f"{name}_any"] = bool(rows)
+    return context
 
 
 def team_audit(request, short_name):

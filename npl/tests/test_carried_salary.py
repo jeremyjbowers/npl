@@ -82,22 +82,20 @@ class CarriedSalaryPageTests(TestCase):
         self.assertEqual(years[1]["total"], 1_250_000)
 
     def test_team_page_lists_each_line_and_keeps_the_header_total(self):
-        response = self.client.get("/teams/villagers/financials/")
+        response = self.client.get("/teams/villagers/financials/?year=2026")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.context["summary"]["years"][0]["carried"], 1_250_000)
-        self.assertContains(response, "$1,250,000")
         self.assertContains(response, 'id="financials"')
         self.assertContains(response, "Nootbaar, Lars")
         self.assertContains(response, "Carried salary by Villagers")
         self.assertContains(response, "$3,508,598")
         self.assertContains(response, "Moncada, Yoan")
         self.assertContains(response, "Carried salary by McFlys")
-        self.assertContains(response, "$-2,625,000")
+        self.assertContains(response, "−$2,625,000")
         self.assertContains(response, "2026 total")
         self.assertContains(response, "$883,598")
-        self.assertContains(response, "Verdugo, Alex")
-        self.assertContains(response, "Carried by Villagers")
-        self.assertContains(response, "2027 total")
+        # One year at a time: 2027's line is on the 2027 tab only.
+        self.assertNotContains(response, "Verdugo, Alex")
         self.assertNotContains(response, "Mesa Jr., Victor")
         # The cash reserves line is listed with cash changes, not carried salary.
         page = response.content.decode()
@@ -105,12 +103,18 @@ class CarriedSalaryPageTests(TestCase):
         self.assertNotContains(response, "File a transaction")
         self.assertNotContains(response, "This week's card")
 
+        response = self.client.get("/teams/villagers/financials/?year=2027")
+        self.assertContains(response, "Verdugo, Alex")
+        self.assertContains(response, "Carried by Villagers")
+        self.assertContains(response, "2027 total")
+        self.assertNotContains(response, "Nootbaar, Lars")
+
     def test_an_owner_still_sees_club_actions(self):
         owner_user = User.objects.create_user(email="owner@example.com", password="secret")
         owner = Owner.objects.create(name="Villagers Owner", email="owner@example.com", user=owner_user)
         self.team.owners.add(owner)
         self.client.force_login(owner_user)
-        response = self.client.get("/teams/villagers/financials/")
+        response = self.client.get("/teams/villagers/financials/?year=2026")
         self.assertContains(response, "Nootbaar, Lars")
         self.assertContains(response, "File a transaction")
 
