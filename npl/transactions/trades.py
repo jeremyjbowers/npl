@@ -252,7 +252,7 @@ def trade_card_prefetches():
     receipt_rows = (
         Transaction.objects.select_related("player", "team", "acquiring_team", "transaction_type")
         .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
-        .prefetch_related("edits")
+        .prefetch_related("edits", "source_assets__draft_pick__original_team")
     )
     return [
         "edits",
@@ -308,11 +308,14 @@ def _card_notes(rows):
     return shared
 
 
-def _trade_block(rows):
+def _trade_block(rows, clubs=None):
+    from npl.transactions.trade_pieces import ClubCodes, pieces_for
+
+    clubs = clubs or ClubCodes()
     shown = _display_rows(rows)
     trade = rows[0].trade if getattr(rows[0], "trade_id", None) else None
     receipts = receipts_for(shown)
-    clubs = set()
+    sides = set()
     for row in shown:
         for team_id, team, raw in (
             (getattr(row, "team_id", None), getattr(row, "team", None), getattr(row, "raw_team", None)),
@@ -324,8 +327,8 @@ def _trade_block(rows):
         ):
             label = _label(team, raw)
             if team_id or label:
-                clubs.add(("id", team_id) if team_id else ("raw", label.lower()))
-    return {
+                sides.add(("id", team_id) if team_id else ("raw", label.lower()))
+    block = {
         "kind": "trade",
         "trade": trade,
         "date": trade.date if trade is not None and trade.date else rows[0].date,
@@ -333,9 +336,15 @@ def _trade_block(rows):
         "rows": shown,
         "receipts": receipts,
         # With two clubs, "from X" on every piece only names the other side.
-        "show_from": len(clubs) > 2,
+        "show_from": len(sides) > 2,
         "omitted_notes": _card_notes(shown),
     }
+    for bucket in receipts:
+        bucket["pieces"] = pieces_for(bucket["rows"], clubs)
+        for piece in bucket["pieces"]:
+            if piece["used_note"]:
+                piece["row"].card_note = ""
+    return block
 
 
 def group_log(rows):
@@ -350,6 +359,9 @@ def group_log(rows):
         if getattr(row, "trade_id", None):
             by_trade[row.trade_id].append(row)
 
+    from npl.transactions.trade_pieces import ClubCodes
+
+    clubs = ClubCodes()
     used = set()
     blocks = []
     for index, row in enumerate(rows):
@@ -359,10 +371,10 @@ def group_log(rows):
             members = by_trade[row.trade_id]
             for member in members:
                 used.add(member.id)
-            blocks.append(_trade_block(members))
+            blocks.append(_trade_block(members, clubs))
             continue
         if is_trade_row(row):
-            blocks.append(_trade_block(_take_unlinked_cluster(rows, index, used)))
+            blocks.append(_trade_block(_take_unlinked_cluster(rows, index, used), clubs))
             continue
         used.add(row.id)
         blocks.append({"kind": "rows", "rows": [row]})

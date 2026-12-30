@@ -465,11 +465,6 @@
     margin-right: 0.25rem;
   }
 
-  .trade-piece + .trade-piece::before {
-    content: " · ";
-    color: #9ca3af;
-  }
-
   .note ul,
   .copy ul,
   .copy ol {
