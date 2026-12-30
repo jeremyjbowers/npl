@@ -273,16 +273,68 @@ def _display_rows(rows):
     return fetched or rows
 
 
+def _cash_text(row):
+    amount = getattr(row, "cash_considerations", None)
+    if not amount:
+        return ""
+    return f"${amount:,.0f}"
+
+
+def _card_notes(rows):
+    """Keep only the notes that belong to one piece.
+
+    Sheet and site trades copy the same summary ("X send A and B to Y for C")
+    onto every piece. The card already shows who received what, so a note on
+    more than one piece is not shown; nor is a note that only repeats the
+    piece's cash amount. Each row gets ``card_note``: its own note, or "".
+    Returns the shared notes that were left out.
+    """
+    counts = defaultdict(int)
+    for row in rows:
+        note = (getattr(row, "notes", None) or "").strip()
+        if note:
+            counts[note] += 1
+    shared = []
+    for row in rows:
+        note = (getattr(row, "notes", None) or "").strip()
+        if note and counts[note] > 1:
+            if note not in shared:
+                shared.append(note)
+            row.card_note = ""
+        elif note and note == _cash_text(row):
+            row.card_note = ""
+        else:
+            row.card_note = note
+    return shared
+
+
 def _trade_block(rows):
     shown = _display_rows(rows)
     trade = rows[0].trade if getattr(rows[0], "trade_id", None) else None
+    receipts = receipts_for(shown)
+    clubs = set()
+    for row in shown:
+        for team_id, team, raw in (
+            (getattr(row, "team_id", None), getattr(row, "team", None), getattr(row, "raw_team", None)),
+            (
+                getattr(row, "acquiring_team_id", None),
+                getattr(row, "acquiring_team", None),
+                getattr(row, "raw_acquiring_team", None),
+            ),
+        ):
+            label = _label(team, raw)
+            if team_id or label:
+                clubs.add(("id", team_id) if team_id else ("raw", label.lower()))
     return {
         "kind": "trade",
         "trade": trade,
         "date": trade.date if trade is not None and trade.date else rows[0].date,
         "parties": parties_for(shown, trade),
         "rows": shown,
-        "receipts": receipts_for(shown),
+        "receipts": receipts,
+        # With two clubs, "from X" on every piece only names the other side.
+        "show_from": len(clubs) > 2,
+        "omitted_notes": _card_notes(shown),
     }
 
 

@@ -161,7 +161,7 @@ class PostedTradeTests(TestCase):
 
         self.client.force_login(self.user)
         log = self.client.get("/transactions/")
-        self.assertContains(log, f"Trade {trade.public_id}")
+        self.assertContains(log, f'id="trade-{trade.public_id}"')
         self.assertContains(log, "Alpha and Beta")
         self.assertContains(log, ">Beta</a> received")
         self.assertContains(log, ">Alpha</a> received")
@@ -241,3 +241,20 @@ class PostedTradeTests(TestCase):
         self.assertContains(other, 'href="/transactions/trades/"')
         self.assertContains(trades, ">Trades</a>")
         self.assertContains(trades, ">Other transactions</a>")
+
+
+class TradeCardNotesTests(SimpleTestCase):
+    def test_shared_note_shown_once_and_cash_echo_dropped(self):
+        from types import SimpleNamespace
+
+        from npl.transactions.trades import _card_notes
+
+        summary = "Alpha send A and B to Beta for C."
+        rows = [
+            SimpleNamespace(notes=summary, cash_considerations=None),
+            SimpleNamespace(notes=summary, cash_considerations=None),
+            SimpleNamespace(notes="Alpha carry $2,000,000.", cash_considerations=None),
+            SimpleNamespace(notes="$50,120", cash_considerations=50120),
+        ]
+        self.assertEqual(_card_notes(rows), [summary])
+        self.assertEqual([row.card_note for row in rows], ["", "", "Alpha carry $2,000,000.", ""])

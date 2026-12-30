@@ -425,10 +425,49 @@
     font-size: 0.875rem;
   }
 
+  /* Posted trades: one thin rule per deal, each club's haul on one line. */
   .trade-card {
-    border: 2px solid #111;
-    margin: 0.75rem 0;
-    padding: 0.6rem 0.75rem 0.75rem;
+    border-top: 1px solid #d1d5db;
+    padding: 0.45rem 0 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.35;
+  }
+
+  .trade-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.6rem;
+  }
+
+  .trade-meta,
+  .trade-note {
+    font-size: 0.75rem;
+    color: #4b5563;
+  }
+
+  .trade-sides {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+    gap: 0.15rem 1.5rem;
+    max-width: 60rem;
+    margin-top: 0.15rem;
+  }
+
+  /* Wrapped lines indent under the club name. */
+  .trade-side {
+    padding-left: 1rem;
+    text-indent: -1rem;
+  }
+
+  .trade-club {
+    font-weight: 700;
+    margin-right: 0.25rem;
+  }
+
+  .trade-piece + .trade-piece::before {
+    content: " · ";
+    color: #9ca3af;
   }
 
   .note ul,
