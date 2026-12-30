@@ -1,20 +1,8 @@
-{% load humanize %}
-<article class="trade-card"{% if block.trade %} id="trade-{{ block.trade.public_id }}"{% endif %}>
-    <header class="trade-head">
-        <h3 class="font-bold">{{ block.parties }}</h3>
-        <span class="trade-meta">{{ block.date|date:"M j, Y"|default:"" }}{% if user.is_staff and block.trade %} · <a class="underline" href="/admin/npl/trade/{{ block.trade.pk }}/change/">Edit</a>{% endif %}</span>
-    </header>
-    <div class="trade-sides">
-        {% for bucket in block.receipts %}
-        <p class="trade-side">
-            <span class="trade-club">{% if bucket.team %}<a class="underline" href="/teams/{{ bucket.team.short_name|lower }}/">{{ bucket.label }}</a>{% else %}{{ bucket.label }}{% endif %} received</span>
-            {% for t in bucket.rows %}<span class="trade-piece" id="transaction-{{ t.id }}">{% include "includes/linked_player.html" with player_id=t.player_id label=t.player_display %}{% if t.cash_considerations %} ${{ t.cash_considerations|intcomma }}{% endif %}{% if block.show_from %}{% if t.team %} from <a class="underline" href="/teams/{{ t.team.short_name|lower }}/">{{ t.team.short_name }}</a>{% elif t.calculated_team %} from {{ t.calculated_team }}{% endif %}{% endif %}{% if show_notes and t.card_note %} <span class="trade-note">({{ t.card_note }})</span>{% endif %}{% if show_notes and user.is_staff and not block.trade %} <a class="trade-note underline" href="/admin/npl/transaction/{{ t.id }}/change/">edit</a>{% endif %}</span>{% endfor %}
-        </p>
-        {% endfor %}
-    </div>
-    {% if show_notes %}
-    {% for t in block.rows %}{% for edit in t.edits.all %}
-    <p class="trade-note mt-1">Director note on {{ t.player_display }}{% if edit.created %} · {{ edit.created|date:"M j, Y" }}{% endif %}: {{ edit.note }}</p>
-    {% endfor %}{% endfor %}
-    {% endif %}
-</article>
+{% comment %}A trade inside a mixed log (team, player, home pages): the same row as the trades table.{% endcomment %}
+<div class="trade-card">
+    <table class="trade-table">
+        <tbody>
+            {% include "includes/trade_row.html" with date_format="n/j/y" %}
+        </tbody>
+    </table>
+</div>

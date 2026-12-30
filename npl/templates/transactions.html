@@ -26,6 +26,26 @@
 
 {% include "includes/pagination.html" %}
 
+{% if trade_years %}
+{% for group in trade_years %}
+<h2 class="trade-year">{{ group.year }} trades ({{ group.blocks|length }}{% if page_obj.has_other_pages %} on this page{% endif %})</h2>
+<div class="overflow-x-auto">
+    <table class="trade-table">
+        <thead>
+            <tr>
+                <th scope="col">Date</th>
+                {% for n in group.side_numbers %}<th scope="col">Team {{ n }} receives</th>{% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for block in group.blocks %}
+            {% include "includes/trade_row.html" with show_notes=True date_format="n/j" %}
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% endfor %}
+{% else %}
 {% for block in blocks %}
     {% if block.kind == "trade" %}
         {% include "includes/trade_card.html" with show_notes=True %}
@@ -35,6 +55,7 @@
 {% empty %}
 <p>{{ empty_message }}</p>
 {% endfor %}
+{% endif %}
 
 {% include "includes/pagination.html" %}
 {% endblock %}

@@ -234,6 +234,7 @@ def receipts_for(rows):
         if key not in index:
             index[key] = {
                 "label": label,
+                "code": (getattr(team, "abbreviation", None) or label) if team is not None else label,
                 "team": team if getattr(team, "short_name", None) else None,
                 "rows": [],
             }
@@ -252,7 +253,7 @@ def trade_card_prefetches():
     receipt_rows = (
         Transaction.objects.select_related("player", "team", "acquiring_team", "transaction_type")
         .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
-        .prefetch_related("edits")
+        .prefetch_related("edits", "source_assets__draft_pick__original_team")
     )
     return [
         "edits",
@@ -308,11 +309,14 @@ def _card_notes(rows):
     return shared
 
 
-def _trade_block(rows):
+def _trade_block(rows, clubs=None):
+    from npl.transactions.trade_pieces import ClubCodes, pieces_for
+
+    clubs = clubs or ClubCodes()
     shown = _display_rows(rows)
     trade = rows[0].trade if getattr(rows[0], "trade_id", None) else None
     receipts = receipts_for(shown)
-    clubs = set()
+    sides = set()
     for row in shown:
         for team_id, team, raw in (
             (getattr(row, "team_id", None), getattr(row, "team", None), getattr(row, "raw_team", None)),
@@ -324,8 +328,8 @@ def _trade_block(rows):
         ):
             label = _label(team, raw)
             if team_id or label:
-                clubs.add(("id", team_id) if team_id else ("raw", label.lower()))
-    return {
+                sides.add(("id", team_id) if team_id else ("raw", label.lower()))
+    block = {
         "kind": "trade",
         "trade": trade,
         "date": trade.date if trade is not None and trade.date else rows[0].date,
@@ -333,9 +337,17 @@ def _trade_block(rows):
         "rows": shown,
         "receipts": receipts,
         # With two clubs, "from X" on every piece only names the other side.
-        "show_from": len(clubs) > 2,
+        "show_from": len(sides) > 2,
         "omitted_notes": _card_notes(shown),
     }
+    for bucket in receipts:
+        if bucket["team"] is None:
+            bucket["code"] = clubs.code(label=bucket["label"])
+        bucket["pieces"] = pieces_for(bucket["rows"], clubs, block["date"])
+        for piece in bucket["pieces"]:
+            if piece["used_note"]:
+                piece["row"].card_note = ""
+    return block
 
 
 def group_log(rows):
@@ -350,6 +362,9 @@ def group_log(rows):
         if getattr(row, "trade_id", None):
             by_trade[row.trade_id].append(row)
 
+    from npl.transactions.trade_pieces import ClubCodes
+
+    clubs = ClubCodes()
     used = set()
     blocks = []
     for index, row in enumerate(rows):
@@ -359,10 +374,10 @@ def group_log(rows):
             members = by_trade[row.trade_id]
             for member in members:
                 used.add(member.id)
-            blocks.append(_trade_block(members))
+            blocks.append(_trade_block(members, clubs))
             continue
         if is_trade_row(row):
-            blocks.append(_trade_block(_take_unlinked_cluster(rows, index, used)))
+            blocks.append(_trade_block(_take_unlinked_cluster(rows, index, used), clubs))
             continue
         used.add(row.id)
         blocks.append({"kind": "rows", "rows": [row]})
@@ -447,3 +462,35 @@ def attach_carried_salary(proposal, assets=None):
                 carried.append({"year": row.get("year"), "payers": others, "salary": salary})
         asset.carried = carried
     return assets
+
+
+def league_year_of(when, seasons=None):
+    """The league year a date falls in: a Season's year_start..year_end, else Nov 1 turnover."""
+    if when is None:
+        return None
+    for season in seasons or ():
+        if season.year_start and season.year_end and season.year_start <= when <= season.year_end:
+            return int(season.year)
+    return when.year + 1 if when.month >= 11 else when.year
+
+
+def trades_by_year(blocks):
+    """Trade blocks in groups of one league year, newest first, order kept."""
+    from npl.models import Season
+
+    seasons = list(Season.objects.exclude(year_start=None).exclude(year_end=None))
+    groups = []
+    for block in blocks:
+        if block.get("kind") != "trade":
+            continue
+        year = league_year_of(block.get("date"), seasons)
+        if not groups or groups[-1]["year"] != year:
+            groups.append({"year": year, "blocks": []})
+        groups[-1]["blocks"].append(block)
+    for group in groups:
+        group["sides"] = max((len(block["receipts"]) for block in group["blocks"]), default=2)
+        group["sides"] = max(group["sides"], 2)
+        group["side_numbers"] = list(range(1, group["sides"] + 1))
+        for block in group["blocks"]:
+            block["pad"] = group["sides"] - len(block["receipts"])
+    return groups

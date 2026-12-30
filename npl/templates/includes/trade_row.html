@@ -1,0 +1,14 @@
+{% comment %}One trade as a table row: date, then what each club received. Expects block (block.pad = empty side columns to fill), show_notes, date_format.{% endcomment %}
+<tr class="trade-row"{% if block.trade %} id="trade-{{ block.trade.public_id }}"{% endif %}>
+    <td class="trade-date">{{ block.date|date:date_format|default:"" }}{% if user.is_staff and block.trade %}<a class="trade-note block underline" href="/admin/npl/trade/{{ block.trade.pk }}/change/">Edit</a>{% endif %}</td>
+    {% for bucket in block.receipts %}
+    <td class="trade-side">
+        <span class="trade-club">{% if bucket.team %}<a class="underline" href="/teams/{{ bucket.team.short_name|lower }}/" title="{{ bucket.label }}">{{ bucket.code }}</a>{% else %}{{ bucket.code }}{% endif %}</span> receives
+        {% for piece in bucket.pieces %}{% with t=piece.row %}<span class="trade-piece" id="transaction-{{ t.id }}">{% if piece.player_id %}<a class="underline" href="/players/{{ piece.player_id }}/">{{ piece.text }}</a>{% else %}{{ piece.text }}{% endif %}{% if block.show_from %}{% if t.team %} from {{ t.team.abbreviation|default:t.team.short_name }}{% elif t.calculated_team %} from {{ t.calculated_team }}{% endif %}{% endif %}{% if show_notes and t.card_note %} <span class="trade-note">({{ t.card_note }})</span>{% endif %}{% if show_notes and user.is_staff and not block.trade %} <a class="trade-note underline" href="/admin/npl/transaction/{{ t.id }}/change/">edit</a>{% endif %}</span>{% if not forloop.last %}, {% endif %}{% endwith %}{% endfor %}
+        {% if show_notes %}{% for t in bucket.rows %}{% for edit in t.edits.all %}
+        <span class="trade-note block">Director note on {{ t.player_display }}{% if edit.created %} · {{ edit.created|date:"n/j/y" }}{% endif %}: {{ edit.note }}</span>
+        {% endfor %}{% endfor %}{% endif %}
+    </td>
+    {% endfor %}
+    {% if block.pad %}<td class="trade-side trade-empty" colspan="{{ block.pad }}"></td>{% endif %}
+</tr>
