@@ -230,7 +230,7 @@ class BackfillTests(TestCase):
 
         page = self.client.get(f"/players/{self.judge.mlb_id}/")
         self.assertContains(page, "Transactions")
-        self.assertContains(page, f"Trade {trade.public_id}")
+        self.assertContains(page, f'id="trade-{trade.public_id}"')
         self.assertContains(page, "Alpha and Beta")
         self.assertContains(page, ">Alpha</a> received")
         self.assertContains(page, ">Beta</a> received")
