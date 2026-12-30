@@ -1384,7 +1384,7 @@ def _log_years(rows, seasons):
     if span["first"] and span["last"]:
         first = league_year_of(span["first"], seasons)
         last = league_year_of(span["last"], seasons)
-        years.update(range(first, max(last, first) + 1))
+        years.update(range(min(first, current), max(last, current) + 1))
     return sorted(years, reverse=True), current
 
 
