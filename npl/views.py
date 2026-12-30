@@ -38,7 +38,9 @@ from npl.transactions.trades import (
     receives_for_proposal,
     attach_carried_salary,
     trade_card_prefetches,
-    trades_by_year,
+    trade_table,
+    league_year_of,
+    league_year_range,
     trade_rows_q,
 )
 from .forms import CLOSED_CONTRACT_FORMS, TRANSACTION_FORM_MAP, transaction_menu, TransactionTypeForm
@@ -1386,47 +1388,76 @@ LOG_PAGES = {
 }
 
 
+TRANSACTION_LOG_PAGE_SIZE = 250
+
+
+def _log_years(seasons):
+    """League years that have ledger rows, newest first, always including this one."""
+    from django.db.models import Max, Min
+
+    current = models.LeagueSettings.year()
+    span = models.Transaction.objects.exclude(date=None).aggregate(first=Min("date"), last=Max("date"))
+    years = {current}
+    if span["first"] and span["last"]:
+        first = league_year_of(span["first"], seasons)
+        last = league_year_of(span["last"], seasons)
+        years.update(range(first, max(last, first) + 1))
+    return sorted(years, reverse=True), current
+
+
 def transactions(request, mode="all"):
     context = utils.build_context(request)
-    page = LOG_PAGES.get(mode, LOG_PAGES["all"])
+    mode = mode if mode in LOG_PAGES else "all"
+    page = LOG_PAGES[mode]
 
-    transactions_list = (
-        models.Transaction.objects.select_related(
-            "player", "team", "acquiring_team", "transaction_type", "trade"
-        )
+    seasons = list(models.Season.objects.exclude(year_start=None).exclude(year_end=None))
+    years, current = _log_years(seasons)
+    try:
+        year = int(request.GET.get("year") or current)
+    except ValueError:
+        year = current
+    if year not in years:
+        year = current
+    first_day, last_day = league_year_range(year, seasons)
+
+    rows = (
+        models.Transaction.objects.filter(date__gte=first_day, date__lte=last_day)
+        .select_related("player", "team", "acquiring_team", "transaction_type", "trade")
         .defer("player__stats", "player__scoresheet_defense", "player__scoresheet_offense")
         .prefetch_related(*trade_card_prefetches())
         .order_by("-date", "-id")
     )
-    if mode == "trades":
-        transactions_list = transactions_list.filter(trade_rows_q())
-    elif mode == "other":
-        transactions_list = transactions_list.exclude(trade_rows_q())
 
-    # Set up pagination (250 transactions per page)
-    paginator = Paginator(transactions_list, 250)
-    page_number = request.GET.get('page')
-    
-    try:
-        transactions_page = paginator.page(page_number)
-    except PageNotAnInteger:
-        # If page is not an integer, deliver first page
-        transactions_page = paginator.page(1)
-    except EmptyPage:
-        # If page is out of range, deliver last page
-        transactions_page = paginator.page(paginator.num_pages)
-    
-    context['transactions'] = transactions_page
-    context['page_obj'] = transactions_page
-    context["blocks"] = group_log(transactions_page.object_list)
-    if mode == "trades":
-        context["trade_years"] = trades_by_year(context["blocks"])
-    context["log_mode"] = mode if mode in LOG_PAGES else "all"
+    # Trades: every deal of the year in one table.
+    trade_count = 0
+    if mode in ("all", "trades"):
+        trade_blocks = group_log(rows.filter(trade_rows_q()))
+        context["trade_group"] = trade_table(trade_blocks, year)
+        trade_count = len(context["trade_group"]["blocks"])
+
+    # Everything else: the year's other moves, paged.
+    if mode in ("all", "other"):
+        other_rows = rows.exclude(trade_rows_q())
+        paginator = Paginator(other_rows, TRANSACTION_LOG_PAGE_SIZE)
+        try:
+            other_page = paginator.page(request.GET.get("page"))
+        except PageNotAnInteger:
+            other_page = paginator.page(1)
+        except EmptyPage:
+            other_page = paginator.page(paginator.num_pages)
+        context["page_obj"] = other_page
+        context["transactions"] = other_page
+        context["other_rows"] = list(other_page.object_list)
+
+    context["log_mode"] = mode
     context["log_title"] = page["title"]
     context["log_summary"] = page["summary"]
     context["empty_message"] = page["empty"]
-
-    return render(request, 'transactions.html', context)
+    context["log_year"] = year
+    context["log_years"] = years
+    context["trade_count"] = trade_count
+    context["q_string"] = f"year={year}"
+    return render(request, "transactions.html", context)
 
 def robots_txt(request):
     """Serve robots.txt to block all crawlers"""
