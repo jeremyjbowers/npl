@@ -59,10 +59,25 @@ class TeamTabTests(TestCase):
         self.assertContains(page, "Claimed Here")
         self.assertContains(page, "Traded Away")
         self.assertNotContains(page, "Elsewhere Guy")
+        # Grouped by league year: trades first, then the other moves.
+        body = page.content.decode()
+        self.assertLess(body.index(">2027 trades (1)"), body.index(">2027 transactions (2)"))
+
+    def test_transactions_tab_has_a_tab_for_each_earlier_year(self):
+        Transaction.objects.create(date=date(2026, 12, 2), raw_player="This Year Guy", team=self.team)
+        Transaction.objects.create(date=date(2026, 5, 2), raw_player="Last Year Guy", team=self.team)
+        page = self.client.get("/teams/tobacconists/transactions/")
+        self.assertContains(page, "This Year Guy")
+        self.assertNotContains(page, "Last Year Guy")
+        self.assertContains(page, 'href="?year=2026"')
+        older = self.client.get("/teams/tobacconists/transactions/?year=2026")
+        self.assertContains(older, "Last Year Guy")
+        self.assertNotContains(older, "This Year Guy")
 
     def test_a_club_with_no_moves_says_so(self):
         page = self.client.get("/teams/bears/transactions/")
-        self.assertContains(page, "No transactions are recorded for this club.")
+        self.assertContains(page, "No trades in 2027.")
+        self.assertContains(page, "No other transactions in 2027.")
 
 
 class TeamSummaryGridTests(TestCase):

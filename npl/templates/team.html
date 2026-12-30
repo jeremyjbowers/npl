@@ -246,17 +246,7 @@
     </section>
 
     <h2 class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Posted</h2>
-    {% include "includes/pagination.html" %}
-    {% for block in blocks %}
-        {% if block.kind == "trade" %}
-            {% include "includes/trade_card.html" with show_notes=True %}
-        {% else %}
-            {% include "includes/transaction_rows.html" with rows=block.rows show_notes=True %}
-        {% endif %}
-    {% empty %}
-    <p>No transactions are recorded for this club.</p>
-    {% endfor %}
-    {% include "includes/pagination.html" %}
+    {% include "includes/year_log.html" %}
     {% endif %}
 </article>
 {% endblock %}

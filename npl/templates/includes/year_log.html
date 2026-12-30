@@ -1,0 +1,44 @@
+{% comment %}One league year of a ledger: year tabs, the trade table, then the other moves. Context from views.year_log.{% endcomment %}
+<nav class="year-tabs" aria-label="League years">
+    {% for y in log_years %}
+    <a href="?year={{ y }}" class="{% if y == log_year %}is-current{% endif %}"{% if y == log_year %} aria-current="page"{% endif %}>{{ y }}</a>
+    {% endfor %}
+</nav>
+
+{% if trade_group %}
+<section>
+    <h2 class="trade-year">{{ log_year }} trades ({{ trade_group.blocks|length }})</h2>
+    {% if trade_group.blocks %}
+    <div class="overflow-x-auto">
+        <table class="trade-table">
+            <thead>
+                <tr>
+                    <th scope="col">Date</th>
+                    {% for n in trade_group.side_numbers %}<th scope="col">Team {{ n }} receives</th>{% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for block in trade_group.blocks %}
+                {% include "includes/trade_row.html" with show_notes=True date_format="n/j" %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <p class="text-sm">No trades in {{ log_year }}.</p>
+    {% endif %}
+</section>
+{% endif %}
+
+{% if show_other %}
+<section>
+    <h2 class="trade-year">{{ log_year }} transactions ({{ page_obj.paginator.count }})</h2>
+    {% if other_rows %}
+    {% if page_obj.paginator.num_pages > 1 %}{% include "includes/pagination.html" %}{% endif %}
+    {% include "includes/transaction_rows.html" with rows=other_rows show_notes=True %}
+    {% if page_obj.paginator.num_pages > 1 %}{% include "includes/pagination.html" %}{% endif %}
+    {% else %}
+    <p class="text-sm">No other transactions in {{ log_year }}.</p>
+    {% endif %}
+</section>
+{% endif %}
