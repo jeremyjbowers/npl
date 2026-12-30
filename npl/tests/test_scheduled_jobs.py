@@ -152,6 +152,7 @@ COMMAND_HELP_ARGUMENTS = {
     "generate_schedule": ["--season", "--seed", "--dry-run", "--opening-day"],
     "grant_director_staff": [],
     "grant_site_admins": [],
+    "harvest_farm_squad_names": ["--confirm", "--from-dir", "--overwrite"],
     "import_ulmg": ["--dry-run", "--years"],
     "initial_load_scoresheet": [],
     "live_crosswalk_ids": [],
