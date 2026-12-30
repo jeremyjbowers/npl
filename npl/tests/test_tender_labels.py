@@ -96,3 +96,20 @@ class TenderLabelTests(TestCase):
         out = StringIO()
         call_command("relabel_tender_salaries", "--year", str(YEAR), "--club", "bos", "--compact", stdout=out)
         self.assertIn("R Jared Jones|3.150|1507804|arb|", out.getvalue())
+
+    def test_include_unclear_fix_check_and_keep(self):
+        mystery = self.deal("Mystery Deal", "1.500", [(2026, 3_000_000, "guaranteed"), (2027, 4_000_000, "guaranteed")])
+        kept = self.deal("Kept Deal", "1.000", [(2026, 2_000_000, "guaranteed"), (2027, 2_500_000, "guaranteed")], notes="Offseason FA (2026)")
+        fresh = self.deal("No Service", None, [(2027, 780_000, "guaranteed")])
+        wrong = self.deal("Wrong Way", "11.000", [(2027, 21_775_000, "arbitration")])
+        keep_id = kept[2027].contract.player.mlb_id
+        call_command(
+            "relabel_tender_salaries", "--year", str(YEAR), "--include-unclear", "--fix-check",
+            "--keep", keep_id, "--confirm", stdout=StringIO(),
+        )
+        for rows in (mystery, kept, fresh, wrong):
+            rows[2027].refresh_from_db()
+        self.assertEqual(mystery[2027].salary_class, "pre_arb_1")
+        self.assertEqual(kept[2027].salary_class, "guaranteed")
+        self.assertEqual(fresh[2027].salary_class, "pre_arb_0")
+        self.assertEqual(wrong[2027].salary_class, "guaranteed")
