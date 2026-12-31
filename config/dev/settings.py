@@ -300,3 +300,30 @@ AUCTION_PORTAL_URL = os.environ.get(
     "NPL_AUCTION_PORTAL_URL",
     "https://docs.google.com/spreadsheets/d/1M9oFg6jL5cJudu44AlUBkepooy3Ww6WVjqnXeSJf1a8/edit?usp=sharing",
 )
+
+# The site mirrors the portal's Offseason and IFA tabs on /free-agency/ (read only).
+AUCTION_SHEET_ID = os.environ.get("NPL_AUCTION_SHEET_ID", "1M9oFg6jL5cJudu44AlUBkepooy3Ww6WVjqnXeSJf1a8")
+# Form links when the sheet's own "BID FORM:" / "NOMINATION FORM:" cells can't be read.
+# bid_prefill is optional: a Google Forms pre-filled link with {player} where the
+# player's name goes (Form > Get pre-filled link), so each Bid button fills the name in.
+AUCTION_FORMS = {
+    "offseason": {
+        "bid_form": os.environ.get(
+            "NPL_OFFSEASON_BID_FORM",
+            "https://docs.google.com/forms/d/e/1FAIpQLSfNZRrp4NQBGZL7MXTlSCB1rIYaSS3aHNlCHwttK1pEXe40aA/viewform",
+        ),
+        "nomination_form": os.environ.get(
+            "NPL_OFFSEASON_NOMINATION_FORM",
+            "https://docs.google.com/forms/d/e/1FAIpQLSfwF55k2Fj79WE2ktMPHHb-5ciCBq33pca615kU2YcUbrGFxg/viewform",
+        ),
+        "bid_prefill": os.environ.get("NPL_OFFSEASON_BID_PREFILL", ""),
+    },
+    "ifa": {
+        "bid_form": os.environ.get("NPL_IFA_BID_FORM", "https://forms.gle/NZDeyDjq9aS2x3YV9"),
+        "nomination_form": os.environ.get("NPL_IFA_NOMINATION_FORM", "https://forms.gle/GxApXJYW1mF23rRw6"),
+        "bid_prefill": os.environ.get("NPL_IFA_BID_PREFILL", ""),
+    },
+}
+# Tender sheet download: NPL_TENDER_SHEET_URL, else this file under npl/static/ if it exists.
+TENDER_SHEET_URL = os.environ.get("NPL_TENDER_SHEET_URL", "")
+TENDER_SHEET_FILE = "files/npl-tender-sheet-2027.xlsx"

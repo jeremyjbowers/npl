@@ -948,6 +948,16 @@ def proposal_respond(request, proposal_id):
     return redirect('/transactions/list/')
 
 @login_required
+def free_agency_auctions(request):
+    """Read-only mirror of the auction portal sheet, with clocks and form links."""
+    from npl import auction_sheet
+
+    context = utils.build_context(request)
+    context.update(auction_sheet.page_context())
+    return render(request, "free_agency_auctions.html", context)
+
+
+@login_required
 def free_agents_page(request):
     """Free agents from the site's players: unowned and on a 40-man or debuted in MLB."""
     context = utils.build_context(request)
