@@ -159,3 +159,9 @@ class PageTests(TestCase):
     def test_signed_out_is_sent_to_login(self):
         response = self.client.get("/free-agency/")
         self.assertEqual(response.status_code, 302)
+
+
+class TenderSheetFileTests(SimpleTestCase):
+    @override_settings(TENDER_SHEET_URL="")
+    def test_committed_tender_sheet_is_offered(self):
+        self.assertTrue(auction_sheet.tender_sheet_url().endswith("files/npl-tender-sheet-2027.xlsx"))

@@ -30,7 +30,7 @@
         <p class="mt-2 text-sm text-red-700">The {{ auction_sheet_errors|join:" and " }} tab could not be read just now. Check the <a class="underline" href="{{ auction_sheet_url }}" target="_blank" rel="noopener">sheet</a> directly.</p>
         {% endif %}
         <p class="mt-2 text-sm">
-            {% if tender_sheet_url %}<a class="btn-line" href="{{ tender_sheet_url }}" download>Download the tender sheet</a>{% else %}<span class="text-gray-600">The tender sheet download will be posted here.</span>{% endif %}
+            {% if tender_sheet_url %}<a class="btn-line" href="{{ tender_sheet_url }}" download="NPL Tender Sheet - 2027.xlsx">Download the tender sheet (Excel)</a>{% else %}<span class="text-gray-600">The tender sheet download will be posted here.</span>{% endif %}
             <a class="ml-2 underline" href="https://tbb.quarto.pub/npl-rules/" target="_blank" rel="noopener">Official rules ↗</a>
             <a class="ml-2 underline" href="/free-agents/">Free agent list</a>
         </p>
