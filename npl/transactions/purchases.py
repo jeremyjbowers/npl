@@ -5,6 +5,8 @@ walks executed proposals to fix roster or cap drift; run it via
 ``reapply_executed_moves`` when sheets are no longer reloaded hourly.
 """
 
+from decimal import Decimal
+
 from django.db import transaction
 
 from npl import models
@@ -28,7 +30,8 @@ def apply_purchase(proposal):
     """Move each purchased player onto the 40-man and charge his salary.
 
     A player already on the 40-man is left alone. That is how a later sheet
-    load that already lists him is not charged a second time.
+    load that already lists him is not charged a second time. A first
+    purchase also starts his service at 0.000 with three options.
     """
     if proposal.kind != "purchase_contract" or not proposal.originating_team_id:
         return []
@@ -48,6 +51,7 @@ def apply_purchase(proposal):
             player.team = team
         player.roster_40man = True
         player.roster_status = "MLB"
+        start_service_clock(player)
         for flag in MINOR_ASSIGNMENT:
             setattr(player, flag, False)
         with transaction.atomic():
@@ -60,6 +64,31 @@ def apply_purchase(proposal):
             team.refresh_from_db()
         applied.append((player, salary))
     return applied
+
+
+FIRST_SERVICE = Decimal("0.000")
+FIRST_OPTIONS = 3
+
+
+def start_service_clock(player):
+    """A first purchase starts him at 0.000 service and three option years.
+
+    Rule 8.3.2: the club gets three option years the first time he is added.
+    A minor leaguer who was never on a 40-man has no MLS figure (the sheet
+    shows his arrival year instead) and no option count. A player who was on
+    a 40-man before, was outrighted or released, and is purchased again
+    keeps the service and options he already has. Returns True when it
+    filled anything in.
+    """
+    changed = False
+    if player.service_time is None and not (player.mls_time or "").strip():
+        player.service_time = FIRST_SERVICE
+        player.mls_time = "0.000"
+        changed = True
+    if player.options is None:
+        player.options = FIRST_OPTIONS
+        changed = True
+    return changed
 
 
 def give_minimum_contract(player, team, proposal=None):
