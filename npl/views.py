@@ -30,7 +30,7 @@ from npl.transactions.declines import result_sentence
 from npl.transactions.exercises import result_sentence as exercise_sentence
 from npl.transactions.player_options import attach_player_options
 from npl.transactions.impact import lines_for_proposal, roster_roundup
-from npl.transactions.present import filing_headline, review_flags
+from npl.transactions.present import filing_headline, review_flags, review_warnings
 from npl.transactions.players import ledger_for_player
 from npl.transactions.trades import (
     group_log,
@@ -694,6 +694,9 @@ def transaction_form_step2(request):
                 processing_week=get_next_processing_week()
             )
             
+            for warning in review_warnings(proposal):
+                messages.warning(request, warning)
+
             if proposal.status == models.TransactionProposal.EXECUTED:
                 if proposal.kind in ("purchase_contract", "non_tender", "release"):
                     posted = "The roster and the cap are updated."
@@ -743,6 +746,23 @@ def transaction_success(request):
     
     return render(request, 'transactions/success.html', context)
 
+def _with_roster_warnings(proposals):
+    """Open trades carry their 40-man warnings, so a club sees them before it agrees."""
+    open_statuses = {
+        models.TransactionProposal.PROPOSED,
+        models.TransactionProposal.AWAITING,
+        models.TransactionProposal.AGREED,
+    }
+    rows = list(proposals)
+    for proposal in rows:
+        proposal.roster_warnings = (
+            review_warnings(proposal)
+            if proposal.kind == "trade" and proposal.status in open_statuses
+            else []
+        )
+    return rows
+
+
 @login_required  
 def transaction_list(request):
     """List user's transaction submissions and proposals."""
@@ -761,7 +781,7 @@ def transaction_list(request):
         'submissions': models.TransactionSubmission.objects.filter(
             user=request.user
         ).select_related("team").order_by('-created'),
-        'proposals': proposals,
+        'proposals': _with_roster_warnings(proposals),
         'respondable_ids': respondable_ids,
     })
     
@@ -827,6 +847,7 @@ def proposal_detail_page(request, proposal_id):
         "headline": filing_headline(proposal),
         "impact_lines": lines_for_proposal(proposal),
         "flags": flags,
+        "roster_warnings": review_warnings(proposal),
         "checks_pass": not flags,
         "receives": receives_for_proposal(proposal),
         "assets": attach_carried_salary(proposal),

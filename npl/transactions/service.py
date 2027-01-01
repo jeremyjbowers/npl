@@ -739,6 +739,7 @@ def _advance_draft(session, pick):
 
 def proposal_to_dict(proposal):
     from npl.transactions.impact import lines_for_proposal
+    from npl.transactions.present import review_warnings
 
     waiver = getattr(proposal, "waiver", None)
     return {
@@ -753,6 +754,7 @@ def proposal_to_dict(proposal):
         "processing_week": _iso(proposal.processing_week),
         "notes": proposal.notes,
         "impact": lines_for_proposal(proposal),
+        "warnings": review_warnings(proposal),
         "contract_terms": proposal.contract_terms,
         "flagged": proposal.flagged,
         "flag_note": proposal.flag_note if proposal.flagged else "",

@@ -65,6 +65,11 @@
                         {% endif %}
                     </td>
                 </tr>
+                {% for warning in proposal.roster_warnings %}
+                <tr class="band">
+                    <td colspan="6" class="whitespace-normal"><span class="roster-warning block">{{ warning }}</span></td>
+                </tr>
+                {% endfor %}
                 {% if proposal.flagged and proposal.flag_note %}
                 <tr class="band">
                     <td colspan="6">Director note: {{ proposal.flag_note }}</td>

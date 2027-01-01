@@ -193,6 +193,34 @@ def review_flags(proposal):
     return flags
 
 
+def review_warnings(proposal):
+    """Roster limits this filing would break. Shown in red; they do not stop it.
+
+    A posted filing has already moved the roster, so it has none.
+    """
+    from npl import models
+    from npl.transactions.rules import roster_warnings
+
+    if proposal.status == models.TransactionProposal.EXECUTED:
+        return []
+    assets = [
+        {
+            "asset_type": asset.asset_type,
+            "player": asset.player,
+            "from_team": asset.from_team,
+            "to_team": asset.to_team,
+        }
+        for asset in proposal.assets.all()
+    ]
+    return roster_warnings(
+        proposal.originating_team,
+        proposal.kind,
+        assets,
+        contract_terms=proposal.contract_terms,
+        proposal_id=proposal.pk,
+    )
+
+
 def _extra_terms(terms):
     """Contract terms that are more than the injured-list destination or a source link."""
     if not isinstance(terms, dict):

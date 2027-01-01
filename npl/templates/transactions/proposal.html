@@ -81,6 +81,17 @@
     <p class="mb-4">{{ proposal.notes }}</p>
     {% endif %}
 
+    {% if roster_warnings %}
+    <section class="roster-warning mb-6" role="alert">
+        <ul class="space-y-1">
+            {% for warning in roster_warnings %}
+            <li>{{ warning }}</li>
+            {% endfor %}
+        </ul>
+        <p class="mt-2 font-normal">The trade can still be agreed and posted. The club has to get back to 40 afterward.</p>
+    </section>
+    {% endif %}
+
     <section class="mb-6">
         <h2 class="mb-2 text-lg font-bold">Impact</h2>
         <ul class="mt-1 list-disc pl-5">
