@@ -49,6 +49,13 @@ class TeamStatsTabTests(TestCase):
         older = self.client.get("/teams/tobacconists/stats/?source=mlb&year=2025")
         self.assertContains(older, ">300<")
 
+    def test_a_status_only_season_gets_no_tab(self):
+        self.hit(self.bat, 2026, "1-mlb", 512)
+        PlayerStatSeason.objects.create(player=self.bat, season=2027, classification="1-mlb", roster_status="MLB")
+        page = self.client.get("/teams/tobacconists/stats/")
+        self.assertEqual(page.context["stats_years"], [2026])
+        self.assertEqual(page.context["stats_year"], 2026)
+
     def test_projections_pick_a_system_and_round_counting_stats(self):
         self.hit(self.bat, 2027, "7-steamer", 401.6, hr=17.4)
         self.hit(self.bat, 2027, "8-oopsy", 455.2)
