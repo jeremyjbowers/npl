@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+{% load tz %}
+
+{% block title %}Free agent auctions — The NPL{% endblock %}
+
+{% block extra_head %}
+<style>
+  .fa-clock { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .fa-clock.soon { color: #b91c1c; font-weight: 700; }
+  .fa-clock.done { color: #6b7280; }
+  .fa-tag { font-size: 0.65rem; font-weight: 700; letter-spacing: 0.02em; padding: 0 0.25rem; margin-left: 0.25rem; border: 1px solid currentColor; }
+  .fa-tag.qo { color: #c2410c; }
+  .fa-tag.po { color: #1d4ed8; }
+  .fa-tag.milb { color: #4b5563; }
+  .fa-links a { margin-right: 0.5rem; }
+  .sheet td.num, .sheet th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .sheet tr.fa-upcoming td { background: #f5edf1; }
+  article#top section[id] { scroll-margin-top: 8rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+{% timezone "America/New_York" %}
+<article id="top">
+    <header class="mb-4">
+        <h1 class="text-2xl font-bold">Free agent auctions</h1>
+        <p class="mt-1 max-w-3xl text-sm">This page mirrors the directors' <a class="underline" href="{{ auction_sheet_url }}" target="_blank" rel="noopener">auction portal (Google sheet) ↗</a>, which is the official record. Bids and nominations go through the Google Forms linked below. Prices, increments and end times come straight from the sheet. Times are Eastern.</p>
+        <p class="mt-1 text-xs text-gray-600">Read from the sheet {{ auction_sheet_read_at|date:"g:i A" }} ET. The page refreshes itself every two minutes, and the clocks count down live.</p>
+        {% if auction_sheet_errors %}
+        <p class="mt-2 text-sm text-red-700">The {{ auction_sheet_errors|join:" and " }} tab could not be read just now. Check the <a class="underline" href="{{ auction_sheet_url }}" target="_blank" rel="noopener">sheet</a> directly.</p>
+        {% endif %}
+        <p class="mt-2 text-sm">
+            {% if tender_sheet_url %}<a class="btn-line" href="{{ tender_sheet_url }}" download>Download the tender sheet</a>{% else %}<span class="text-gray-600">The tender sheet download will be posted here.</span>{% endif %}
+            <a class="ml-2 underline" href="https://tbb.quarto.pub/npl-rules/" target="_blank" rel="noopener">Official rules ↗</a>
+            <a class="ml-2 underline" href="/free-agents/">Free agent list</a>
+        </p>
+        {% if auction_sections|length > 1 %}
+        <p class="mt-2 text-xs">
+            {% for section in auction_sections %}
+            <a class="underline" href="#{{ section.key }}">{{ section.title }} ({{ section.open|length }} open)</a>{% if not forloop.last %} · {% endif %}
+            {% endfor %}
+        </p>
+        {% endif %}
+    </header>
+
+    {% for section in auction_sections %}
+    <section class="mb-8" id="{{ section.key }}" aria-labelledby="heading-{{ section.key }}">
+        <h2 id="heading-{{ section.key }}" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+            {{ section.title }}
+            <a href="#top" class="ml-2 text-xs font-normal">top</a>
+        </h2>
+        <p class="fa-links mb-3 text-sm">
+            {% if section.links.nomination_form %}<a class="btn" href="{{ section.links.nomination_form }}" target="_blank" rel="noopener">Nominate a player ↗</a>{% endif %}
+            {% if section.links.bid_form %}<a class="btn-line" href="{{ section.links.bid_form }}" target="_blank" rel="noopener">Bid form ↗</a>{% endif %}
+            {% if section.links.eligibility_rules %}<a class="underline" href="{{ section.links.eligibility_rules }}" target="_blank" rel="noopener">IFA eligibility rules ↗</a>{% endif %}
+        </p>
+        <p class="mb-3 text-xs text-gray-600">Sign in to Google with the account on your team page before you fill out a form, or the bid won't count.{% if not section.dollars %} Bids are in points. With no bids, the lowest legal bid is the current price; after that it is the price plus the increment.{% else %} Bids are in dollars, at least one increment over the current top bid.{% endif %}</p>
+
+        {% if not section.found_header %}
+        <p>This tab of the sheet has changed shape and could not be read. Use the <a class="underline" href="{{ auction_sheet_url }}" target="_blank" rel="noopener">sheet</a>.</p>
+        {% endif %}
+
+        {% if section.found_header %}
+        <h3 class="mb-1 mt-3 font-bold">Open ({{ section.open|length }})</h3>
+        {% if section.open %}
+        {% include "includes/fa_auction_table.html" with rows=section.open kind="open" dollars=section.dollars %}
+        {% else %}
+        <p class="text-sm">No auctions are open right now.</p>
+        {% endif %}
+
+        {% if section.upcoming %}
+        <h3 class="mb-1 font-bold" style="margin-top:1.25rem">Posted, not yet open ({{ section.upcoming|length }})</h3>
+        {% include "includes/fa_auction_table.html" with rows=section.upcoming kind="upcoming" dollars=section.dollars %}
+        {% endif %}
+
+        {% if section.closed %}
+        <h3 class="mb-1 font-bold" style="margin-top:1.25rem">Closed, waiting for the directors ({{ section.closed|length }})</h3>
+        <p class="mb-1 text-xs text-gray-600">The clock has run out. The leader wins once the directors process it, and has 72 hours to send in the tender sheet.</p>
+        {% include "includes/fa_auction_table.html" with rows=section.closed kind="closed" dollars=section.dollars %}
+        {% endif %}
+        {% endif %}
+    </section>
+    {% endfor %}
+
+    <section class="mb-8 max-w-3xl text-sm" aria-labelledby="heading-how">
+        <h2 id="heading-how" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">How offseason auctions work</h2>
+        <ul class="list-disc space-y-1 pl-5">
+            <li>Nominate through the nomination form. Directors post new auctions most days; bidding starts at 3 PM ET.</li>
+            <li>Offseason nominations are binding: if nobody bids, the nominating club wins the player at the minimum.</li>
+            <li>Auctions run 72 hours and always end at 3 PM ET. A bid in the last 6 hours adds 24 hours to the clock.</li>
+            <li>Increments: 1 point from 11 to 76 points, 5 points from 76 to 199, 10 points at 200 and up, 0.1 below 10 (minor league contracts). The sheet's increment column is the one that counts.</li>
+            <li>Opening minimum is 78 points (the 2027 qualifying offer) for QO players and early nominations. It drops to 25 points on Jan. 18, 11 points on Jan. 25, and 0.1 points on Feb. 15, when minor league contracts open. Final nominations are due Mar. 16.</li>
+            <li>The winner has 72 hours to send the tender sheet, which turns points into a contract, to the transactions account. Each late day adds a point.</li>
+            <li>Bids of 9.9 points or less are minor league contracts (three per club per offseason, not counting no-bid nominations).</li>
+        </ul>
+        <p class="mt-2 text-xs text-gray-600">Summary of the directors' Dec. 2026 primer. The <a class="underline" href="https://tbb.quarto.pub/npl-rules/" target="_blank" rel="noopener">official rules</a> and the sheet win where they differ.</p>
+    </section>
+</article>
+{% endtimezone %}
+{% endblock %}
+
+{% block extrascript %}
+<script>
+(function () {
+  function pad(n) { return n < 10 ? "0" + n : "" + n; }
+  function format(ms) {
+    var s = Math.floor(ms / 1000);
+    var d = Math.floor(s / 86400); s -= d * 86400;
+    var h = Math.floor(s / 3600); s -= h * 3600;
+    var m = Math.floor(s / 60); s -= m * 60;
+    return (d ? d + "d " : "") + pad(h) + ":" + pad(m) + ":" + pad(s);
+  }
+  var clocks = document.querySelectorAll(".fa-clock[data-until]");
+  function tick() {
+    var now = Date.now();
+    clocks.forEach(function (el) {
+      var left = Date.parse(el.getAttribute("data-until")) - now;
+      var verb = el.getAttribute("data-verb") || "";
+      if (left <= 0) {
+        el.textContent = el.getAttribute("data-done") || "Ended";
+        el.classList.add("done");
+        el.classList.remove("soon");
+        return;
+      }
+      el.textContent = (verb ? verb + " " : "") + format(left);
+      el.classList.toggle("soon", el.hasAttribute("data-warn") && left < 6 * 3600 * 1000);
+    });
+  }
+  tick();
+  setInterval(tick, 1000);
+  setInterval(function () {
+    if (document.visibilityState === "visible") { window.location.reload(); }
+  }, 120000);
+})();
+</script>
+{% endblock %}

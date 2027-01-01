@@ -30,6 +30,7 @@
                     <a href="/auctions/" class="block py-0.5 text-sm underline">Auctions{% if not auctions_on_site and user.is_staff %} (staff test){% endif %}</a>
                     <a href="/nominations/" class="block py-0.5 text-sm underline">Nominations</a>
                     {% endif %}
+                    {% if user.is_authenticated %}<a href="/free-agency/" class="block py-0.5 text-sm underline">Free agent auctions</a>{% endif %}
                     {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block py-0.5 text-sm underline" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a>{% endif %}
                 </div>
             </div>
@@ -106,6 +107,7 @@
         <a href="/auctions/" class="block underline">Auctions</a>
         <a href="/nominations/" class="block underline">Nominations</a>
         {% endif %}
+        {% if user.is_authenticated %}<a href="/free-agency/" class="block underline">Free agent auctions</a>{% endif %}
         {% if user.is_authenticated and auction_portal_url %}<a href="{{ auction_portal_url }}" class="block underline" target="_blank" rel="noopener">{% if auctions_on_site %}Auction archive{% else %}Offseason auction portal{% endif %} (Google sheet) ↗</a>{% endif %}
         <a href="/transactions/trades/" class="block underline">Trades</a>
         <a href="/transactions/other/" class="block underline">Other transactions</a>

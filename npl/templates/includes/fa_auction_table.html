@@ -1,0 +1,47 @@
+{# Clock, next bid and the Bid button come first so they fit on a phone. #}
+<div class="overflow-x-auto">
+    <table class="sheet sticky-first">
+        <thead>
+            <tr>
+                <th scope="col">Player</th>
+                <th scope="col">{% if kind == "closed" %}Status{% elif kind == "upcoming" %}Opens in{% else %}Time left{% endif %}</th>
+                {% if kind != "closed" %}<th scope="col" class="num">Next legal bid</th>{% endif %}
+                {% if kind == "open" %}<th scope="col"><span class="sr-only">Bid</span></th>{% endif %}
+                <th scope="col">Leader</th>
+                <th scope="col" class="num">Price</th>
+                <th scope="col" class="num">Bids</th>
+                <th scope="col">{% if kind == "upcoming" %}Opens (ET){% else %}Ends (ET){% endif %}</th>
+                <th scope="col">Pos</th>
+                <th scope="col">MLB</th>
+                <th scope="col" class="num">MLS</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for a in rows %}
+            <tr{% if kind == "upcoming" %} class="fa-upcoming"{% endif %}>
+                <td>{% if a.player_href %}<a href="{{ a.player_href }}">{{ a.player }}</a>{% else %}{{ a.player }}{% endif %}{% if a.qo %}<span class="fa-tag qo" title="Qualifying offer free agent">QO</span>{% endif %}{% if a.player_option %}<span class="fa-tag po" title="Player option">PO</span>{% endif %}{% if a.milb %}<span class="fa-tag milb" title="Minor league contract range">MiLB</span>{% endif %}</td>
+                {% if kind == "upcoming" %}
+                <td>{% if a.posted %}<span class="fa-clock" data-until="{{ a.posted|date:'c' }}" data-done="Open now">{{ a.posted|timeuntil }}</span>{% else %}—{% endif %}</td>
+                {% elif kind == "closed" %}
+                <td><span class="text-gray-600">Ended</span></td>
+                {% else %}
+                <td>{% if a.expires %}<span class="fa-clock" data-until="{{ a.expires|date:'c' }}" data-warn data-done="Ended">{{ a.expires|timeuntil }}</span>{% else %}—{% endif %}</td>
+                {% endif %}
+                {% if kind != "closed" %}<td class="num">{% if a.next_bid %}<strong>{{ a.next_bid }}</strong>{% if a.bid_count %} <span class="text-xs text-gray-600">(+{{ a.increment }})</span>{% endif %}{% else %}—{% endif %}</td>{% endif %}
+                {% if kind == "open" %}<td>{% if a.bid_href %}<a class="btn-line" href="{{ a.bid_href }}" target="_blank" rel="noopener"{% if not a.prefilled %} title="Pick {{ a.player }} in the form"{% endif %}>Bid ↗</a>{% endif %}</td>{% endif %}
+                <td>{% if a.bid_count %}{% if a.leader_href %}<a href="{{ a.leader_href }}">{{ a.leader }}</a>{% else %}{{ a.leader }}{% endif %}{% elif a.leader %}<span class="text-gray-600" title="No bids yet: the nominating club wins at the minimum">{{ a.leader }} (nominated)</span>{% else %}—{% endif %}</td>
+                <td class="num">{{ a.price|default:"—" }}</td>
+                <td class="num">{% if a.bid_count is not None %}{{ a.bid_count }}{% else %}—{% endif %}</td>
+                {% if kind == "upcoming" %}
+                <td>{% if a.posted %}{{ a.posted|date:"D n/j g:i A" }}{% else %}—{% endif %}</td>
+                {% else %}
+                <td>{% if a.expires %}{{ a.expires|date:"D n/j g:i A" }}{% else %}{{ a.expires_text|default:"—" }}{% endif %}</td>
+                {% endif %}
+                <td>{{ a.position }}</td>
+                <td>{{ a.mlb_team }}</td>
+                <td class="num">{{ a.mls }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
