@@ -13,6 +13,8 @@ One season at a time, from one source:
 The ULMG league's own sim (``6-ulmg``) is never imported, so it can't show.
 """
 
+from django.db.models import Q
+
 from npl import models
 from npl.game_models import NPL_SIM
 from npl.ulmg_import import PROJECTION_LEVELS, PROJECTION_TYPES, hitting_line, pitching_line
@@ -192,10 +194,13 @@ def _years(team, source, system):
         return sorted(years)
     if source == "proj" and not system:
         return []
+    # ULMG writes a roster-status row for the new season before any games,
+    # with no stats on it. Only seasons with a stat line get a tab.
     return sorted(set(
         models.PlayerStatSeason.objects.filter(
             player__team=team, is_career=False, team__isnull=True, **_classification_filter(source, system)
-        ).values_list("season", flat=True).distinct()
+        ).filter(Q(hit_stats__isnull=False) | Q(pitch_stats__isnull=False))
+        .values_list("season", flat=True).distinct()
     ))
 
 
