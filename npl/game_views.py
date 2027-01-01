@@ -117,15 +117,6 @@ def team_schedule(request, short_name, year=None):
     return render(request, "team_schedule.html", context)
 
 
-def team_stats(request, short_name, year=None):
-    context = utils.build_context(request)
-    team = _team(short_name)
-    year = league.calendar_year() if year is None else year
-    context["team"] = team
-    context.update(league.team_stats(team, year))
-    return render(request, "team_stats.html", context)
-
-
 def series_detail(request, series_id):
     context = utils.build_context(request)
     series = get_object_or_404(

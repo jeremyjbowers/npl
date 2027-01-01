@@ -313,6 +313,7 @@ def player_detail(request, playerid):
 
 TEAM_TABS = (
     ("roster", "Roster", ""),
+    ("stats", "Stats", "stats/"),
     ("financials", "Financials", "financials/"),
     ("transactions", "Transactions", "transactions/"),
 )
@@ -411,6 +412,26 @@ def team_roster_csv(request, short_name):
     year = models.LeagueSettings.year()
     slug = (team.short_name or "club").lower().replace(" ", "-")
     return _roster_csv_response(f"npl-roster-{slug}-{year}.csv", year, team)
+
+
+def team_stats(request, short_name):
+    """Stats tab: one season of MLB, NPL sim, or projected lines for the club."""
+    context = _team_context(request, short_name, "stats")
+    from npl import team_stats
+
+    context.update(team_stats.build(
+        context["team"],
+        source=request.GET.get("source"),
+        year=request.GET.get("year"),
+        system=request.GET.get("system"),
+    ))
+    return render(request, "team.html", context)
+
+
+def team_stats_year(request, short_name, year):
+    """Old sim stats address: the Stats tab on that year's NPL sim lines."""
+    team = get_object_or_404(models.Team, short_name__iexact=short_name, active=True)
+    return redirect(f"/teams/{(team.short_name or '').lower()}/stats/?source=sim&year={year}")
 
 
 def team_financials(request, short_name):

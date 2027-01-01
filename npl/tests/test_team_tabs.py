@@ -27,7 +27,8 @@ class TeamTabTests(TestCase):
         self.assertContains(page, 'href="/teams/tobacconists/financials/"')
         self.assertContains(page, 'href="/teams/tobacconists/transactions/"')
         self.assertContains(page, "40-man")
-        for gone in ("League schedule", ">Schedule<", ">Stats<", "Week cards", "This week's card"):
+        self.assertContains(page, 'href="/teams/tobacconists/stats/"')
+        for gone in ("League schedule", ">Schedule<", "Week cards", "This week's card"):
             self.assertNotContains(page, gone)
 
     def test_financials_tab_shows_money_and_picks(self):
