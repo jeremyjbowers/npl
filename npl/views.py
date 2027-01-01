@@ -387,6 +387,32 @@ def team_detail(request, short_name):
     return render(request, "team.html", context)
 
 
+def _roster_csv_response(filename, year, team=None):
+    from npl import roster_export
+
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["Cache-Control"] = "private, no-store"
+    roster_export.write_csv(response, year, team)
+    return response
+
+
+@login_required
+def rosters_csv(request):
+    """All 24 rosters in one CSV, for owners to download."""
+    year = models.LeagueSettings.year()
+    return _roster_csv_response(f"npl-rosters-{year}.csv", year)
+
+
+@login_required
+def team_roster_csv(request, short_name):
+    """One club's roster, same columns as the all-clubs file."""
+    team = get_object_or_404(models.Team, short_name__iexact=short_name, active=True)
+    year = models.LeagueSettings.year()
+    slug = (team.short_name or "club").lower().replace(" ", "-")
+    return _roster_csv_response(f"npl-roster-{slug}-{year}.csv", year, team)
+
+
 def team_financials(request, short_name):
     """Financials tab: cap, cash, carried salary and draft picks (picks carry slot money)."""
     context = _team_context(request, short_name, "financials")

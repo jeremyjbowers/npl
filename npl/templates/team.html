@@ -38,6 +38,7 @@
         · OF {{ pos_counts.OF }}
         · P {{ pos_counts.P }}
         {% if pos_counts.UT %}· UT {{ pos_counts.UT }}{% endif %}
+        {% if user.is_authenticated %}· Download CSV: <a href="/teams/{{ team.short_name|lower }}/roster.csv">this roster</a>, <a href="/rosters.csv">all rosters</a>{% endif %}
     </p>
     <p class="salary-key mt-2 text-xs">Option years are tagged <span class="salary-club_option">CO</span> club, <span class="salary-vesting_option">VO</span> vesting and <span class="salary-player_option">PO</span> player.{% if non_guaranteed_year %} <span class="salary-non_guaranteed">NG</span> marks a {{ non_guaranteed_year }} arbitration or pre-arbitration salary that is not guaranteed until the 45-day termination pay deadline, {{ non_guaranteed_until|date:"F j" }}.{% endif %}</p>
     </div>
