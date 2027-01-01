@@ -506,6 +506,19 @@
     font-weight: 700;
   }
 
+  .note.is-warning,
+  .roster-warning {
+    background: #fef2f2;
+    border: 2px solid #b91c1c;
+    color: #7f1d1d;
+    font-weight: 700;
+  }
+
+  .roster-warning {
+    padding: 0.75rem 1rem;
+    font-size: 0.875rem;
+  }
+
   .trade-note {
     font-size: 0.75rem;
     color: #4b5563;

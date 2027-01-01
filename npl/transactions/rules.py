@@ -101,7 +101,10 @@ def evaluate(team, code, assets, contract_terms=None, proposal_id=None, effectiv
     problems.extend(_published_rules(team, code, assets, players, on_date, contract_terms, notes))
     problems.extend(_already_pending(team, code, players, proposal_id))
     problems.extend(_money(team, code, assets, contract_terms, proposal_id))
-    problems.extend(_forty_man(team, code, assets, proposal_id, contract_terms))
+    if code != "trade":
+        # A trade over the 40-man limit is a warning, not a block: clubs trade
+        # first and then fix their rosters (see roster_warnings).
+        problems.extend(_forty_man(team, code, assets, proposal_id, contract_terms))
     if code == "trade":
         for club in _trade_clubs(team, assets):
             if club.pk == team.pk:
@@ -116,8 +119,30 @@ def evaluate(team, code, assets, contract_terms=None, proposal_id=None, effectiv
             ]
             problems.extend(_already_pending(club, code, leaving, proposal_id))
             problems.extend(_money(club, code, assets, contract_terms, proposal_id))
-            problems.extend(_forty_man(club, code, assets, proposal_id, contract_terms))
     return problems
+
+
+def roster_warnings(team, code, assets, contract_terms=None, proposal_id=None):
+    """Roster limits a filing would break without blocking it.
+
+    Only trades. A club may trade itself over the 40-man and then has to
+    get back to 40 by waiving, releasing or reclassifying players. Every
+    other filing over the limit is still refused by ``evaluate``.
+    """
+    if code != "trade":
+        return []
+    warnings = []
+    for club in _trade_clubs(team, assets):
+        net = _forty_man_net(club, code, assets, proposal_id, contract_terms)
+        if net is None or net <= 40:
+            continue
+        extra = net - 40
+        them = "a player" if extra == 1 else f"{extra} players"
+        warnings.append(
+            f"This trade would put {club.short_name} at {net} players on the 40-man, over the limit of 40. "
+            f"{club.short_name} must remove {them} before the roster deadline."
+        )
+    return warnings
 
 
 def _trade_clubs(team, assets):
@@ -356,9 +381,17 @@ def _contract_locks(code, players):
 
 
 def _forty_man(team, code, assets, proposal_id, contract_terms=None):
+    net = _forty_man_net(team, code, assets, proposal_id, contract_terms)
+    if net is not None and net > 40:
+        return [f"This would put {team.short_name} at {net} players on the 40-man. The limit is 40."]
+    return []
+
+
+def _forty_man_net(team, code, assets, proposal_id, contract_terms=None):
+    """The club's 40-man count after this filing and the open ones, or None when it adds nobody."""
     il_codes = {"il_7", "il_56", "il_eos", "il_covid", "il_move", "il_activate"}
     if code not in FORTY_MAN_ADDS | FORTY_MAN_DROPS | {"trade"} | il_codes:
-        return []
+        return None
     current = models.Player.objects.filter(team=team, roster_40man=True).count()
     pending = 0
     for proposal in open_proposals():
@@ -385,12 +418,10 @@ def _forty_man(team, code, assets, proposal_id, contract_terms=None):
     # Removals (non-tender, release, outright waiver, end-of-season IL) are how a club gets back to 40.
     # A move or a return that leaves the 40-man count alone is not a new add.
     if delta <= 0 and code in {"il_7", "il_56", "il_eos", "il_covid", "il_move", "il_activate"}:
-        return []
+        return None
     if delta < 0:
-        return []
-    if net > 40:
-        return [f"This would put {team.short_name} at {net} players on the 40-man. The limit is 40."]
-    return []
+        return None
+    return net
 
 
 def _options_left(player):

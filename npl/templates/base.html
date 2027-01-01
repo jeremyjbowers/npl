@@ -70,7 +70,7 @@
         {% if messages %}
         <ul class="mb-4 space-y-2">
             {% for message in messages %}
-            <li class="note" role="status">{{ message }}</li>
+            <li class="note{% if message.level == DEFAULT_MESSAGE_LEVELS.WARNING %} is-warning{% endif %}" role="{% if message.level == DEFAULT_MESSAGE_LEVELS.WARNING %}alert{% else %}status{% endif %}">{{ message }}</li>
             {% endfor %}
         </ul>
         {% endif %}

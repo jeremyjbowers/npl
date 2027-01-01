@@ -69,7 +69,7 @@ A proposal is rejected, with a reason, when it cannot be true on the current ros
 - The player is not on that club, or a signing names a player who already has a club.
 - An option names someone off the 40-man, already on option, or out of options on the active roster (rules 8.3.1 and 8.3.3). A recall names someone who is not on option. A contract purchase names someone already on the 40-man.
 - The same player is already in another proposal that has not been processed.
-- The filing would put the club over 40 players on the 40-man, counting other open proposals.
+- The filing would put the club over 40 players on the 40-man, counting other open proposals. A trade is the exception: it is filed with a red warning for each club it puts over 40, can still be agreed and posted, and the club then has to get back to 40.
 - The filing would spend cash or IFA pool space the club does not have, again counting other open proposals (rules 8.7.5.1 and 8.7.4).
 
 Section 8 of the rules also blocks a filing before it is stored, and the message names the section:
