@@ -73,6 +73,93 @@
     {% endfor %}
 
 
+    {% elif team_tab == "stats" %}
+    <style>
+      .stat-table th button { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+      .stat-table th button::after { content: "\2195"; color: #9ca3af; margin-left: 0.2rem; font-weight: 400; }
+      .stat-table th[aria-sort="ascending"] button::after { content: "\25B2"; color: #111827; }
+      .stat-table th[aria-sort="descending"] button::after { content: "\25BC"; color: #111827; }
+      .stat-table td.text-right, .stat-table th.text-right { text-align: right; }
+    </style>
+    <section class="mb-8" id="stats" aria-labelledby="heading-stats">
+        <h2 id="heading-stats" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
+            Stats
+            <a href="#top" class="ml-2 text-xs font-normal">top</a>
+        </h2>
+        <nav class="stats-sources mb-1 flex flex-wrap gap-x-4 gap-y-1 text-sm" aria-label="Stat source">
+            {% for s in stats_sources %}
+            <a href="?source={{ s.key }}#stats" class="{% if s.key == stats_source %}font-bold no-underline{% else %}underline{% endif %}"{% if s.key == stats_source %} aria-current="page"{% endif %}>{{ s.label }}</a>
+            {% endfor %}
+        </nav>
+        {% if stats_source == "proj" and stats_systems|length > 1 %}
+        <nav class="stats-systems mb-1 flex flex-wrap gap-x-3 text-xs" aria-label="Projection system">
+            {% for s in stats_systems %}
+            <a href="?source=proj&amp;system={{ s.key }}#stats" class="{% if s.key == stats_system %}font-bold no-underline{% else %}underline{% endif %}"{% if s.key == stats_system %} aria-current="page"{% endif %}>{{ s.label }}</a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+        {% if stats_years %}
+        <nav class="year-tabs mb-3" aria-label="Stat seasons">
+            {% for y in stats_years %}
+            <a href="?source={{ stats_source }}{% if stats_system %}&amp;system={{ stats_system }}{% endif %}&amp;year={{ y }}#stats" class="{% if y == stats_year %}is-current{% endif %}"{% if y == stats_year %} aria-current="page"{% endif %}>{{ y }}</a>
+            {% endfor %}
+        </nav>
+        {% endif %}
+        <p class="mb-3 text-xs text-gray-600">
+            {% if stats_source == "mlb" %}Real major-league lines for the players on the club now.
+            {% elif stats_source == "proj" %}{% for s in stats_systems %}{% if s.key == stats_system %}{{ s.label }}{% endif %}{% endfor %} projections for the players on the club now.
+            {% else %}NPL sim lines for the club that season{% if stats_record %}: {{ stats_record.wins }}–{{ stats_record.losses }}, {{ stats_record.runs_scored }} runs scored, {{ stats_record.runs_allowed }} allowed{% endif %}.
+            {% endif %}
+            Click a column to sort.
+        </p>
+        {% if stats_source == "proj" and not stats_systems %}
+        <p>No projections are loaded for this club's players.</p>
+        {% elif stats_year is None %}
+        <p>No stat lines are loaded for this club's players.</p>
+        {% elif not stats_hitters.rows and not stats_pitchers.rows %}
+        <p>{% if stats_source == "sim" %}NPL sim stats for {{ stats_year }} will show here once games are played.{% else %}No lines for {{ stats_year }}.{% endif %}</p>
+        {% else %}
+        {% include "includes/team_stat_table.html" with table=stats_hitters title="Hitting" none="No hitting lines." %}
+        {% include "includes/team_stat_table.html" with table=stats_pitchers title="Pitching" none="No pitching lines." %}
+        {% endif %}
+    </section>
+    <script>
+    (function () {
+        document.querySelectorAll("table.stat-table").forEach(function (table) {
+            var headers = table.tHead.rows[0].cells;
+            Array.prototype.forEach.call(headers, function (th, index) {
+                var button = th.querySelector("button");
+                if (!button) return;
+                button.addEventListener("click", function () {
+                    var text = th.dataset.type === "text";
+                    // Numbers start high-to-low; names start A-Z.
+                    var current = th.getAttribute("aria-sort");
+                    var ascending = current === "none" ? text : current !== "ascending";
+                    Array.prototype.forEach.call(headers, function (other) { if (other.querySelector("button")) other.setAttribute("aria-sort", "none"); });
+                    th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+                    var body = table.tBodies[0];
+                    var keyed = Array.prototype.map.call(body.rows, function (row) {
+                        var cell = row.cells[index];
+                        var raw = cell.hasAttribute("data-s") ? cell.getAttribute("data-s") : cell.textContent.trim();
+                        return [text ? raw.toLowerCase() : (raw === "" ? null : parseFloat(raw)), row];
+                    });
+                    keyed.sort(function (a, b) {
+                        if (a[0] === b[0]) return 0;
+                        if (a[0] === null || a[0] === "") return 1;
+                        if (b[0] === null || b[0] === "") return -1;
+                        var order = a[0] < b[0] ? -1 : 1;
+                        return ascending ? order : -order;
+                    });
+                    var fragment = document.createDocumentFragment();
+                    keyed.forEach(function (pair) { fragment.appendChild(pair[1]); });
+                    body.appendChild(fragment);
+                });
+            });
+        });
+    })();
+    </script>
+
+
     {% elif team_tab == "financials" %}
     <section class="mb-8" id="financials" aria-labelledby="heading-financials">
         <h2 id="heading-financials" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">

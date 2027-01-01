@@ -1,0 +1,29 @@
+<h3 class="mb-1 mt-4 text-sm font-bold">{{ title }} ({{ table.rows|length }})</h3>
+{% if table.rows %}
+<div class="overflow-x-auto">
+    <table class="sheet sticky-first stat-table">
+        <thead>
+            <tr>
+                <th scope="col" data-type="text" aria-sort="none"><button type="button">Player</button></th>
+                <th scope="col" data-type="text" aria-sort="none"><button type="button">Pos</button></th>
+                {% for column in table.columns %}
+                <th scope="col" class="text-right" data-type="number" aria-sort="none"><button type="button">{{ column.label }}</button></th>
+                {% endfor %}
+            </tr>
+        </thead>
+        <tbody>
+            {% for row in table.rows %}
+            <tr>
+                <td><a href="/players/{{ row.player.mlb_id }}/">{{ row.player.name }}</a></td>
+                <td>{{ row.pos }}</td>
+                {% for cell in row.cells %}
+                <td class="text-right" data-s="{{ cell.sort }}">{{ cell.text }}</td>
+                {% endfor %}
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+{% else %}
+<p class="text-sm">{{ none }}</p>
+{% endif %}
