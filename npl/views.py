@@ -980,12 +980,35 @@ def free_agency_auctions(request):
 
 @login_required
 def free_agents_page(request):
-    """Free agents from the site's players: unowned and on a 40-man or debuted in MLB."""
+    """Unowned players in two tabs: MLB (service time or a 40-man) and MiLB (draftable)."""
     context = utils.build_context(request)
-    sections = free_agent_pool.free_agent_sections()
+    tab = request.GET.get("tab", free_agent_pool.MLB_TAB)
+    if tab not in (free_agent_pool.MLB_TAB, free_agent_pool.MILB_TAB):
+        tab = free_agent_pool.MLB_TAB
+    if tab == free_agent_pool.MILB_TAB:
+        sections = free_agent_pool.milb_sections()
+    else:
+        sections = free_agent_pool.mlb_sections()
+        sections = attach_player_options(sections, after=sections[-1]["title"])
     context["free_agent_year"] = models.LeagueSettings.year()
     context["last_season"] = free_agent_pool.last_completed_season()
-    context["sections"] = attach_player_options(sections, after=sections[0]["title"])
+    context["recent_from"] = free_agent_pool.last_completed_season() - free_agent_pool.RECENT_SEASONS + 1
+    context["tab"] = tab
+    context["tab_counts"] = free_agent_pool.tab_counts()
+    context["sections"] = sections
+    orgs, positions, clubs = set(), set(), set()
+    for section in sections:
+        for player in section["players"]:
+            if player.get("org"):
+                orgs.add(player["org"])
+            if player.get("club"):
+                clubs.add(player["club"])
+            for part in (player.get("pos") or "").replace(",", "/").split("/"):
+                if part.strip():
+                    positions.add(part.strip())
+    context["orgs"] = sorted(orgs)
+    context["positions"] = sorted(positions)
+    context["clubs"] = sorted(clubs)
     return render(request, "free_agents.html", context)
 
 

@@ -6,27 +6,93 @@
 <style>
   /* The sticky bar covers a short pool when a jump link lands on it. */
   article#top section[id] { scroll-margin-top: 8rem; }
+  .fa-filters { display: flex; flex-wrap: wrap; gap: 0.5rem 1rem; align-items: flex-end; margin: 0.75rem 0 1rem; font-size: 0.8rem; }
+  .fa-filters label { display: flex; flex-direction: column; gap: 0.1rem; font-weight: 700; }
+  .fa-filters input, .fa-filters select { font-weight: 400; border: 1px solid #9ca3af; padding: 0.15rem 0.3rem; background: #fff; }
+  .fa-filters input[type="search"] { width: 12rem; }
+  .fa-filters input[type="number"] { width: 4.5rem; }
+  .fa-filters button { border: 1px solid #9ca3af; background: #f3f4f6; padding: 0.15rem 0.6rem; text-decoration: underline; }
+  .fa-table th button { font: inherit; font-weight: 700; background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; text-align: left; }
+  .fa-table th button::after { content: "\2195"; color: #9ca3af; margin-left: 0.2rem; font-weight: 400; }
+  .fa-table th[aria-sort="ascending"] button::after { content: "\25B2"; color: #111827; }
+  .fa-table th[aria-sort="descending"] button::after { content: "\25BC"; color: #111827; }
+  /* Keep the stripe even when the filter hides rows. */
+  .sheet.fa-table tbody tr { background: transparent; }
+  .sheet.fa-table tbody tr:nth-child(odd of :not([hidden])) { background: #e7f6e7; }
+  .fa-none { font-size: 0.8rem; }
 </style>
 {% endblock %}
 
 {% block content %}
 <article id="top">
-    <header class="mb-4">
+    <header class="mb-2">
         <h1 class="text-2xl font-bold">Free Agents</h1>
-        <p class="mt-1 max-w-3xl text-sm">{{ free_agent_year }}. Players no NPL club owns who are on an MLB 40-man roster or have debuted in the majors. Players who have not debuted go through the draft.</p>
-        {% if sections %}
-        <p class="mt-2 text-xs">
-            {% for section in sections %}
-            <a class="underline" href="#{{ section.anchor }}">{{ section.title }} ({{ section.players|length }})</a>{% if not forloop.last %} · {% endif %}
-            {% endfor %}
-        </p>
+        {% if tab == "milb" %}
+        <p class="mt-1 max-w-3xl text-sm">{{ free_agent_year }}. Players no NPL club owns with no service time in MLB or the NPL and not on an MLB 40-man: the players who could still be drafted. Only players with a stat line from {{ recent_from }} to {{ last_season }} are listed.</p>
+        {% else %}
+        <p class="mt-1 max-w-3xl text-sm">{{ free_agent_year }}. Players no NPL club owns with service time in MLB or the NPL, or on an MLB 40-man roster. Players off a 40-man are listed if they have a stat line from {{ recent_from }} to {{ last_season }}.</p>
         {% endif %}
     </header>
+
+    <nav class="year-tabs" aria-label="Free agent pools">
+        <a href="?tab=mlb" class="{% if tab == 'mlb' %}is-current{% endif %}"{% if tab == 'mlb' %} aria-current="page"{% endif %}>MLB ({{ tab_counts.mlb }})</a>
+        <a href="?tab=milb" class="{% if tab == 'milb' %}is-current{% endif %}"{% if tab == 'milb' %} aria-current="page"{% endif %}>MiLB ({{ tab_counts.milb }})</a>
+    </nav>
+
+    <form class="fa-filters" id="fa-filters" role="search" aria-label="Filter free agents">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <label>Name
+            <input type="search" name="q" autocomplete="off" placeholder="Search names">
+        </label>
+        <label>POS
+            <select name="pos">
+                <option value="">All</option>
+                {% for position in positions %}<option value="{{ position }}">{{ position }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>{% if tab == "milb" %}Org{% else %}MLB{% endif %}
+            <select name="org">
+                <option value="">All</option>
+                {% for org in orgs %}<option value="{{ org }}">{{ org }}</option>{% endfor %}
+            </select>
+        </label>
+        {% if tab != "milb" %}
+        <label>40-man
+            <select name="forty">
+                <option value="">All</option>
+                <option value="y">On a 40-man</option>
+                <option value="n">Off a 40-man</option>
+            </select>
+        </label>
+        {% endif %}
+        <label>Former team
+            <select name="club">
+                <option value="">All</option>
+                <option value="-">None</option>
+                {% for club in clubs %}<option value="{{ club }}">{{ club }}</option>{% endfor %}
+            </select>
+        </label>
+        <label>Age from
+            <input type="number" name="age_min" min="15" max="50" inputmode="numeric">
+        </label>
+        <label>to
+            <input type="number" name="age_max" min="15" max="50" inputmode="numeric">
+        </label>
+        <button type="reset">Clear</button>
+    </form>
+
+    {% if sections %}
+    <p class="mb-3 text-xs">
+        {% for section in sections %}
+        <a class="underline" href="#{{ section.anchor }}">{{ section.title }} ({{ section.players|length }})</a>{% if not forloop.last %} · {% endif %}
+        {% endfor %}
+    </p>
+    {% endif %}
 
     {% for section in sections %}
     <section class="mb-8" id="{{ section.anchor }}" aria-labelledby="heading-{{ section.anchor }}">
         <h2 id="heading-{{ section.anchor }}" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">
-            {{ section.title }} ({{ section.players|length }})
+            {{ section.title }} ({% if section.filterable %}<span class="fa-shown">{{ section.players|length }}</span><span class="fa-of" hidden> of {{ section.players|length }}</span>{% else %}{{ section.players|length }}{% endif %})
             <a href="#top" class="ml-2 text-xs font-normal">top</a>
         </h2>
         {% if section.note %}
@@ -34,25 +100,26 @@
         {% endif %}
         {% if section.players %}
         <div class="overflow-x-auto">
-            <table class="sheet">
+            <table class="sheet{% if section.filterable %} fa-table{% endif %}">
                 <thead>
                     <tr>
                         {% for column in section.columns %}
-                        <th scope="col">{{ column.label }}</th>
+                        <th scope="col"{% if section.filterable %} data-type="{{ column.type }}" aria-sort="none"{% endif %}>{% if section.filterable %}<button type="button">{{ column.label }}</button>{% else %}{{ column.label }}{% endif %}</th>
                         {% endfor %}
                     </tr>
                 </thead>
                 <tbody>
                     {% for player in section.players %}
-                    <tr>
+                    <tr{% if section.filterable %} data-name="{{ player.name }}" data-pos="{{ player.pos }}" data-org="{{ player.org }}" data-forty="{{ player.forty }}" data-club="{{ player.club }}" data-age="{{ player.age }}"{% endif %}>
                         {% for cell in player.cells %}
-                        <td{% if cell.red %} class="text-red-700"{% endif %}>{% if cell.href %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>
+                        <td{% if cell.red %} class="text-red-700"{% endif %}{% if section.filterable and cell.sort != cell.text %} data-s="{{ cell.sort }}"{% endif %}>{% if cell.href %}<a href="{{ cell.href }}">{{ cell.text }}</a>{% else %}{{ cell.text }}{% endif %}</td>
                         {% endfor %}
                     </tr>
                     {% endfor %}
                 </tbody>
             </table>
         </div>
+        {% if section.filterable %}<p class="fa-none" hidden>No players match the filters.</p>{% endif %}
         {% else %}
         <p>No players are listed.</p>
         {% endif %}
@@ -61,4 +128,114 @@
     <p>No players are listed.</p>
     {% endfor %}
 </article>
+
+<script>
+(function () {
+    var form = document.getElementById("fa-filters");
+    if (!form) return;
+    var fields = ["q", "pos", "org", "forty", "club", "age_min", "age_max"];
+
+    // Filters live in the address, so a filtered list can be shared.
+    var params = new URLSearchParams(window.location.search);
+    fields.forEach(function (name) {
+        if (form.elements[name] && params.has(name)) form.elements[name].value = params.get(name);
+    });
+
+    function values() {
+        var out = {};
+        fields.forEach(function (name) {
+            var el = form.elements[name];
+            out[name] = el ? el.value.trim() : "";
+        });
+        return out;
+    }
+
+    function matches(row, f) {
+        var d = row.dataset;
+        if (f.q) {
+            var words = f.q.toLowerCase().split(/\s+/);
+            for (var i = 0; i < words.length; i++) {
+                if (d.name.indexOf(words[i]) === -1) return false;
+            }
+        }
+        if (f.pos && d.pos.split(/[\/,]/).map(function (p) { return p.trim(); }).indexOf(f.pos) === -1) return false;
+        if (f.org && d.org !== f.org) return false;
+        if (f.forty && d.forty !== f.forty) return false;
+        if (f.club === "-" && d.club) return false;
+        if (f.club && f.club !== "-" && d.club !== f.club) return false;
+        if (f.age_min || f.age_max) {
+            if (!d.age) return false;
+            var age = Number(d.age);
+            if (f.age_min && age < Number(f.age_min)) return false;
+            if (f.age_max && age > Number(f.age_max)) return false;
+        }
+        return true;
+    }
+
+    function apply() {
+        var f = values();
+        var active = fields.some(function (name) { return f[name]; });
+        document.querySelectorAll("table.fa-table").forEach(function (table) {
+            var shown = 0;
+            table.tBodies[0].querySelectorAll("tr").forEach(function (row) {
+                var ok = matches(row, f);
+                row.hidden = !ok;
+                if (ok) shown++;
+            });
+            var section = table.closest("section");
+            section.querySelector(".fa-shown").textContent = shown;
+            section.querySelector(".fa-of").hidden = !active;
+            section.querySelector(".fa-none").hidden = shown > 0;
+            table.hidden = shown === 0;
+        });
+        var next = new URLSearchParams();
+        next.set("tab", form.elements.tab.value);
+        fields.forEach(function (name) { if (f[name]) next.set(name, f[name]); });
+        history.replaceState(null, "", "?" + next.toString() + window.location.hash);
+    }
+
+    var timer;
+    form.addEventListener("input", function () {
+        clearTimeout(timer);
+        timer = setTimeout(apply, 120);
+    });
+    form.addEventListener("submit", function (event) { event.preventDefault(); apply(); });
+    form.addEventListener("reset", function () { setTimeout(apply, 0); });
+
+    function key(cell, type) {
+        if (!cell) return "";
+        return cell.hasAttribute("data-s") ? cell.getAttribute("data-s") : cell.textContent.trim();
+    }
+
+    // Click a header to sort; click again to reverse. Blanks stay at the bottom.
+    document.querySelectorAll("table.fa-table").forEach(function (table) {
+        var headers = table.tHead.rows[0].cells;
+        Array.prototype.forEach.call(headers, function (th, index) {
+            var button = th.querySelector("button");
+            if (!button) return;
+            button.addEventListener("click", function () {
+                var type = th.dataset.type;
+                var ascending = th.getAttribute("aria-sort") !== "ascending";
+                Array.prototype.forEach.call(headers, function (other) { other.setAttribute("aria-sort", "none"); });
+                th.setAttribute("aria-sort", ascending ? "ascending" : "descending");
+                var body = table.tBodies[0];
+                var rows = Array.prototype.slice.call(body.rows);
+                var keyed = rows.map(function (row) { return [key(row.cells[index], type).toLowerCase(), row]; });
+                keyed.sort(function (a, b) {
+                    if (a[0] === b[0]) return 0;
+                    if (a[0] === "") return 1;
+                    if (b[0] === "") return -1;
+                    var order = a[0] < b[0] ? -1 : 1;
+                    return ascending ? order : -order;
+                });
+                var fragment = document.createDocumentFragment();
+                keyed.forEach(function (pair) { fragment.appendChild(pair[1]); });
+                body.appendChild(fragment);
+            });
+        });
+    });
+
+    if (fields.some(function (name) { return params.get(name); })) apply();
+})();
+</script>
 {% endblock %}
