@@ -1,5 +1,7 @@
 """An approved purchase puts the player on the club roster and lowers the cap."""
 
+from decimal import Decimal
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -265,4 +267,54 @@ class PurchaseWithNoContractTests(ApprovedPurchaseTests):
         manifest_executed_purchases()
         self.assertEqual(self._years().count(), 1)
         self.assertEqual(Contract.objects.filter(player=self.player).count(), 1)
+        self.assertEqual(proposal.status, "executed")
+
+
+class FirstPurchaseServiceTests(ApprovedPurchaseTests):
+    """Lukas: a purchased minor leaguer starts at 0.000 service with 3 options."""
+
+    def setUp(self):
+        super().setUp()
+        # A farmhand as the sheet loads him: arrival year, no MLS, no option count.
+        Player.objects.filter(pk=self.player.pk).update(
+            mls_year="2026", mls_time=None, service_time=None, options=None
+        )
+        self.player.refresh_from_db()
+
+    def test_a_first_purchase_starts_him_at_zero_service_and_three_options(self):
+        self._proposal()
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.service_time, Decimal("0.000"))
+        self.assertEqual(self.player.mls_time, "0.000")
+        self.assertEqual(self.player.options, 3)
+
+    def test_a_repurchase_keeps_his_service_and_options(self):
+        """Rule 8.3.2: options are granted once. An outrighted player keeps what he has."""
+        Player.objects.filter(pk=self.player.pk).update(
+            mls_time="1.080", service_time=Decimal("1.080"), options=1, option_used=True
+        )
+        self._proposal()
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.service_time, Decimal("1.080"))
+        self.assertEqual(self.player.mls_time, "1.080")
+        self.assertEqual(self.player.options, 1)
+
+    def test_zero_options_left_stays_zero(self):
+        Player.objects.filter(pk=self.player.pk).update(
+            mls_time="2.010", service_time=Decimal("2.010"), options=0
+        )
+        self._proposal()
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.options, 0)
+        self.assertEqual(self.player.service_time, Decimal("2.010"))
+
+    def test_replay_fills_in_a_purchase_that_posted_before_the_fix(self):
+        proposal = self._proposal()
+        Player.objects.filter(pk=self.player.pk).update(
+            roster_40man=False, service_time=None, mls_time=None, options=None
+        )
+        manifest_executed_purchases()
+        self.player.refresh_from_db()
+        self.assertEqual(self.player.service_time, Decimal("0.000"))
+        self.assertEqual(self.player.options, 3)
         self.assertEqual(proposal.status, "executed")
