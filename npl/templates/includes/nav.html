@@ -20,6 +20,9 @@
                         {% endfor %}
                     </div>
                     {% endfor %}
+                    {% if user.is_authenticated %}
+                    <a href="/rosters.csv" class="block py-0.5 text-sm underline">All rosters (CSV)</a>
+                    {% endif %}
                 </div>
             </div>
 
@@ -139,6 +142,9 @@
                 <a href="/teams/{{ team.short_name|lower }}/" class="underline">{{ team.abbreviation|default:team.short_name }}</a>
                 {% endfor %}
             </div>
+            {% if user.is_authenticated %}
+            <a href="/rosters.csv" class="mt-2 block text-sm underline">All rosters (CSV)</a>
+            {% endif %}
         </div>
         <form action="/players/search/" method="get">
             <label class="mb-1 block text-xs font-bold" for="mobile-search">Find a player</label>
