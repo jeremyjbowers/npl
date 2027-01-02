@@ -14,7 +14,6 @@ class Command(BaseCommand):
         "Without --confirm, nothing is written. "
         "Run it once a year, after scripts/lukas/generate_salaries.py. "
         "It is not a scheduled job. "
-        "A roster reload replaces contract rows from the sheet and will overwrite this."
     )
 
     def add_arguments(self, parser):

@@ -18,7 +18,6 @@ class Command(BaseCommand):
         "Arbitration players are named and not priced. "
         "Arguments, in order: --from-year, --to-year, --confirm. "
         "Without --confirm, nothing is written. "
-        "A roster reload replaces contract rows from the sheet."
     )
 
     def add_arguments(self, parser):
