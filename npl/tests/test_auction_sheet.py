@@ -146,8 +146,16 @@ class PageTests(TestCase):
         self.assertContains(response, "Closed, waiting for the directors (1)")
         self.assertContains(response, "Posted, not yet open (1)")
         self.assertContains(response, "Open (2)")
+        # One tab per view: offseason by default, with tabs to switch.
+        self.assertContains(response, 'href="?section=ifa"')
+        self.assertContains(response, "Offseason MLB / MiLB (2 open)")
+        self.assertNotContains(response, "changed shape")
+        with patch.object(auction_sheet, "_read_tab", side_effect=self._read), \
+                patch("npl.auction_sheet.timezone.now", return_value=NOW):
+            ifa = self.client.get("/free-agency/?section=ifa")
         # The IFA tab had no header row.
-        self.assertContains(response, "changed shape")
+        self.assertContains(ifa, "changed shape")
+        self.assertNotContains(ifa, "Turner, Trea")
 
     def test_unreadable_sheet_still_renders(self):
         self.client.force_login(self.user)

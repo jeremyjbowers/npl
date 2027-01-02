@@ -49,7 +49,7 @@ class AccountNavTests(TestCase):
         self.assertNotContains(response, "Week cards")
         self.assertNotIn("/teams/navigators/lineup/", html)
         self.assertNotIn("/teams/navigators/cards/", html)
-        transactions = html.split("Transactions ▼", 1)[1].split("Free Agents", 1)[0]
+        transactions = html.split("Transactions ▼", 1)[1].split("find a player", 1)[0]
         self.assertNotIn("API keys", transactions)
         self.assertIn("nav-dropdown-end", html)
         self.assertEqual(html.count("API keys"), 2)
@@ -60,7 +60,7 @@ class AccountNavTests(TestCase):
         self.assertNotIn(">Season Stats</a>", html)
         self.assertNotIn('href="https://npldash.onrender.com/"', html)
         self.assertNotIn(">Players</a>", html)
-        self.assertIn('href="/free-agents/" class="underline">Free Agents</a>', html)
+        self.assertNotIn(">Free Agents</a>", html)
         self.assertNotIn('href="/teams/navigators/" class="block py-0.5 text-sm font-bold underline" target="_blank"', html)
 
     def test_the_login_page_still_offers_a_club_the_filing_link(self):

@@ -407,7 +407,7 @@ class StaffOnlyTests(OpenAuctionTestCase):
         self.assertEqual(client.get("/auctions/").status_code, 200)
         home = client.get("/")
         self.assertContains(home, 'href="/auctions/"')
-        self.assertContains(home, "(staff test)")
+        self.assertContains(home, "(beta) Live Auctions")
 
     def test_mcp_tools_refuse_clubs(self):
         from npl.mcp_app import filings
