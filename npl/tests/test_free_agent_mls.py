@@ -23,6 +23,7 @@ ROWS = [
     ["Krook, Matt", "3", "640454", "LHP", "WSH", "2020.000", "3", "", ""],
     ["Flores, Wilmer", "4", "527038", "1B", "SF", "11.113", "99", "", ""],
     ["Old, Owned", "5", "700100", "P", "SF", "3.000", "3", "", ""],
+    ["Ozuna, Marcell", "6", "542303", "DH", "PIT", "12.075", "99", "", ""],
 ]
 
 
@@ -94,12 +95,14 @@ class ImportTests(TestCase):
         self.pannone.refresh_from_db()
         self.assertEqual(self.pannone.mls_year, "2021")
         self.assertIsNone(self.pannone.mls_time)
-        self.flores.refresh_from_db()
-        self.assertEqual(self.flores.mls_time, "11.100")
         self.owned.refresh_from_db()
         self.assertIsNone(self.owned.mls_time)
         self.ozuna.refresh_from_db()
-        self.assertEqual(self.ozuna.mls_time, "11.100")
+        self.assertEqual(self.ozuna.mls_time, "12.075")
+        self.assertEqual(self.ozuna.service_time, Decimal("12.075"))
+        # The sheet has Flores at 11.113, more than the site's 11.100, so it wins.
+        self.flores.refresh_from_db()
+        self.assertEqual(self.flores.mls_time, "11.113")
 
     def test_the_command_is_a_dry_run_without_confirm(self):
         out = StringIO()
@@ -109,7 +112,7 @@ class ImportTests(TestCase):
         self.assertIsNone(self.wilson.mls_time)
         text = out.getvalue()
         self.assertIn("Starling Marte (516782)", text)
-        self.assertTrue(text.rstrip().splitlines()[-1].startswith("Would fill: MLS 1, MLS year 2, x.xxx format 1."))
+        self.assertTrue(text.rstrip().splitlines()[-1].startswith("Would fill: MLS 1, MLS year 2, x.xxx format 0, raised to the sheet 2."))
         with patch("npl.free_agents.load_free_agent_sheet", return_value=self.payload):
             call_command("import_free_agent_mls", "--confirm", stdout=StringIO())
         self.wilson.refresh_from_db()
@@ -141,3 +144,20 @@ class MlsCellTests(TestCase):
             self._mls(),
             {"800001": "4.050", "800002": "0.000", "800003": "0.000", "800004": "", "800005": "", "800006": "9.090"},
         )
+
+
+class RaiseTests(TestCase):
+    def test_only_a_larger_sheet_figure_wins_and_short_ones_are_padded(self):
+        LeagueSettings.objects.update_or_create(pk=1, defaults={"league_year": 2027})
+        rows = ROWS[:4] + [
+            ["Up, Goes", "1", "900001", "P", "SF", "17.082", "99", "", ""],
+            ["Down, Never", "2", "900002", "P", "SF", "3.010", "99", "", ""],
+        ]
+        up = _player("900001", "Goes Up", mls_time="16.1")
+        down = _player("900002", "Never Down", mls_time="3.5")
+        short = _player("900003", "Short Only", mls_time="2.02")
+        free_agent_mls.apply(free_agent_mls.plan(parse_free_agent_sheet(rows)))
+        for player, value in ((up, "17.082"), (down, "3.500"), (short, "2.020")):
+            player.refresh_from_db()
+            self.assertEqual(player.mls_time, value)
+        self.assertEqual(free_agent_mls.mls_key("9.09"), (9, 90))
