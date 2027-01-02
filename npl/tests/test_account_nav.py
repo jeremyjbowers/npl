@@ -60,7 +60,7 @@ class AccountNavTests(TestCase):
         self.assertNotIn(">Season Stats</a>", html)
         self.assertNotIn('href="https://npldash.onrender.com/"', html)
         self.assertNotIn(">Players</a>", html)
-        self.assertNotIn(">Free Agents</a>", html)
+        self.assertIn('href="/free-agents/" class="block py-0.5 text-sm underline">Free Agents</a>', html)
         self.assertNotIn('href="/teams/navigators/" class="block py-0.5 text-sm font-bold underline" target="_blank"', html)
 
     def test_the_login_page_still_offers_a_club_the_filing_link(self):

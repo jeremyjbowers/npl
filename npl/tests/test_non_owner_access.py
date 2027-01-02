@@ -69,6 +69,7 @@ class NonOwnerAccessTests(TestCase):
         self.assertContains(home, 'href="/transactions/other/"')
         self.assertContains(home, 'action="/players/search/"')
         self.assertContains(home, 'href="/free-agency/?section=offseason"')
+        self.assertContains(home, 'href="/free-agents/"')
         self.assertNotContains(home, ">Players</a>")
         self.assertNotContains(home, ">Rosters</a>")
         self.assertNotContains(home, ">Season Stats</a>")

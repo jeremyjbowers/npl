@@ -220,5 +220,5 @@ class DeadlineCollectorTests(TestCase):
         self.assertContains(response, "Players page")
         self.assertNotContains(response, "85-man")
         self.assertNotContains(response, 'href="https://npldash.onrender.com/"')
-        self.assertNotContains(response, ">Free Agents</a>")
+        self.assertContains(response, 'href="/free-agents/" class="block py-0.5 text-sm underline">Free Agents</a>')
         self.assertNotContains(response, 'href="/transactions/trades/" target="_blank"')
