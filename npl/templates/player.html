@@ -71,6 +71,10 @@
         {% if user.is_staff %}<a href="/admin/npl/player/{{ p.mlb_id }}/change/" class="ml-2">Edit</a>{% endif %}
     </p>
 
+    {% if contracts %}
+    {% include "includes/player_contracts.html" %}
+    {% endif %}
+
     <section class="mb-8">
         <h2 class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Transactions</h2>
         {% if transaction_blocks %}

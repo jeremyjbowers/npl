@@ -1,0 +1,48 @@
+{% load humanize %}
+<section class="mb-8" id="contract" aria-labelledby="heading-contract">
+    <h2 id="heading-contract" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">NPL contract{% if contracts|length > 1 %}s{% endif %}</h2>
+    {% for c in contracts %}
+    <div class="mb-4">
+        <p class="mb-1 text-sm">
+            <span class="font-bold">{% if c.team.short_name %}<a href="/teams/{{ c.team.short_name|lower }}/">{{ c.team.name }}</a>{% else %}{{ c.team.name }}{% endif %}</span>
+            · {% if c.first_year == c.last_year %}{{ c.first_year }}{% else %}{{ c.first_year }}–{{ c.last_year }}{% endif %}
+            {% if not c.current %}· <span class="text-gray-700">Earlier contract</span>{% endif %}
+            {% if c.terms_pending %}· <em>Terms pending</em>{% endif %}
+        </p>
+        {% if c.notes %}<p class="mb-1 text-xs text-gray-700">{{ c.notes }}</p>{% endif %}
+        <div class="overflow-x-auto">
+            <table class="sheet contract-years" style="width: auto; min-width: 18rem;">
+                <thead>
+                    <tr><th scope="col">Year</th><th scope="col">Salary</th><th scope="col">Type</th></tr>
+                </thead>
+                <tbody>
+                    {% for y in c.years %}
+                    <tr{% if y.past %} class="text-gray-600"{% endif %}>
+                        <th scope="row" style="border-bottom: 0;">{{ y.year }}{% if y.league_year %} <abbr class="opt-tag" title="League year">LY</abbr>{% endif %}</th>
+                        {% if y.declined %}
+                        <td><s>${{ y.amount|intcomma }}</s></td>
+                        <td>{{ y.label }}, declined</td>
+                        {% else %}
+                        <td{% if y.cell_class %} class="{{ y.cell_class }}"{% endif %}>${{ y.amount|intcomma }}{% if y.tag %} <abbr class="opt-tag" title="{{ y.tag.1 }}">{{ y.tag.0 }}</abbr>{% endif %}</td>
+                        <td>{{ y.label }}{% if y.tag.0 == "NG" %}, not guaranteed until {{ non_guaranteed_until|date:"M j" }}{% endif %}</td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                    {% if c.buyout_amount %}
+                    <tr>
+                        <th scope="row" style="border-bottom: 0;">Buyout</th>
+                        <td class="salary-buyout">${{ c.buyout_amount|intcomma }}</td>
+                        <td>{{ c.buyout_terms }}</td>
+                    </tr>
+                    {% endif %}
+                </tbody>
+            </table>
+        </div>
+        {% if c.current and league_year %}
+        <p class="mt-1 text-xs">
+            {% if c.remaining_years %}${{ c.remaining_total|intcomma }} over {{ c.remaining_years }} year{{ c.remaining_years|pluralize }} from {{ league_year }}{% else %}No salary years left from {{ league_year }}{% endif %}{% if c.option_years %}, plus {{ c.option_years }} option year{{ c.option_years|pluralize }}{% endif %}.
+        </p>
+        {% endif %}
+    </div>
+    {% endfor %}
+</section>
