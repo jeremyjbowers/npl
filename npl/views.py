@@ -309,6 +309,15 @@ def player_detail(request, playerid):
     )
     auctions.attach_nomination_flags([context["p"]])
     context["transaction_blocks"] = group_log(ledger_for_player(context["p"]))
+    from npl.player_contracts import contracts_for_player
+    from npl.transactions.league_moves import non_guaranteed_window
+
+    window = non_guaranteed_window()
+    context["league_year"] = models.LeagueSettings.year()
+    context["non_guaranteed_until"] = window[1] if window else None
+    context["contracts"] = contracts_for_player(
+        context["p"], context["league_year"], window[0] if window else None
+    )
     return render(request, "player.html", context)
 
 TEAM_TABS = (
