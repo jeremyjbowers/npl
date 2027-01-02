@@ -165,6 +165,19 @@ class ProposalQueueTests(TestCase):
         self.assertContains(trades, "Fay Dealt")
         self.assertNotContains(trades, "Ada This")
 
+    def test_filings_are_newest_first_even_when_an_older_one_is_flagged(self):
+        TransactionProposal.objects.filter(pk=self.this_week.pk).update(flagged=True)
+        page = self._page()
+        ids = [row["id"] for row in page.context["rows"]]
+        self.assertEqual(ids, [self.trade.id, self.closed.id, self.this_week.id])
+
+    def test_an_owners_transactions_list_is_newest_first(self):
+        self.client.force_login(self.owner_user)
+        page = self.client.get("/transactions/list/")
+        self.assertEqual(page.status_code, 200)
+        ids = [proposal.id for proposal in page.context["proposals"]]
+        self.assertEqual(ids, sorted(ids, reverse=True))
+
     def test_an_owner_cannot_open_the_list(self):
         self.client.force_login(self.owner_user)
         refused = self.client.get("/transactions/proposals/")

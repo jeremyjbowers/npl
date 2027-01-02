@@ -48,7 +48,7 @@ def _proposals(monday, status, kind):
     query = _apply(models.TransactionProposal.objects.filter(processing_week=monday), status, kind)
     return query.select_related("originating_team").prefetch_related(
         "parties__team", "assets__player"
-    ).order_by("-flagged", "created", "id")
+    ).order_by("-created", "-id")
 
 
 def _apply(query, status, kind):
