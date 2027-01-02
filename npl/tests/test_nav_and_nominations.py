@@ -33,8 +33,9 @@ class NavAndNominationButtonTests(TestCase):
         self.assertNotIn(">Rosters</a>", html)
         self.assertNotIn(">Season Stats</a>", html)
         self.assertNotIn(">Players</a>", html)
-        self.assertIn('href="/free-agents/" class="underline">Free Agents</a>', html)
-        self.assertIn('href="/free-agents/" class="block underline">Free Agents</a>', html)
+        self.assertNotIn(">Free Agents</a>", html)
+        self.assertIn('href="/free-agency/?section=ifa"', html)
+        self.assertIn('href="/free-agency/?section=offseason"', html)
         self.assertIn('action="/players/search/"', html)
 
     def test_nav_hides_the_three_links_for_owners_readers_and_staff(self):

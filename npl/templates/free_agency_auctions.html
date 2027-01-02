@@ -34,12 +34,12 @@
             <a class="ml-2 underline" href="https://tbb.quarto.pub/npl-rules/" target="_blank" rel="noopener">Official rules ↗</a>
             <a class="ml-2 underline" href="/free-agents/">Free agent list</a>
         </p>
-        {% if auction_sections|length > 1 %}
-        <p class="mt-2 text-xs">
-            {% for section in auction_sections %}
-            <a class="underline" href="#{{ section.key }}">{{ section.title }} ({{ section.open|length }} open)</a>{% if not forloop.last %} · {% endif %}
+        {% if auction_tabs|length > 1 %}
+        <nav class="year-tabs" aria-label="Auction type">
+            {% for tab in auction_tabs %}
+            <a href="?section={{ tab.key }}"{% if tab.key == auction_section_key %} class="is-current" aria-current="page"{% endif %}>{{ tab.label }} ({{ tab.open }} open)</a>
             {% endfor %}
-        </p>
+        </nav>
         {% endif %}
     </header>
 
@@ -82,6 +82,7 @@
     </section>
     {% endfor %}
 
+    {% if auction_section_key == "offseason" %}
     <section class="mb-8 max-w-3xl text-sm" aria-labelledby="heading-how">
         <h2 id="heading-how" class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">How offseason auctions work</h2>
         <ul class="list-disc space-y-1 pl-5">
@@ -95,6 +96,7 @@
         </ul>
         <p class="mt-2 text-xs text-gray-600">Summary of the directors' Dec. 2026 primer. The <a class="underline" href="https://tbb.quarto.pub/npl-rules/" target="_blank" rel="noopener">official rules</a> and the sheet win where they differ.</p>
     </section>
+    {% endif %}
 </article>
 {% endtimezone %}
 {% endblock %}

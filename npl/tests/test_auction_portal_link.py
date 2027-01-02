@@ -26,8 +26,10 @@ class AuctionPortalLinkTests(TestCase):
             response = self.client.get(path)
             self.assertEqual(response.status_code, 200, path)
             self.assertContains(response, PORTAL)
-            self.assertContains(response, "Offseason auction portal")
             self.assertNotContains(response, "Old auctions")
+        # The nav no longer links the sheet; the homepage and /auctions/ still do.
+        nav = self.client.get("/").content.decode().split("</nav>", 1)[0]
+        self.assertNotIn(PORTAL, nav)
 
     def test_login_page_hides_the_portal(self):
         response = self.client.get("/accounts/login/")

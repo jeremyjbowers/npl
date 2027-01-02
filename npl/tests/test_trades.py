@@ -242,8 +242,8 @@ class PostedTradeTests(TestCase):
         self.assertNotContains(other, 'class="trade-row"')
         self.assertContains(trades, 'href="/transactions/other/?year=2026"')
         self.assertContains(other, 'href="/transactions/trades/?year=2026"')
-        self.assertContains(trades, ">Trades</a>")
-        self.assertContains(trades, ">Other transactions</a>")
+        self.assertContains(trades, ">League Trade Log</a>")
+        self.assertContains(trades, ">League Transaction Log</a>")
 
 
 class TradeCardNotesTests(SimpleTestCase):

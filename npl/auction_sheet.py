@@ -39,6 +39,9 @@ TABS = (
     ("offseason", "Offseason", "0", "Offseason free agents"),
     ("ifa", "IFA", "56106836", "International free agents"),
 )
+# The nav's Auctions menu and the page's tabs, in this order.
+NAV_ORDER = ("ifa", "offseason")
+NAV_LABELS = {"ifa": "International", "offseason": "Offseason MLB / MiLB"}
 LAST_COLUMN = "Q"
 LAST_ROW = 600
 

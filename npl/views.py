@@ -1031,6 +1031,18 @@ def free_agency_auctions(request):
 
     context = utils.build_context(request)
     context.update(auction_sheet.page_context())
+    # One sheet tab per view (?section=offseason|ifa), like the nav's Auctions menu.
+    sections = context["auction_sections"]
+    keys = [section["key"] for section in sections]
+    selected = request.GET.get("section")
+    if selected not in keys:
+        selected = "offseason" if "offseason" in keys else (keys[0] if keys else "")
+    context["auction_tabs"] = [
+        {"key": section["key"], "label": auction_sheet.NAV_LABELS.get(section["key"], section["title"]), "open": len(section["open"])}
+        for section in sorted(sections, key=lambda s: auction_sheet.NAV_ORDER.index(s["key"]) if s["key"] in auction_sheet.NAV_ORDER else 99)
+    ]
+    context["auction_section_key"] = selected
+    context["auction_sections"] = [section for section in sections if section["key"] == selected]
     return render(request, "free_agency_auctions.html", context)
 
 
