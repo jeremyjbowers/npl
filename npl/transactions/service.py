@@ -830,6 +830,7 @@ def visible_proposals(user):
         .distinct()
         .select_related("originating_team")
         .prefetch_related("parties__team", "assets")
+        .order_by("-created", "-id")
     )
 
 
