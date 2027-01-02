@@ -23,6 +23,7 @@ import datetime
 from django.db.models import Q
 
 from npl import models
+from npl.service_time import format_mls
 
 RECENT_SEASONS = 3
 
@@ -195,16 +196,16 @@ def _move_cell(move):
 
 
 def _mls_cell(player, npl_history):
-    """NPL service time. A year is an arrival year with no service yet, as on the sheet.
+    """NPL service time as x.xxx (years.days).
 
-    A blank for a player who was never on an NPL club is 0.000. A blank for a
+    An arrival year (a prospect's "2027") is no service yet: 0.000. A blank
+    for a player who was never on an NPL club is 0.000 too. A blank for a
     player with an NPL history stays blank: staff have to settle it.
     """
     if player.mls_time:
-        return _cell(player.mls_time, sort=_number(player.mls_time))
-    if player.mls_year:
-        return _cell(player.mls_year, sort=_number(0))
-    if not npl_history:
+        text = format_mls(player.mls_time)
+        return _cell(text, sort=_number(text))
+    if player.mls_year or not npl_history:
         return _cell("0.000", sort=_number(0))
     return _cell("")
 

@@ -35,10 +35,23 @@ class ParseMlsTests(TestCase):
     def test_decimals_years_and_junk(self):
         self.assertEqual(free_agent_mls.parse_mls("9.007"), ("mls", "9.007"))
         self.assertEqual(free_agent_mls.parse_mls("0.000"), ("mls", "0.000"))
+        self.assertEqual(free_agent_mls.parse_mls("8.04"), ("mls", "8.040"))
         self.assertEqual(free_agent_mls.parse_mls("2021"), ("year", "2021"))
         self.assertEqual(free_agent_mls.parse_mls("2020.000"), ("year", "2020"))
         self.assertEqual(free_agent_mls.parse_mls(""), (None, ""))
         self.assertEqual(free_agent_mls.parse_mls("x.y"), (None, ""))
+
+
+class FormatMlsTests(TestCase):
+    def test_days_always_have_three_digits(self):
+        from npl.service_time import format_mls
+
+        self.assertEqual(format_mls("9.09"), "9.090")
+        self.assertEqual(format_mls("16.1"), "16.100")
+        self.assertEqual(format_mls("0.001"), "0.001")
+        self.assertEqual(format_mls("8.040"), "8.040")
+        self.assertEqual(format_mls("2027"), "2027")
+        self.assertEqual(format_mls(""), "")
 
 
 class ImportTests(TestCase):
@@ -50,6 +63,7 @@ class ImportTests(TestCase):
         self.pannone = _player("623381", "Thomas Pannone", has_appeared_in_majors=True)
         self.krook = _player("640454", "Matt Krook", has_appeared_in_majors=True)
         self.flores = _player("527038", "Wilmer Flores", mls_time="11.100", service_time=Decimal("11.100"))
+        self.ozuna = _player("542303", "Marcell Ozuna", mls_time="11.1", service_time=Decimal("11.100"))
         self.owned = _player("700100", "Owned Old", is_owned=True, team=self.club)
         self.marte = _player("516782", "Starling Marte", has_appeared_in_majors=True)
         Transaction.objects.create(date=datetime.date(2025, 2, 3), player=self.marte, acquiring_team=self.club)
@@ -84,6 +98,8 @@ class ImportTests(TestCase):
         self.assertEqual(self.flores.mls_time, "11.100")
         self.owned.refresh_from_db()
         self.assertIsNone(self.owned.mls_time)
+        self.ozuna.refresh_from_db()
+        self.assertEqual(self.ozuna.mls_time, "11.100")
 
     def test_the_command_is_a_dry_run_without_confirm(self):
         out = StringIO()
@@ -93,7 +109,7 @@ class ImportTests(TestCase):
         self.assertIsNone(self.wilson.mls_time)
         text = out.getvalue()
         self.assertIn("Starling Marte (516782)", text)
-        self.assertTrue(text.rstrip().splitlines()[-1].startswith("Would fill: MLS 1, MLS year 2."))
+        self.assertTrue(text.rstrip().splitlines()[-1].startswith("Would fill: MLS 1, MLS year 2, x.xxx format 1."))
         with patch("npl.free_agents.load_free_agent_sheet", return_value=self.payload):
             call_command("import_free_agent_mls", "--confirm", stdout=StringIO())
         self.wilson.refresh_from_db()
@@ -120,7 +136,8 @@ class MlsCellTests(TestCase):
         vet = _player("800004", "Npl Vet", fg_is_mlb40man=True)
         Transaction.objects.create(date=datetime.date(2025, 2, 3), player=vet, acquiring_team=self.club)
         _player("800005", "Rostered Once", fg_is_mlb40man=True, has_been_rostered=True)
+        _player("800006", "Short Days", fg_is_mlb40man=True, mls_time="9.09")
         self.assertEqual(
             self._mls(),
-            {"800001": "4.050", "800002": "2024", "800003": "0.000", "800004": "", "800005": ""},
+            {"800001": "4.050", "800002": "0.000", "800003": "0.000", "800004": "", "800005": "", "800006": "9.090"},
         )

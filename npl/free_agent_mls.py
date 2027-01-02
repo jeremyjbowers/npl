@@ -6,7 +6,9 @@ NPL roster, has none. The league sheet's 2027 Free Agents tab carries the
 figure for every player on it: a decimal like 9.007, or a four-digit year
 (2021) for a player with no service yet, which the site keeps as mls_year.
 
-Only blanks are filled. A figure the site already has is never replaced.
+Only blanks are filled. A figure the site already has is never replaced,
+except that a figure missing the trailing zeros of its days (9.09, from a
+spreadsheet number cell) is written out as x.xxx (9.090).
 """
 
 import re
@@ -15,7 +17,7 @@ from decimal import Decimal, InvalidOperation
 from django.db.models import Q
 
 from npl import free_agents, models
-from npl.service_time import mark_five_plus
+from npl.service_time import format_mls, mark_five_plus
 
 _YEAR = re.compile(r"^(20\d\d)(\.0+)?$")
 
@@ -31,7 +33,7 @@ def parse_mls(text):
             Decimal(text)
         except InvalidOperation:
             return None, ""
-        return "mls", text
+        return "mls", format_mls(text)
     return None, ""
 
 
@@ -94,7 +96,12 @@ def plan(payload=None):
     pool = set(free_agent_players().values_list("mlb_id", flat=True))
     left = [p for p in left if p.mlb_id in pool]
     history = has_npl_history(p.mlb_id for p in left)
+    short = [
+        (player, format_mls(player.mls_time))
+        for player in models.Player.objects.filter(mls_time__regex=r"^[0-9]+\.[0-9]{1,2}$").order_by("last_name", "name")
+    ]
     return {
+        "short": short,
         "fills": fills,
         "years": years,
         "never_npl": [p for p in left if p.mlb_id not in history],
@@ -103,6 +110,9 @@ def plan(payload=None):
 
 
 def apply(result):
+    for player, value in result.get("short", []):
+        player.mls_time = value
+        player.save(update_fields=["mls_time"])
     for player, value in result["fills"]:
         player.mls_time = value
         player.service_time = Decimal(value)

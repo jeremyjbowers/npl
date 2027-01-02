@@ -4,7 +4,7 @@ from decimal import Decimal, InvalidOperation
 
 from npl import models
 from npl.payroll import refresh_books
-from npl.service_time import FIVE_PLUS, mark_five_plus
+from npl.service_time import FIVE_PLUS, format_mls, mark_five_plus
 from npl.sheetload import OPTION_CLASSES, current_summary, league_minimum
 from npl.transactions.clubs import current_team, franchise_number
 
@@ -50,7 +50,7 @@ def apply_player_row(player, row):
     """Service, options, and the sheet flags that change what a club can do."""
     mls = _blank(row.get("mls"))
     if "." in mls:
-        player.mls_time = mls
+        player.mls_time = format_mls(mls)
         service = _service_decimal(mls)
         if service is not None:
             player.service_time = service
@@ -297,7 +297,7 @@ def apply_roster_service(player, row):
     if "." in mls:
         service = _service_decimal(mls)
         if service is not None:
-            player.mls_time = mls
+            player.mls_time = format_mls(mls)
             player.service_time = service
             player.five_plus_service = service >= FIVE_PLUS
             fields.extend(["mls_time", "service_time", "five_plus_service"])
