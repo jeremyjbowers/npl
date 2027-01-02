@@ -656,7 +656,7 @@
 }
 
 .nav-dropdown-panel.wide {
-  min-width: 28rem;
+  min-width: 32rem;
   columns: 2;
   column-gap: 1.25rem;
 }

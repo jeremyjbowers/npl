@@ -15,14 +15,11 @@
                     {% for division in division_groups %}
                     <div class="mb-2 break-inside-avoid">
                         <p class="text-xs font-bold text-gray-600">{{ division.grouper }}</p>
-                        {% for team in division.list %}
-                        <a href="/teams/{{ team.short_name|lower }}/" class="block py-0.5 text-sm underline">{{ team.abbreviation|default:team.short_name }}</a>
+                        {% for team in division.list|dictsort:"full_name" %}
+                        <a href="/teams/{{ team.short_name|lower }}/" class="block py-0.5 text-sm underline">{{ team.full_name|default:team.short_name }}</a>
                         {% endfor %}
                     </div>
                     {% endfor %}
-                    {% if user.is_authenticated %}
-                    <a href="/rosters.csv" class="block py-0.5 text-sm underline">All rosters (CSV)</a>
-                    {% endif %}
                 </div>
             </div>
 
@@ -137,14 +134,11 @@
         {% endif %}
         <div>
             <p class="mb-1 font-bold">Teams</p>
-            <div class="grid grid-cols-4 gap-2 text-sm">
-                {% for team in all_teams %}
-                <a href="/teams/{{ team.short_name|lower }}/" class="underline">{{ team.abbreviation|default:team.short_name }}</a>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+                {% for team in all_teams|dictsort:"full_name" %}
+                <a href="/teams/{{ team.short_name|lower }}/" class="underline">{{ team.full_name|default:team.short_name }}</a>
                 {% endfor %}
             </div>
-            {% if user.is_authenticated %}
-            <a href="/rosters.csv" class="mt-2 block text-sm underline">All rosters (CSV)</a>
-            {% endif %}
         </div>
         <form action="/players/search/" method="get">
             <label class="mb-1 block text-xs font-bold" for="mobile-search">Find a player</label>
