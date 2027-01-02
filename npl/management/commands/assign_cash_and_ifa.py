@@ -14,7 +14,6 @@ class Command(BaseCommand):
         "The worst record gets the largest amount. Cash and IFA are the same. "
         "Division place and playoff results are ignored. "
         "This replaces both numbers, so run it once when the year opens, before trades. "
-        "A Key-tab reload copies cash and IFA off the sheet and will overwrite this."
     )
 
     def add_arguments(self, parser):

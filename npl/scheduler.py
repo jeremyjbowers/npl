@@ -30,10 +30,23 @@ JOB_SUMMARY_MAX_CHARS = LOG_MAX_CHARS
 LOG_RETENTION = timedelta(days=7)
 STALE_MESSAGE = "Stopped: this run was still marked running when its time limit passed."
 
+# Commands that wipe or rebuild the league's data wholesale. They stay on
+# disk for local development, but the scheduler never offers or runs them:
+# the site is the source of truth, and nothing should be restored over it.
+LOCAL_ONLY_COMMANDS = frozenset({"reload"})
+LOCAL_ONLY_MESSAGE = "{name} is local-only: it replaces the league's data, so the scheduler does not run it."
+
 
 def available_commands():
-    """Management commands the admin can schedule. The dispatcher is left out."""
-    return sorted(name for name in get_commands() if name != DISPATCHER_COMMAND)
+    """Management commands the admin can schedule.
+
+    The dispatcher and the local-only commands are left out.
+    """
+    return sorted(
+        name
+        for name in get_commands()
+        if name != DISPATCHER_COMMAND and name not in LOCAL_ONLY_COMMANDS
+    )
 
 
 def _static_string(node):
@@ -236,6 +249,8 @@ def _claim(job_id, now):
 def _prepare(job):
     if job.command == DISPATCHER_COMMAND:
         return None, "The scheduler does not run itself."
+    if job.command in LOCAL_ONLY_COMMANDS:
+        return None, LOCAL_ONLY_MESSAGE.format(name=job.command)
     if job.command not in get_commands():
         return None, f"Unknown management command: {job.command}"
     try:

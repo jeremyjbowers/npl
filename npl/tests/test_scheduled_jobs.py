@@ -2,10 +2,12 @@
 
 from datetime import datetime, timedelta, timezone as dt_timezone
 from io import StringIO
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.management import call_command
-from django.test import SimpleTestCase, TestCase
+from django.core.management.base import CommandError
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from django.utils import timezone
 
@@ -468,6 +470,24 @@ class SeededRosterJobTests(TestCase):
         run = job.runs.get()
         self.assertEqual(run.status, models.JobRun.FAILED)
         self.assertIn("Unknown management command: reload_sheets", run.error)
+
+    def test_the_database_reload_is_never_offered_or_run(self):
+        self.assertNotIn("reload", available_commands())
+        hold_seeded_jobs()
+        job = due_job(name="Restore database", command="reload", args="")
+        with mock.patch("npl.management.commands.reload.os.system") as system:
+            run_due_jobs()
+        system.assert_not_called()
+        run = job.runs.get()
+        self.assertEqual(run.status, models.JobRun.FAILED)
+        self.assertIn("local-only", run.error)
+
+    @override_settings(DEBUG=False)
+    def test_the_database_reload_refuses_without_debug(self):
+        with mock.patch("npl.management.commands.reload.os.system") as system:
+            with self.assertRaises(CommandError):
+                call_command("reload")
+        system.assert_not_called()
 
     def test_the_live_stat_update_is_an_hourly_job(self):
         job = models.ScheduledJob.objects.get(name="Live stat update")

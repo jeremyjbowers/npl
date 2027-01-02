@@ -81,12 +81,12 @@ _MOVES = (
 
 CAUTION = {
     "npl.player": (
-        "Roster flags here are overwritten by the next sheet reload. To move a player "
-        "between roster sections, use staff_set_roster_status, which survives a reload. "
+        "To move a player between roster sections, use staff_set_roster_status, which "
+        "records a roster correction and shows the 40-man and 85-man counts. "
         "save() recomputes name, owned, position, options, and level."
     ),
-    "npl.contract": "Club payroll and cap space are computed from contracts. A sheet reload can rewrite them.",
-    "npl.contractyear": "Club payroll and cap space are computed from these years. A sheet reload can rewrite them.",
+    "npl.contract": "Club payroll and cap space are computed from contracts. The site is the source of truth; an edit here is permanent.",
+    "npl.contractyear": "Club payroll and cap space are computed from these years. The site is the source of truth; an edit here is permanent.",
     "npl.clubledgerentry": "Ledger rows feed club cash and cap books directly.",
     "npl.team": "cash and cap fields feed the club books.",
     "npl.season": "is_current picks the league year the whole site shows.",
