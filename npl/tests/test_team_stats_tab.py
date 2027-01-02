@@ -98,3 +98,36 @@ class TeamStatsTabTests(TestCase):
         self.assertEqual(team_stats.format_cell(0.2514, "rate3")["text"], ".251")
         self.assertEqual(team_stats.format_cell(None, "rate3")["text"], "—")
         self.assertEqual(team_stats.format_cell("180.2", "ip")["sort"], 180 + 2 / 3)
+
+
+class StatDisplayTests(TestCase):
+    def test_filters(self):
+        from npl.templatetags.npl_tags import innings, whole
+
+        self.assertEqual(whole(42.4687), "42")
+        self.assertEqual(whole(647.6), "648")
+        self.assertEqual(whole(None), "—")
+        self.assertEqual(innings(180.333), "180.3")
+        self.assertEqual(innings("56.0"), "56.0")
+
+    def test_player_page_rounds_projection_lines(self):
+        player = Player.objects.create(mlb_id="2001", first_name="Pat", last_name="Proj", position="P")
+        PlayerStatSeason.objects.create(
+            player=player, season=2027, classification="7-steamer",
+            hit_stats={"pa": 120.6, "ab": 110.2, "h": 30.1, "hr": 4.6, "sb": 1.2},
+            pitch_stats={"g": 31.4, "gs": 30.6, "ip": 181.333, "so": 190.2, "bb": 50.5, "h": 160.1, "hr": 20.2, "era": 3.5},
+        )
+        user = get_user_model().objects.create_user(email="p@example.com", password="secret")
+        self.client.force_login(user)
+        page = self.client.get("/players/2001/")
+        self.assertContains(page, "<td>121</td>")
+        self.assertContains(page, "<td>5</td>")
+        self.assertContains(page, "<td>31</td>")
+        self.assertContains(page, "<td>181.3</td>")
+        self.assertNotContains(page, "181.333")
+        self.assertNotContains(page, "4.6<")
+
+    def test_team_tab_ip_has_one_decimal(self):
+        self.assertEqual(team_stats.format_cell(181.333, "ip")["text"], "181.3")
+        self.assertEqual(team_stats.format_cell("7.2", "ip")["text"], "7.2")
+        self.assertEqual(team_stats.format_cell(12.7, "count")["text"], "13")

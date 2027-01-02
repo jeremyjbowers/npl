@@ -115,11 +115,10 @@ def _number(value):
 def format_cell(value, kind):
     """Display text and a numeric sort key. Missing values show a dash and sort last."""
     if kind == "ip" and isinstance(value, str) and value:
+        # The sim's own "outs.thirds" display, e.g. "7.2": already one decimal.
         whole, _, part = value.partition(".")
-        try:
+        if whole.isdigit() and part in ("", "0", "1", "2"):
             return {"text": value, "sort": int(whole) + int(part or 0) / 3}
-        except ValueError:
-            return {"text": value, "sort": ""}
     number = _number(value)
     if number is None:
         return {"text": "—", "sort": ""}

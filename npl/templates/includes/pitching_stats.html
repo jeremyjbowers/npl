@@ -1,3 +1,4 @@
+{% load npl_tags %}
 {% if p.pit_stats %}
 <section class="mb-8">
     <h2 class="mb-2 border-b border-gray-300 pb-1 text-lg font-bold">Pitching Stats</h2>
@@ -32,12 +33,12 @@
                     <td>{{ stat.year }}</td>
                     <td>{% if stat.team_short %}<a href="{% url 'team_stats_year' stat.team_short stat.year %}">{{ stat.team }}</a>{% else %}—{% endif %}</td>
                     <td>{{ stat.level|upper }}</td>
-                    <td>{% if stat.type == "npl" %}{{ stat.w }}{% else %}—{% endif %}</td>
-                    <td>{% if stat.type == "npl" %}{{ stat.l }}{% else %}—{% endif %}</td>
-                    <td>{% if stat.type == "npl" %}{{ stat.sv }}{% else %}—{% endif %}</td>
-                    <td>{{ stat.g }}</td>
-                    <td>{{ stat.gs }}</td>
-                    <td>{{ stat.ip }}</td>
+                    <td>{% if stat.type == "npl" %}{{ stat.w|whole }}{% else %}—{% endif %}</td>
+                    <td>{% if stat.type == "npl" %}{{ stat.l|whole }}{% else %}—{% endif %}</td>
+                    <td>{% if stat.type == "npl" %}{{ stat.sv|whole }}{% else %}—{% endif %}</td>
+                    <td>{{ stat.g|whole }}</td>
+                    <td>{{ stat.gs|whole }}</td>
+                    <td>{{ stat.ip|innings }}</td>
                     <td>{{ stat.k_9|floatformat:1|default:"—" }}</td>
                     <td>{{ stat.bb_9|floatformat:1|default:"—" }}</td>
                     <td>{{ stat.era|floatformat:2|default:"—" }}</td>

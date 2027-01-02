@@ -30,10 +30,10 @@
                     <td>{{ stat.year }}</td>
                     <td>{% if stat.team_short %}<a href="{% url 'team_stats_year' stat.team_short stat.year %}">{{ stat.team }}</a>{% else %}—{% endif %}</td>
                     <td>{{ stat.level|upper }}</td>
-                    <td>{{ stat.plate_appearances }}</td>
+                    <td>{{ stat.plate_appearances|whole }}</td>
                     <td>{{ stat.wrc_plus|floatformat:0 }}</td>
-                    <td>{{ stat.hr }}</td>
-                    <td>{{ stat.sb }}</td>
+                    <td>{{ stat.hr|whole }}</td>
+                    <td>{{ stat.sb|whole }}</td>
                     <td>{{ stat.bb_pct|floatformat:1 }}%</td>
                     <td>{{ stat.k_pct|floatformat:1 }}%</td>
                     <td>{{ stat.avg|floatformat:3|kill_leading_zero }}</td>
