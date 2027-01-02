@@ -6,6 +6,7 @@ Under five years, outright waivers can clear. The flag stays on the player
 after a release and a repurchase, even if a later row omits the MLS cell.
 """
 
+import re
 from decimal import Decimal, InvalidOperation
 
 FIVE_PLUS = Decimal("5.000")
@@ -36,3 +37,17 @@ def has_five_plus_service(player):
         return True
     amount = service_amount(player)
     return amount is not None and amount >= FIVE_PLUS
+
+
+def format_mls(text):
+    """MLS as years.days with three digits of days: 9.09 is 9.090, 16.1 is 16.100.
+
+    The days are a string, not a decimal fraction, and a spreadsheet number cell
+    drops the trailing zeros (the sheet's 8.040 came through as 8.04). Anything
+    that is not years.days comes back as it was.
+    """
+    text = (text or "").strip()
+    match = re.fullmatch(r"(\d+)\.(\d{1,3})", text)
+    if match:
+        return f"{match.group(1)}.{match.group(2).ljust(3, '0')}"
+    return text
