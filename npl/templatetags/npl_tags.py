@@ -132,3 +132,30 @@ def dollars(value):
         return value
     text = f"${abs(amount):,}"
     return f"−{text}" if amount < 0 else text
+
+
+def _stat_number(value):
+    if value in (None, ""):
+        return None
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+@register.filter(name="whole")
+def whole(value):
+    """A counting stat as a whole number. Projections store decimals; the site never shows them."""
+    number = _stat_number(value)
+    if number is None:
+        return "—"
+    return f"{round(number):,}"
+
+
+@register.filter(name="innings")
+def innings(value):
+    """Innings pitched with at most one decimal place."""
+    number = _stat_number(value)
+    if number is None:
+        return "—"
+    return f"{number:.1f}"
