@@ -110,19 +110,20 @@ def _last_seasons(lines, ids):
 
 
 def _ledger(ids):
-    """Each player's latest ledger row, and the club on his latest release-style row."""
-    latest, clubs = {}, {}
+    """Each player's latest ledger row, the club on his latest release-style row, and who has any row."""
+    latest, clubs, seen = {}, {}, set()
     rows = (
         models.Transaction.objects.filter(player_id__in=ids)
         .select_related("team", "acquiring_team", "transaction_type")
         .order_by("player_id", "-date", "-id")
     )
     for row in rows:
+        seen.add(row.player_id)
         if row.date is not None:
             latest.setdefault(row.player_id, row)
         if row.team_id is not None and row.acquiring_team_id is None:
             clubs.setdefault(row.player_id, row.team)
-    return latest, clubs
+    return latest, clubs, seen
 
 
 def _cell(text, href="", red=False, sort=None):
@@ -193,11 +194,26 @@ def _move_cell(move):
     return _cell(_move_text(move), sort=move.date.isoformat() if move is not None else "")
 
 
-def _mlb_row(player, last_mlb, club, move, today):
+def _mls_cell(player, npl_history):
+    """NPL service time. A year is an arrival year with no service yet, as on the sheet.
+
+    A blank for a player who was never on an NPL club is 0.000. A blank for a
+    player with an NPL history stays blank: staff have to settle it.
+    """
+    if player.mls_time:
+        return _cell(player.mls_time, sort=_number(player.mls_time))
+    if player.mls_year:
+        return _cell(player.mls_year, sort=_number(0))
+    if not npl_history:
+        return _cell("0.000", sort=_number(0))
+    return _cell("")
+
+
+def _mlb_row(player, last_mlb, club, move, today, npl_history=True):
     options = "" if player.options is None else str(player.options)
     cells = _common(player, today) + [
         _cell("Y" if player.fg_is_mlb40man else ""),
-        _cell(player.mls_time or "", sort=_number(player.mls_time)),
+        _mls_cell(player, npl_history),
         _cell(options, red=options == "99", sort=_number(options)),
         _cell(player.sta or ""),
         _cell(last_mlb or "", sort=_number(last_mlb)),
@@ -207,7 +223,7 @@ def _mlb_row(player, last_mlb, club, move, today):
     return cells
 
 
-def _milb_row(player, last_season, club, move, today):
+def _milb_row(player, last_season, club, move, today, npl_history=True):
     return _common(player, today) + [
         _cell(last_season or "", sort=_number(last_season)),
         _club_cell(club),
@@ -232,20 +248,22 @@ def _row(player, cells, club, today):
 def _build(players, last_seasons_of, make_cells):
     players = list(players)
     ids = [player.mlb_id for player in players]
-    last, latest, clubs = {}, {}, {}
+    last, latest, clubs, history = {}, {}, {}, set()
     for start in range(0, len(ids), 1000):
         chunk = ids[start : start + 1000]
         last.update(last_seasons_of(chunk))
-        moves, former = _ledger(chunk)
+        moves, former, seen = _ledger(chunk)
         latest.update(moves)
         clubs.update(former)
+        history.update(seen)
     since = window_start()
     today = datetime.date.today()
     moved, quiet = [], []
     for player in players:
         move = latest.get(player.mlb_id)
         club = clubs.get(player.mlb_id)
-        cells = make_cells(player, last.get(player.mlb_id), club, move, today)
+        npl_history = player.mlb_id in history or player.has_been_rostered
+        cells = make_cells(player, last.get(player.mlb_id), club, move, today, npl_history)
         row = _row(player, cells, club, today)
         (moved if move is not None and move.date >= since else quiet).append(row)
     return moved, quiet
